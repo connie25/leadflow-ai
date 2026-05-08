@@ -1,0 +1,63 @@
+# ===== 敏感配置 =====
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+*.db
+
+# ===== 个人笔记 / 不展示文件 =====
+服务器操作.txt
+*HANDOFF*.md
+MYMAILBOT-HANDOFF.md
+other.txt
+
+# ===== 数据库备份 =====
+*.sql
+*.db
+*.sqlite
+*.sqlite3
+
+# ===== 用户上传 / 运行时数据 =====
+uploads/
+logs/
+*.log
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# ===== 草稿 / 备份代码 =====
+*_copy.py
+*-copy.py
+*_backup.py
+*.bak
+*.tmp
+
+# ===== IDE / 编辑器 =====
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ===== 测试输出 =====
+.pytest_cache/
+.coverage
+htmlcov/
+test-reports/
+
+# ===== Node (如果以后加前端) =====
+node_modules/
+npm-debug.log

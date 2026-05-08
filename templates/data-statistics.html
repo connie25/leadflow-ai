@@ -1,0 +1,529 @@
+ <!-- templates/data-statistics.html -->
+  {% extends "index.html" %}
+
+{% block title %}智能客获系统 - 工作台{% endblock %}
+
+{% block head %}
+<!-- 页面特定的CSS -->
+<style>
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+    .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; }
+    .page-title { font-size: 24px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+    .page-subtitle { font-size: 14px; color: var(--text-secondary); }
+    .page-subtitle span { color: var(--text-muted); font-size: 12px; margin-left: 8px; }
+    .page-actions { display: flex; align-items: center; gap: 12px; }
+    .date-tabs { display: flex; align-items: center; gap: 4px; }
+    .date-tab { padding: 8px 16px; font-size: 13px; color: var(--text-secondary); cursor: pointer; border-radius: 6px; border: none; background: transparent; }
+    .date-tab:hover { color: var(--text-primary); }
+    .date-tab.active { color: var(--primary-color); font-weight: 500; }
+    .btn { display: flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; border: none; }
+    .btn-outline { background: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-primary); }
+    .btn-outline:hover { background: var(--bg-tertiary); }
+    .btn-primary { background: var(--primary-gradient); color: white; }
+    .btn-primary:hover { box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4); }
+
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--bg-primary); border-radius: var(--radius-md); padding: 20px; border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: flex-start; }
+    .stat-header { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); margin-bottom: 12px; }
+    .stat-value { font-size: 32px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+    .stat-change { font-size: 12px; display: flex; align-items: center; gap: 4px; }
+    .stat-change.positive { color: var(--success-color); }
+    .stat-change.negative { color: var(--danger-color); }
+    .stat-icon { width: 48px; height: 48px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; }
+    .stat-icon.blue { background: #eff6ff; color: #3b82f6; }
+    .stat-icon.green { background: #ecfdf5; color: #10b981; }
+    .stat-icon.purple { background: #faf5ff; color: #8b5cf6; }
+    .stat-icon.yellow { background: #fffbeb; color: #f59e0b; }
+
+    .content-tabs { display: flex; gap: 8px; margin-bottom: 24px; background: var(--bg-tertiary); padding: 4px; border-radius: var(--radius-sm); width: fit-content; }
+    .content-tab { padding: 10px 20px; font-size: 14px; color: var(--text-secondary); cursor: pointer; border-radius: 6px; border: none; background: transparent; font-weight: 500; }
+    .content-tab.active { background: var(--bg-primary); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .charts-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .chart-card { background: var(--bg-primary); border-radius: var(--radius-md); padding: 24px; border: 1px solid var(--border-color); }
+    .chart-card.full-width { grid-column: 1 / -1; }
+    .chart-title { font-size: 16px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+    .chart-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+    .chart-container { position: relative; height: 300px; }
+    .chart-legend { display: flex; justify-content: center; gap: 24px; margin-top: 16px; }
+    .legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+    .source-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 20px; }
+    .source-card { background: var(--bg-primary); border-radius: var(--radius-md); padding: 20px; border: 1px solid var(--border-color); }
+    .source-card-title { font-size: 16px; font-weight: 600; color: var(--text-primary); margin-bottom: 20px; }
+    .source-card-row { display: flex; justify-content: space-between; padding: 12px 0; font-size: 14px; border-bottom: 1px solid var(--bg-tertiary); }
+    .source-card-row:last-child { border-bottom: none; }
+    .source-card-label { color: var(--text-secondary); }
+    .source-card-value { font-weight: 600; color: var(--text-primary); }
+    .source-card-value.green { color: var(--success-color); }
+    .source-card-value.blue { color: var(--primary-color); }
+
+    .funnel-container { display: flex; flex-direction: column; align-items: center; padding: 40px 0; }
+    .funnel-item { display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; padding: 24px; border-radius: var(--radius-md); margin-bottom: 8px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .funnel-item.level-1 { width: 500px; background: #4F7DF3; }
+    .funnel-item.level-2 { width: 420px; background: #8B5CF6; }
+    .funnel-item.level-3 { width: 340px; background: #F59E0B; }
+    .funnel-item.level-4 { width: 260px; background: #10B981; }
+    .funnel-label { font-size: 14px; opacity: 0.9; margin-bottom: 4px; }
+    .funnel-value { font-size: 32px; font-weight: 700; }
+    .funnel-percent { font-size: 14px; opacity: 0.8; margin-top: 4px; }
+    .funnel-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 40px; width: 100%; }
+    .funnel-stat-card { background: var(--bg-tertiary); border-radius: var(--radius-md); padding: 24px; text-align: center; }
+    .funnel-stat-label { font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; }
+    .funnel-stat-value { font-size: 32px; font-weight: 700; }
+    .funnel-stat-value.red { color: var(--danger-color); }
+    .funnel-stat-value.green { color: var(--success-color); }
+    .funnel-stat-value.purple { color: var(--primary-color); }
+
+    .source-card {
+        background: #fff;
+        border-radius: 8px;
+        padding: 16px 20px;
+        border: 1px solid var(--border-color, #e2e8f0);
+    }
+    .source-card-title {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 12px;
+    }
+    .source-card-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+        font-size: 13px;
+    }
+    .source-card-row strong {
+        font-weight: 600;
+    }
+
+    .lang-switch { position: fixed; bottom: 24px; right: 24px; display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text-secondary); cursor: pointer; background: var(--bg-primary); padding: 8px 12px; border-radius: var(--radius-sm); box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- 主内容区 -->
+<div class="page-header">
+    <div>
+        <h1 class="page-title">数据统计</h1>
+        <p class="page-subtitle">全面分析客户数据和业务表现<span>最后更新 18:42</span></p>
+    </div>
+    <div class="page-actions">
+        <div class="date-tabs">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <button class="date-tab" data-range="7d">近7天</button>
+            <button class="date-tab active" data-range="30d">近30天</button>
+            <button class="date-tab" data-range="90d">近3月</button>
+            <button class="date-tab" data-range="180d">近半年</button>
+        </div>
+        <button class="btn btn-outline" onclick="loadStatistics()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>刷新</button>
+        <button class="btn btn-primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>导出报表</button>
+    </div>
+</div>
+
+<div class="stats-row">
+    <!-- 总客户数 -->
+    <div class="stat-card" id="card-total">
+        <div>
+            <div class="stat-header"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>总客户数</div>
+            <div class="stat-value" data-role="value">0</div>
+            <div class="stat-change" data-role="change">--</div>
+          </div>
+        <div class="stat-icon blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+    </div>
+    <!-- 转化率 -->
+    <div class="stat-card" id="card-rate">
+        <div>
+            <div class="stat-header"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>转化率</div>
+            <div class="stat-value" data-role="value">0%</div>
+            <div class="stat-change" data-role="change">--</div>
+        </div>
+        <div class="stat-icon green"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+    </div>
+    <!-- 已成交 -->
+    <div class="stat-card" id="card-closed">
+        <div>
+            <div class="stat-header"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>已成交客户</div>
+            <div class="stat-value" data-role="value">0</div>
+            <div class="stat-change" data-role="change">--</div>
+        </div>
+        <div class="stat-icon purple"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg></div>
+    </div>
+    <!-- 本月新增 -->
+    <div class="stat-card" id="card-newmonth">
+        <div>
+            <div class="stat-header"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>本月新增</div>
+            <div class="stat-value" data-role="value">0</div>
+            <div class="stat-change" data-role="change">--</div>
+        </div>
+        <div class="stat-icon yellow"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+    </div>
+</div>
+
+<div class="content-tabs">
+    <button class="content-tab active" data-tab="overview">总览</button>
+    <button class="content-tab" data-tab="source">来源分析</button>
+    <button class="content-tab" data-tab="trend">趋势分析</button>
+    <button class="content-tab" data-tab="funnel">转化漏斗</button>
+</div>
+
+<div class="tab-content active" id="overview">
+    <div class="charts-row">
+        <div class="chart-card">
+            <div class="chart-title">客户状态分布<span style="font-size:11px;background:#e0e7ff;color:#4f46e5;padding:2px 8px;border-radius:10px;margin-left:8px;font-weight:normal;vertical-align:middle;">客户列表</span></div>
+            <div class="chart-subtitle">已采纳客户的状态占比(基于客户列表)</div>
+            <div class="chart-container"><canvas id="statusChart"></canvas></div>
+        </div>
+        <div id="sourceCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:16px;">
+            <!-- 由 JS 动态生成 4 张渠道卡 -->
+        </div>
+        <div class="chart-card">
+            <div class="chart-title">客户来源分布<span style="font-size:11px;background:#fef3c7;color:#a16207;padding:2px 8px;border-radius:10px;margin-left:8px;font-weight:normal;vertical-align:middle;">线索池</span></div>
+            <div class="chart-subtitle">线索池各渠道线索数</div>
+            <div class="chart-container"><canvas id="sourceChart"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div class="tab-content" id="source">
+    <div class="chart-card full-width">
+        <div class="chart-title">各渠道转化率对比<span style="font-size:11px;background:#fef3c7;color:#a16207;padding:2px 8px;border-radius:10px;margin-left:8px;font-weight:normal;vertical-align:middle;">线索池</span></div>
+        <div class="chart-subtitle">各渠道线索的最终成交率(线索池 → 客户)</div>
+        <div class="chart-container"><canvas id="sourceConversionChart"></canvas></div>
+        <div class="chart-legend"><div class="legend-item"><div class="legend-dot" style="background: #10B981;"></div><span>转化率</span></div></div>
+    </div>
+    <div id="sourceCards" class="source-cards-grid"></div>
+</div>
+
+<div class="tab-content" id="trend">
+    <div class="chart-card full-width" style="margin-bottom: 20px;">
+        <div class="chart-title">📅 月度新增与转化趋势<span style="font-size:11px;background:#e0e7ff;color:#4f46e5;padding:2px 8px;border-radius:10px;margin-left:8px;font-weight:normal;vertical-align:middle;">客户列表</span></div>
+        <div class="chart-subtitle">已采纳客户的新增与成交趋势</div>
+        <div class="chart-container"><canvas id="trendLineChart"></canvas></div>
+        <div class="chart-legend"><div class="legend-item"><div class="legend-dot" style="background: #10B981;"></div><span>新增线索</span></div><div class="legend-item"><div class="legend-dot" style="background: #8B5CF6;"></div><span>成交客户</span></div></div>
+    </div>
+    <!-- <div class="chart-card full-width">
+        <div class="chart-title">月度成交金额趋势</div>
+        <div class="chart-subtitle">近6个月成交金额变化</div>
+        <div class="chart-container"><canvas id="revenueChart"></canvas></div>
+    </div> -->
+</div>
+
+<div class="tab-content" id="funnel">
+    <div class="chart-card full-width">
+        <div class="chart-title">销售转化漏斗</div>
+        <div class="chart-subtitle">客户从线索到成交的转化流程</div>
+        <div id="funnelContainer" class="funnel-container">
+            <!-- 由 JS 动态生成 -->
+        </div>
+        <div class="funnel-stats">
+            <div class="funnel-stat-card">
+                <div class="funnel-stat-label">流失率</div>
+                <div id="funnelLostRate" class="funnel-stat-value red">0%</div>
+            </div>
+            <div class="funnel-stat-card">
+                <div class="funnel-stat-label">最终转化率</div>
+                <div id="funnelFinalRate" class="funnel-stat-value green">0%</div>
+            </div>
+            <div class="funnel-stat-card">
+                <div class="funnel-stat-label">平均跟进周期</div>
+                <div id="funnelAvgDays" class="funnel-stat-value purple">0天</div>
+            </div>
+        </div>
+    </div>
+<div class="lang-switch"><span>中</span><span>/</span><span style="opacity: 0.5;">En</span></div>
+</div>
+{% endblock %}
+
+
+{% block scripts %}
+<!-- 页面特定的JavaScript -->
+ <!-- 引入 Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+<script>
+    Chart.register(ChartDataLabels);
+
+    function toggleSubMenu(element) {
+        const expandIcon = element.querySelector('.nav-item-expand');
+        const subItems = element.parentElement.querySelector('.nav-sub-items') || element.nextElementSibling;
+        if (subItems && subItems.classList.contains('nav-sub-items')) {
+            expandIcon.classList.toggle('open');
+            subItems.classList.toggle('open');
+        }
+    }
+    
+    // 全局 chart 实例,用于 destroy 后重建
+    const charts = {};
+    let currentRange = '30d';
+    
+    document.querySelectorAll('.content-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.content-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            tab.classList.add('active');
+            document.getElementById(tab.getAttribute('data-tab')).classList.add('active');
+        });
+    });
+    
+    document.querySelectorAll('.date-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.date-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            currentRange = tab.dataset.range || '30d';
+            loadStatistics();
+        });
+    });
+    
+    async function loadStatistics() {
+        try {
+            const res = await fetch(`/api/statistics?range=${currentRange}`);
+            const data = await res.json();
+            if (!data.success) {
+                console.error('统计加载失败:', data.error);
+                return;
+            }
+            renderStats(data.stats);
+            renderStatusChart(data.status_distribution);
+            renderSourceChart(data.source_distribution);
+            renderSourceConversion(data.source_conversion);
+            renderSourceCards(data.source_cards);
+            renderTrend(data.trend_new, data.trend_closed);
+            renderFunnel(data.funnel, data.funnel_summary);
+        } catch (e) {
+            console.error('请求失败:', e);
+        }
+    }
+    
+    function renderStats(s) {
+        setCard('card-total', s.total_customers, s.total_change_pct, '%', '较上期');
+        setCard('card-rate', s.conversion_rate + '%', s.conversion_change_pct, '%', '较上期');
+        setCard('card-closed', s.closed_count, s.closed_change, '', '较上期');
+        setCard('card-newmonth', s.new_this_month, s.new_this_month_change, '', '较上月');
+    }
+
+    function setCard(cardId, value, change, suffix, label) {
+        const card = document.getElementById(cardId);
+        if (!card) return;
+        card.querySelector('[data-role="value"]').textContent = value;
+        const changeEl = card.querySelector('[data-role="change"]');
+        const sign = change > 0 ? '+' : '';
+        changeEl.textContent = `${sign}${change}${suffix} ${label}`;
+        changeEl.className = 'stat-change ' + (change >= 0 ? 'positive' : 'negative');
+    }
+    function destroyChart(key) {
+        if (charts[key]) {
+            charts[key].destroy();
+            charts[key] = null;
+        }
+    }
+    
+    function renderStatusChart(data) {
+        destroyChart('status');
+        const colorMap = {
+            '新线索': '#3B82F6',
+            '已联系': '#A855F7',
+            '感兴趣': '#F59E0B',  // 意向客户色
+            '已成交': '#10B981',
+            '已流失': '#EF4444',
+        };
+        const labelMap = {
+            '感兴趣': '意向客户'  // 跟漏斗保持一致
+        };
+        
+        const ctx = document.getElementById('statusChart').getContext('2d');
+        charts.status = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: data.map(d => labelMap[d.label] || d.label),
+                datasets: [{
+                    data: data.map(d => d.value),  // 用 value(数量)而不是 pct
+                    backgroundColor: data.map(d => colorMap[d.label] || '#94A3B8'),
+                    borderColor: '#fff',
+                    borderWidth: 3   // ← 白色分隔线
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                                const pct = total > 0 ? (ctx.parsed / total * 100).toFixed(1) : 0;
+                                return `${ctx.label}: ${ctx.parsed} (${pct}%)`;
+                            }
+                        }
+                    },
+                    datalabels: {
+                        display: true,
+                        color: '#1e293b',
+                        font: { size: 13, weight: 'bold' },
+                        formatter: (value, ctx) => {
+                            const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                            const pct = total > 0 ? (value / total * 100).toFixed(0) : 0;
+                            return `${ctx.chart.data.labels[ctx.dataIndex]} ${pct}%`;
+                        },
+                        anchor: 'end',
+                        align: 'end',
+                        offset: 8
+                    }
+                }
+            }
+        });
+    }
+    
+    function renderSourceChart(data) {
+        destroyChart('source');
+        const colors = ['#3B82F6', '#8B5CF6', '#EC4899', '#F59E0B', '#10B981'];
+        const ctx = document.getElementById('sourceChart').getContext('2d');
+        charts.source = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: data.map(d => d.label),
+                datasets: [{
+                    data: data.map(d => d.value),
+                    backgroundColor: data.map((_, i) => colors[i % colors.length]),
+                    borderRadius: 6, barThickness: 50
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+            }
+        });
+    }
+    
+    function renderSourceConversion(data) {
+        destroyChart('sourceConv');
+        const ctx = document.getElementById('sourceConversionChart').getContext('2d');
+        charts.sourceConv = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: data.map(d => d.label),
+                datasets: [{
+                    label: '转化率',
+                    data: data.map(d => d.rate),
+                    backgroundColor: '#10B981',
+                    borderRadius: 4, barThickness: 30
+                }]
+            },
+            options: {
+                indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#f1f5f9' } },
+                    y: { grid: { display: false } }
+                }
+            }
+        });
+    }
+    
+    function renderSourceCards(cards) {
+        // 来源分析 tab 底部的 4 个统计卡(每渠道一张)
+        const container = document.getElementById('sourceCards');
+        if (!container) return;
+        container.innerHTML = cards.map(c => `
+            <div class="source-card">
+                <div class="source-card-title">${c.channel}</div>
+                <div class="source-card-row">
+                    <span>总线索数</span>
+                    <strong>${c.total}</strong>
+                </div>
+                <div class="source-card-row">
+                    <span>成交数</span>
+                    <strong style="color:#10B981;">${c.closed}</strong>
+                </div>
+                <div class="source-card-row">
+                    <span>转化率</span>
+                    <strong style="color:#3B82F6;">${c.rate}%</strong>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    function renderTrend(trendNew, trendClosed) {
+        destroyChart('trend');
+        const ctx = document.getElementById('trendLineChart').getContext('2d');
+        charts.trend = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: trendNew.map(d => d.date),
+                datasets: [
+                    {
+                        label: '新增线索',
+                        data: trendNew.map(d => d.value),
+                        borderColor: '#3B82F6',
+                        backgroundColor: 'transparent',
+                        tension: 0.4,
+                        pointBackgroundColor: '#3B82F6',
+                        pointRadius: 4
+                    },
+                    {
+                        label: '成交客户',
+                        data: trendClosed.map(d => d.value),
+                        borderColor: '#10B981',
+                        backgroundColor: 'transparent',
+                        tension: 0.4,
+                        pointBackgroundColor: '#10B981',
+                        pointRadius: 4
+                    }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: true, position: 'bottom' } },
+                scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+            }
+        });
+    }
+    
+    function renderFunnel(funnel, summary) {
+        const container = document.getElementById('funnelContainer');
+        if (!container) return;
+        container.innerHTML = funnel.map((f, i) => `
+            <div class="funnel-item level-${i + 1}">
+                <div class="funnel-label">${f.stage}</div>
+                <div class="funnel-value">${f.count} 人</div>
+                <div class="funnel-percent">${f.pct}%</div>
+            </div>
+        `).join('');
+        
+        document.getElementById('funnelLostRate').textContent = summary.lost_rate + '%';
+        document.getElementById('funnelFinalRate').textContent = summary.final_conv_rate + '%';
+        document.getElementById('funnelAvgDays').textContent = summary.avg_follow_days + '天';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        
+        // 自动打开新增推屉(已有)
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('action') === 'add') {
+            setTimeout(() => openAddDrawer(), 100);
+            window.history.replaceState({}, '', '/contacts-list.html');
+        }
+        
+        const detailId = params.get('detail');
+        if (detailId) {
+            setTimeout(() => viewDetail(parseInt(detailId)), 200);
+            window.history.replaceState({}, '', '/contacts-list.html');
+        }
+
+        // 兜底:无论 DOMContentLoaded 是否已触发,都能加载
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', loadStatistics);
+        } else {
+            loadStatistics();
+        }
+    });
+    
+
+</script>
+{% endblock %}

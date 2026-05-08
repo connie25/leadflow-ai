@@ -1,0 +1,1627 @@
+<!-- templates/lead-review.html -->
+{% extends "index.html" %}
+
+{% block title %}智能客获系统 - 准入审核{% endblock %}
+
+{% block head %}
+<style>
+    .verify-cell * {word-break: break-all !important;white-space: normal !important; display: inline-block;max-width: 100%;}
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+    
+    /* 页面头部 */
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+    .page-header-left { display: flex; align-items: center; gap: 16px; }
+    .page-icon { width: 48px; height: 48px; background: linear-gradient(135deg, #8b5cf6, #6366f1); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+    .page-icon svg { width: 24px; height: 24px; color: white; }
+    .page-title { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+    .page-subtitle { font-size: 14px; color: var(--text-secondary); }
+    
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-primary { background: var(--primary-gradient); color: white; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-primary); }
+    .btn-outline:hover { background: var(--bg-tertiary); }
+    .btn-success { background: var(--success-color); color: white; }
+    .btn-danger { background: var(--danger-color); color: white; }
+    .btn svg { width: 18px; height: 18px; }
+
+    /* 统计卡片 */
+    .stats-row { display: flex; gap: 12px; margin-bottom: 20px; }
+    .stat-card { flex: 1; background: var(--bg-primary); border-radius: var(--radius-md); padding: 10px 12px; text-align: center; }
+    .stat-card.pending { border-left: 4px solid var(--primary-color); }
+    .stat-card.passed { border-left: 4px solid var(--success-color); }
+    .stat-card.failed { border-left: 4px solid var(--danger-color); }
+    .stat-card.confirm { border-left: 4px solid var(--warning-color); }
+    .stat-card.duplicate { border-left: 4px solid var(--text-muted); }
+    .stat-value { font-size: 20px; font-weight: 700; line-height: 1; }
+    .stat-card.pending .stat-value { color: var(--primary-color); }
+    .stat-card.passed .stat-value { color: var(--success-color); }
+    .stat-card.failed .stat-value { color: var(--danger-color); }
+    .stat-card.confirm .stat-value { color: var(--warning-color); }
+    .stat-card.duplicate .stat-value { color: var(--text-muted); }
+    .stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+    .stat-label svg { width: 14px; height: 14px; }
+
+    /* 工具栏 */
+    .toolbar { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding: 16px 20px; background: var(--bg-primary); border-radius: var(--radius-lg); }
+    .search-box { flex: 1; max-width: 360px; position: relative; }
+    .search-box input { width: 100%; height: 42px; padding: 0 16px 0 44px; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 14px; background: var(--bg-secondary); }
+    .search-box input:focus { outline: none; border-color: var(--primary-color); }
+    .search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-muted); }
+    .total-info { font-size: 14px; color: var(--text-secondary); margin-left: auto; }
+    .total-info strong { color: var(--primary-color); }
+
+    /* 表格 */
+    .review-table { 
+        table-layout: fixed; 
+        width: 100%; 
+        border-collapse: collapse;
+    }
+
+    .review-table th, 
+    .review-table td { 
+        padding: 10px 12px; 
+        text-align: left; 
+        border-bottom: 1px solid var(--border-color); 
+        vertical-align: middle;
+        word-break: break-all;
+        white-space: normal;
+        line-height: 1.5;
+        overflow: hidden;
+    }
+
+    .review-table th { 
+        background: var(--bg-tertiary); 
+        font-size: 14px; 
+        font-weight: 600; 
+        color: var(--text-secondary); 
+    }
+
+    .review-table tr:hover td { 
+        background: var(--bg-secondary); 
+    }
+
+    /* 列宽 */
+    .review-table th:nth-child(1), .review-table td:nth-child(1) { width: 40px; text-align: center; }
+    .review-table th:nth-child(2), .review-table td:nth-child(2) { width: 180px; }
+    .review-table th:nth-child(3), .review-table td:nth-child(3) { width: 200px; }
+    .review-table th:nth-child(4), .review-table td:nth-child(4) { width: 160px; }
+    .review-table th:nth-child(5), .review-table td:nth-child(5) { width: 100px; }
+    .review-table th:nth-child(6), .review-table td:nth-child(6) { width: 80px; }
+    .review-table th:nth-child(7), .review-table td:nth-child(7) { width: 80px; }
+
+    /* 线索信息列 */
+    .lead-info { display: flex; align-items: center; gap: 12px; }
+    .lead-avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--primary-gradient); color: white; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+    .lead-name { font-weight: 600; color: var(--text-primary); font-size: 13px; line-height: 1.3; }
+    .lead-company { font-size: 11px; color: var(--text-secondary); line-height: 1.3; }
+
+    /* 校验状态 */
+    .verify-status { font-size: 13px; color: #333; display: flex; align-items: center; gap: 4px; }
+    .verify-status.pending { color: #666; }
+    .verify-status.checking { color: var(--primary-color); }
+    .verify-status.valid { color: var(--success-color); }
+    .verify-status.invalid { color: var(--danger-color); }
+    .verify-status.empty { color: #999; }
+    .verify-status svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+    /* 综合结果 */
+    .result-badge { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .result-badge.pending { background: rgba(99, 102, 241, 0.1); color: var(--primary-color); }
+    .result-badge.passed { background: rgba(16, 185, 129, 0.1); color: var(--success-color); }
+    .result-badge.failed { background: rgba(239, 68, 68, 0.1); color: var(--danger-color); }
+
+    /* 操作按钮 */
+    .action-link { color: #4f46e5; cursor: pointer; font-size: 13px; font-weight: 500; white-space: nowrap; }
+    .action-link:hover { text-decoration: underline; }
+
+    /* 复选框 */
+    .checkbox { width: 18px; height: 18px; cursor: pointer; }
+
+    /* 分页 */
+    .pagination {  display: flex;  align-items: center; justify-content: center;  gap: 8px;  margin-top: 24px;  padding: 16px 0; }
+    .page-btn {  padding: 8px 16px;  border: 1px solid var(--border-color);  background: var(--bg-primary);  border-radius: var(--radius-sm);  cursor: pointer;  font-size: 14px;   }
+    .page-btn:hover {  background: var(--bg-tertiary);  }
+    .page-btn:disabled {  opacity: 0.5; cursor: not-allowed; }
+    .hidden { display: none !important; }
+
+    /* ========== 右侧推窗 ========== */
+    .drawer { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1000; visibility: hidden; }
+    .drawer.open { visibility: visible; }
+    .drawer-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); opacity: 0; transition: opacity 0.3s; }
+    .drawer.open .drawer-overlay { opacity: 1; }
+    .drawer-content { position: absolute; top: 0; right: 0; width: 1100px; max-width: 95%; height: 100%; background: #f8f9fc; box-shadow: -4px 0 20px rgba(0,0,0,0.15); transform: translateX(100%); transition: transform 0.3s ease; display: flex; flex-direction: column; }
+    .drawer.open .drawer-content { transform: translateX(0); }
+    .drawer-header { padding: 16px 24px; background: #fff; border-bottom: 1px solid #e5e7eb; flex-shrink: 0; }
+    .drawer-body { padding: 24px; overflow-y: auto; flex: 1; }
+
+    .back-link { display: inline-flex; align-items: center; gap: 6px; color: #6b7280; font-size: 14px; cursor: pointer; transition: color 0.2s; }
+    .back-link:hover { color: #4f46e5; }
+
+    /* ========== 两列布局 ========== */
+    /* .detail-layout { display: grid; grid-template-columns: 320px 1fr; gap: 24px; } */
+    .detail-layout { 
+        display: grid !important; 
+        grid-template-columns: 320px 1fr !important; 
+        gap: 24px !important; 
+    }
+
+    .left-panel, .right-panel {
+        min-width: 0;
+    }
+
+    /* ========== 左侧信息栏 ========== */
+    .left-panel { background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+
+    .profile-section { text-align: left; margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid #e5e7eb; }
+    .profile-avatar { width: 72px; height: 72px; border-radius: 16px; background: linear-gradient(135deg, #8b5cf6, #6366f1); color: white; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; margin: 0 0 16px 0; }
+    .profile-name { font-size: 22px; font-weight: 700; color: #1f2937; margin-bottom: 4px; }
+    .profile-company { font-size: 14px; color: #6b7280; margin-bottom: 4px; }
+    .profile-email { font-size: 13px; color: #8b5cf6; }
+
+    .profile-tags { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    .profile-tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #f3f4f6; border-radius: 20px; font-size: 12px; color: #6b7280; }
+    .profile-tag svg { width: 14px; height: 14px; }
+
+    /* 校验评分 */
+    .score-section { margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid #e5e7eb; }
+    .score-title { font-size: 12px; color: #9ca3af; margin-bottom: 12px; }
+    .score-display { display: flex; align-items: center; gap: 16px; }
+    .score-circle { position: relative; width: 64px; height: 64px; }
+    .score-circle svg { transform: rotate(-90deg); }
+    .score-circle-bg { fill: none; stroke: #e5e7eb; stroke-width: 6; }
+    .score-circle-progress { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 0.5s; }
+    .score-circle-progress.good { stroke: #10b981; }
+    .score-circle-progress.warning { stroke: #f59e0b; }
+    .score-circle-progress.bad { stroke: #ef4444; }
+    .score-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+    .score-num { font-size: 20px; font-weight: 700; color: #1f2937; }
+    .score-total { font-size: 11px; color: #9ca3af; }
+    .score-info { flex: 1; }
+    .score-label { font-size: 15px; font-weight: 600; color: #1f2937; }
+    .score-sublabel { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+    .score-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; margin-top: 8px; }
+    .score-badge.has-issue { background: #fef2f2; color: #ef4444; }
+    .score-badge.all-pass { background: #ecfdf5; color: #10b981; }
+    .score-badge svg { width: 14px; height: 14px; }
+
+    /* 各项状态 */
+    .status-section { margin-bottom: 24px; }
+    .status-title { font-size: 12px; color: #9ca3af; margin-bottom: 12px; }
+    .status-list { display: flex; flex-direction: column; gap: 10px; }
+    .status-item { display: flex; align-items: center; gap: 10px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .status-dot.valid { background: #10b981; }
+    .status-dot.invalid { background: #ef4444; }
+    .status-dot.formatted { background: #3b82f6; }
+    .status-icon { width: 20px; height: 20px; color: #9ca3af; flex-shrink: 0; }
+    .status-name { flex: 1; font-size: 14px; color: #374151; }
+    .status-badge { padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+    .status-badge.valid { background: #ecfdf5; color: #10b981; border: 1px solid #a7f3d0; }
+    .status-badge.invalid { background: #fef2f2; color: #ef4444; border: 1px solid #fecaca; }
+    .status-badge.formatted { background: #eff6ff; color: #3b82f6; border: 1px solid #bfdbfe; }
+
+    /* 状态图例 */
+    .status-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid #e5e7eb; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #6b7280; }
+    .legend-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .legend-dot.valid { background: #10b981; }
+    .legend-dot.invalid { background: #ef4444; }
+    .legend-dot.pending { background: #f59e0b; }
+    .legend-dot.formatted { background: #3b82f6; }
+
+    /* 操作按钮 */
+    .action-buttons { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
+    .btn-pass { width: 100%; padding: 14px; background: linear-gradient(135deg, #8b5cf6, #6366f1); color: white; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
+    .btn-pass:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4); }
+    .btn-pass svg { width: 18px; height: 18px; }
+    .btn-reject { width: 100%; padding: 14px; background: #fff; color: #ef4444; border: 1px solid #fecaca; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
+    .btn-reject:hover { background: #fef2f2; }
+    .btn-reject svg { width: 18px; height: 18px; }
+
+    /* ========== 右侧详情栏 ========== */
+    .right-panel { 
+        display: flex; 
+        flex-direction: column; 
+        gap: 20px;
+        padding: 24px; /* 与左侧面板保持一致 */
+    }
+
+
+    /* 审核结果卡片 */
+    .result-card { border-radius: 16px; padding: 20px 24px; }
+    .result-card.passed { background: linear-gradient(135deg, #ecfdf5, #d1fae5); border: 1px solid #a7f3d0; }
+    .result-card.failed { background: linear-gradient(135deg, #fef2f2, #fee2e2); border: 1px solid #fecaca; }
+    .result-header { display: flex; align-items: center; gap: 12px; }
+    .result-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .result-card.passed .result-icon { background: #10b981; color: white; }
+    .result-card.failed .result-icon { background: #ef4444; color: white; }
+    .result-card.pending .result-icon { background: #f59e0b; color: white; }
+    .result-icon svg { width: 20px; height: 20px; }
+    .result-title { font-size: 20px; font-weight: 700; }
+    .result-card.passed .result-title { color: #047857; }
+    .result-card.failed .result-title { color: #dc2626; }
+    .result-card.pending .result-title { color: #d97706; }
+    .result-subtitle { font-size: 14px; margin-top: 2px; }
+    .result-card.passed .result-subtitle { color: #059669; }
+    .result-card.failed .result-subtitle { color: #ef4444; }
+    .result-card.pending .result-subtitle { color: #f59e0b; }
+    .result-errors { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .result-error-tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; background: rgba(255,255,255,0.8); border-radius: 20px; font-size: 13px; color: #ef4444; }
+    .result-error-tag svg { width: 14px; height: 14px; }
+
+    /* 分类区块 */
+    .section-block { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .section-header { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid #e5e7eb; }
+    .section-header svg { width: 20px; height: 20px; color: #6366f1; }
+    .section-header span { font-size: 15px; font-weight: 600; color: #1f2937; }
+
+    /* 校验卡片 */
+    .verify-card { border-left: 4px solid #e5e7eb; margin: 16px; border-radius: 12px; background: #f9fafb; overflow: hidden; transition: all 0.2s; }
+    .verify-card.valid { border-left-color: #10b981; }
+    .verify-card.invalid { border-left-color: #ef4444; }
+    .verify-card.pending { border-left-color: #f59e0b; }
+
+    .verify-card-header { display: flex; align-items: center; padding: 16px; cursor: pointer; }
+    .verify-card-icon { width: 36px; height: 36px; border-radius: 10px; background: #fff; display: flex; align-items: center; justify-content: center; margin-right: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .verify-card-icon svg { width: 18px; height: 18px; color: #6b7280; }
+    .verify-card-title { flex: 1; font-size: 15px; font-weight: 600; color: #1f2937; }
+    .verify-card-status { padding: 4px 14px; border-radius: 20px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 4px; }
+    .verify-card-status.valid { background: #ecfdf5; color: #10b981; border: 1px solid #a7f3d0; }
+    .verify-card-status.invalid { background: #fef2f2; color: #ef4444; border: 1px solid #fecaca; }
+    .verify-card-status.pending { background: #fffbeb; color: #f59e0b; border: 1px solid #fde68a; }
+    .verify-card-status svg { width: 14px; height: 14px; }
+
+    .verify-card-body { padding: 0 16px 16px; }
+    .verify-value { font-size: 15px; color: #374151; font-family: 'SF Mono', 'Monaco', monospace; margin-bottom: 8px; word-break: break-all; }
+    .verify-result { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+    .verify-result.valid { color: #10b981; }
+    .verify-result.invalid { color: #ef4444; }
+    .verify-result.pending { color: #f59e0b; }
+    .verify-result svg { width: 14px; height: 14px; }
+
+    .verify-toggle { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #9ca3af; cursor: pointer; margin-top: 8px; }
+    .verify-toggle:hover { color: #6366f1; }
+    .verify-toggle svg { width: 14px; height: 14px; transition: transform 0.2s; }
+    .verify-toggle.expanded svg { transform: rotate(180deg); }
+
+    .verify-details { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #e5e7eb; display: none; }
+    .verify-details.show { display: block; }
+    .verify-detail-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border-radius: 8px; margin-bottom: 6px; }
+    .verify-detail-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .verify-detail-item.valid svg { color: #10b981; }
+    .verify-detail-item.invalid svg { color: #ef4444; }
+    .verify-detail-label { font-size: 13px; color: #6b7280; min-width: 70px; }
+    .verify-detail-value { font-size: 13px; font-weight: 500; }
+    .verify-detail-item.valid .verify-detail-value { color: #10b981; }
+    .verify-detail-item.invalid .verify-detail-value { color: #ef4444; }
+
+    /* 基本信息网格 */
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; padding: 16px; gap: 16px; }
+    .info-item { display: flex; flex-direction: column; gap: 4px; }
+    .info-label { font-size: 12px; color: #9ca3af; }
+    .info-value { font-size: 14px; color: #1f2937; font-weight: 500; }
+
+    .btn-verify { width: 100%; padding: 14px; background: #fff; color: #6366f1; border: 1px solid #c7d2fe; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
+    .btn-verify:hover { background: #eef2ff; }
+    .btn-verify svg { width: 18px; height: 18px; }
+
+    /* 详情增加编辑功能 */
+    .editable { cursor: pointer; }
+    .editable:hover { background: #fef3c7; border-radius: 4px; }
+    .edit-input { width: 100%; padding: 4px 8px; border: 2px solid #6366f1; border-radius: 4px; font-size: 14px; outline: none; }
+    
+    .custom-modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 10000; }
+    .custom-modal.show { display: flex; }
+    .custom-modal-content { background: #fff; border-radius: 16px; padding: 32px; max-width: 400px; width: 90%; text-align: center; animation: modalIn 0.2s ease; }
+    @keyframes modalIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .custom-modal-icon { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; }
+    .custom-modal-icon.warning { background: #fef3c7; color: #f59e0b; }
+    .custom-modal-icon.success { background: #d1fae5; color: #10b981; }
+    .custom-modal-icon.error { background: #fee2e2; color: #ef4444; }
+    .custom-modal-icon.info { background: #dbeafe; color: #3b82f6; }
+    .custom-modal-icon svg { width: 32px; height: 32px; }
+    .custom-modal-title { font-size: 18px; font-weight: 700; color: #1f2937; margin-bottom: 8px; }
+    .custom-modal-msg { font-size: 14px; color: #6b7280; margin-bottom: 24px; line-height: 1.5; }
+    .custom-modal-btns { display: flex; gap: 12px; justify-content: center; }
+    .modal-btn { padding: 12px 24px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none; }
+    .modal-btn-cancel { background: #f3f4f6; color: #4b5563; }
+    .modal-btn-cancel:hover { background: #e5e7eb; }
+    .modal-btn-confirm { background: linear-gradient(135deg, #8b5cf6, #6366f1); color: #fff; }
+    .modal-btn-confirm:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(99,102,241,0.4); }
+    .modal-btn-danger { background: #ef4444; color: #fff; }
+    .modal-btn-danger:hover { background: #dc2626; }
+
+    .custom-modal-msg { white-space: pre-line; }
+
+    .btn-sm { padding: 4px 12px; font-size: 12px; border-radius: 6px; border: none; cursor: pointer; }
+    .btn-success { background: #10b981; color: #fff; }
+    .btn-success:hover { background: #059669; }
+
+    .action-link.success { color: #10b981; }
+    .action-link.success:hover { color: #059669; }
+
+    .stat-card { cursor: pointer; transition: all 0.2s; }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .stat-card.active { border: 2px solid #6366f1; }
+
+    .score-badge.pending { background: #fffbeb; color: #f59e0b; }
+
+    .btn-fill { width: 100%; padding: 14px; background: #fff; color: #10b981; border: 1px solid #a7f3d0; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
+    .btn-fill:hover { background: #ecfdf5; }
+    .btn-fill svg { width: 18px; height: 18px; }
+
+    /* 待校验统一灰色 */
+    .status-dot.pending { background: #9ca3af; }
+    .status-badge.pending { background: #f3f4f6; color: #6b7280; border: 1px solid #e5e7eb; }
+    .verify-card.pending { border-left-color: #9ca3af; }
+    .verify-card-status.pending { background: #f3f4f6; color: #6b7280; border: 1px solid #e5e7eb; }
+    .verify-result.pending { color: #6b7280; }
+    .score-badge.pending { background: #f3f4f6; color: #6b7280; }
+
+    /* 综合结果卡片待校验 */
+    .result-card.pending { background: linear-gradient(135deg, #f9fafb, #f3f4f6); border: 1px solid #e5e7eb; }
+    .result-card.pending .result-icon { background: #9ca3af; color: white; }
+    .result-card.pending .result-title { color: #6b7280; }
+    .result-card.pending .result-subtitle { color: #9ca3af; }
+
+    /* 图例里的待校验 */
+    .legend-dot.pending { background: #9ca3af; }
+
+    .result-badge.pending { background: #f3f4f6 !important; color: #6b7280 !important; border: 1px solid #d1d5db !important; }
+
+    /* 所有待校验统一灰色 */
+    .pending, .status-badge.pending, .result-badge.pending, .verify-card-status.pending,.verify-result.pending, .score-badge.pending { background: #f3f4f6 !important; color: #6b7280 !important; border-color: #d1d5db !important;  }
+    .status-dot.pending,.legend-dot.pending { background: #9ca3af !important; }
+    .verify-card.pending { border-left-color: #9ca3af !important; }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="page-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </div>
+        <div>
+            <h1 class="page-title">准入审核台</h1>
+            <p class="page-subtitle">对线索池数据进行去重、邮箱及 WhatsApp 校验，通过后转入客户列表</p>
+        </div>
+    </div>
+
+    <div style="display: flex; gap: 12px;">
+        <button class="btn btn-primary" id="btnStartVerify" onclick="startVerify()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            开始校验
+        </button>
+        <button class="btn btn-success" id="btnConvert" onclick="convertToContacts()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            转入客户
+        </button>
+        <button class="btn btn-outline" onclick="location.href='leads-pool.html'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            返回线索池
+        </button>
+        <button class="btn btn-outline" onclick="fillWhatsappFromPhone()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            填充WhatsApp
+        </button>
+    </div>
+</div>
+
+<div class="stats-row">
+    <div class="stat-card pending" onclick="filterByStatus('pending')">
+        <div class="stat-value" id="statPending">0</div>
+        <div class="stat-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> 待校验</div>
+    </div>
+    <div class="stat-card passed" onclick="filterByStatus('passed')">
+        <div class="stat-value" id="statPassed">0</div>
+        <div class="stat-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> 通过</div>
+    </div>
+    <div class="stat-card failed" onclick="filterByStatus('failed')">
+        <div class="stat-value" id="statFailed">0</div>
+        <div class="stat-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> 不通过</div>
+    </div>
+    <div class="stat-card confirm" onclick="filterByStatus('confirm')">
+        <div class="stat-value" id="statConfirm">0</div>
+        <div class="stat-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> 待确认</div>
+    </div>
+    <div class="stat-card duplicate" onclick="filterByStatus('duplicate')">
+        <div class="stat-value" id="statDuplicate">0</div>
+        <div class="stat-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> 重复记录</div>
+    </div>
+</div>
+
+<div class="toolbar">
+    <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="搜索姓名、公司、邮箱..." onkeyup="if(event.key==='Enter')loadReviewList()">
+    </div>
+    <button class="btn btn-outline" onclick="batchPass()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        批量通
+    </button>
+    <button class="btn btn-outline" onclick="batchReject()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        批量拒绝
+    </button>
+    <span class="total-info">共 <strong id="showCount">0</strong> 条</span>
+</div>
+
+<table class="review-table">
+    <thead>
+        <tr>
+            <th><input type="checkbox" class="checkbox" id="checkAll" onchange="toggleAll()"></th>
+            <th>线索信息</th>
+            <th class="verify-cell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:middle;margin-right:4px"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>邮箱校验</th>
+            <th class="verify-cell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:middle;margin-right:4px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>WHATSAPP</th>
+            <th class="verify-cell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:middle;margin-right:4px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>去重检测</th>
+            <th>综合结果</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+    <tbody id="reviewTableBody"></tbody>
+</table>
+
+<div class="pagination" id="pagination"></div>
+<div id="loading" class="loading hidden">加载中...</div>
+<div id="emptyState" class="empty hidden">
+    <p>暂无待审核数据</p>
+</div>
+
+<!-- 右侧推窗 HTML -->
+<div id="detailDrawer" class="drawer">
+    <div class="drawer-overlay" onclick="closeDrawer()"></div>
+    <div class="drawer-content">
+        <div class="drawer-header">
+            <span class="back-link" onclick="closeDrawer()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polyline points="15 18 9 12 15 6"/></svg>
+                返回审核列表
+            </span>
+        </div>
+        <div class="drawer-body" id="detailContent"></div>
+    </div>
+</div>
+
+<!-- 自定义弹窗 -->
+<div id="customModal" class="custom-modal">
+    <div class="custom-modal-content">
+        <div class="custom-modal-icon" id="modalIcon"></div>
+        <div class="custom-modal-title" id="modalTitle"></div>
+        <div class="custom-modal-msg" id="modalMsg"></div>
+        <div class="custom-modal-btns" id="modalBtns"></div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentPage = 1;
+    let pageSize = 20;
+    let allLeads = [];
+    let selectedIds = new Set();
+    let detailData = {};
+    let currentFilter = '';  // 当前筛选状态
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadReviewList();
+    });
+
+    function getSelectedIds() {
+        const checkboxes = document.querySelectorAll('.checkbox:checked');
+        return Array.from(checkboxes).map(cb => parseInt(cb.value));
+    }
+
+    async function loadReviewList(page = 1) {
+        currentPage = page;
+        const search = document.getElementById('searchInput').value;
+        
+        document.getElementById('loading').classList.remove('hidden');
+        document.getElementById('emptyState').classList.add('hidden');
+        
+        try {
+            let url = `/api/leads/review-list?page=${page}&page_size=${pageSize}`;
+            if (search) url += `&search=${encodeURIComponent(search)}`;
+            if (currentFilter) url += `&filter=${currentFilter}`;  // 加这行
+            
+            const res = await fetch(url);
+            const data = await res.json();
+            
+            document.getElementById('loading').classList.add('hidden');
+            
+            if (data.success) {
+                allLeads = data.leads;
+                updateStats(data.stats);
+                renderTable(data.leads);
+                renderPagination(data.total, page, pageSize);
+                document.getElementById('showCount').textContent = data.total;
+                
+                // 清理选中状态(分页/筛选/重载列表时,残留的 id 必须清掉)
+                selectedIds.clear();
+                const checkAll = document.getElementById('checkAll');
+                if (checkAll) checkAll.checked = false;
+                
+                if (data.leads.length === 0) {
+                    document.getElementById('emptyState').classList.remove('hidden');
+                }
+            }
+
+            } catch (error) {
+            console.error('加载失败:', error);
+            document.getElementById('loading').classList.add('hidden');
+        }
+    }
+
+    function updateStats(stats) {
+        document.getElementById('statPending').textContent = stats.pending || 0;
+        document.getElementById('statPassed').textContent = stats.passed || 0;
+        document.getElementById('statFailed').textContent = stats.failed || 0;
+        document.getElementById('statConfirm').textContent = stats.confirm || 0;
+        document.getElementById('statDuplicate').textContent = stats.duplicate || 0;
+    }
+
+    function renderTable(leads) {
+        const tbody = document.getElementById('reviewTableBody');
+        
+        tbody.innerHTML = leads.map(lead => {
+            const initial = (lead.name || '?')[0].toUpperCase();
+            const emailStatus = getVerifyStatusHtml(lead.email, lead.email_verify_status);
+            const whatsappStatus = getVerifyStatusHtml(lead.whatsapp || lead.mobile, lead.whatsapp_verify_status);
+            const dupeStatus = getDupeStatusHtml(lead.is_duplicate, lead.review_status);
+            const resultBadge = getResultBadge(lead.review_status);
+            
+            return `
+                <tr data-id="${lead.id}">
+                    <td><input type="checkbox" class="checkbox" value="${lead.id}" onchange="toggleSelect(${lead.id})"></td>
+                    <td>
+                        <div class="lead-info">
+                            <div class="lead-avatar">${initial}</div>
+                            <div>
+                                <div class="lead-name">${lead.name || '未知'}</div>
+                                <div class="lead-company">${lead.company || '-'}</div>                                
+                            </div>
+                        </div>
+                    </td>
+                    <td class="verify-cell">${emailStatus}</td>
+                    <td class="verify-cell">${whatsappStatus}</td>
+                    <td class="verify-cell">${dupeStatus}</td>
+                    <td>${resultBadge}</td>
+                    <td>
+                        <span class="action-link" onclick="event.stopPropagation(); ${lead.review_status === 'pending' ? `runVerify(${lead.id})` : `viewDetail(${lead.id})`}">
+                            ${lead.review_status === 'pending' ? '请先运行校验' : '查看详情'}
+                        </span>${lead.review_status === 'passed' ? 
+                            ` | <span class="action-link success" onclick="event.stopPropagation(); passLead(${lead.id})">转入</span>` : 
+                            ''
+                        }
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function getVerifyStatusHtml(value, status) {
+        if (!value || value === '-') {
+            return '<span class="verify-status empty">-</span>';
+        }
+        
+        const icons = {
+            pending: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+            checking: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+            valid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>',
+            invalid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+        };
+        
+        const labels = {
+            pending: '待校验',
+            checking: '校验中...',
+            valid: '有效',
+            invalid: '无效'
+        };
+        
+        const s = status || 'pending';
+        return `<div class="verify-status ${s}">${icons[s] || ''} ${value}</div>`;
+    }
+
+    function getDupeStatusHtml(isDupe, reviewStatus) {
+        if (reviewStatus === 'pending' || reviewStatus === null || reviewStatus === undefined) {
+            return '<div class="verify-status pending"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> 待校验</div>';
+        }
+        if (isDupe) {
+            return '<div class="verify-status invalid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> 重复</div>';
+        }
+        return '<div class="verify-status valid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> 唯一</div>';
+    }
+
+    function getResultBadge(status) {
+        const map = {
+            pending: '<span class="result-badge pending">待校验</span>',
+            passed: '<span class="result-badge passed">通过</span>',
+            failed: '<span class="result-badge failed">不通过</span>'
+        };
+        return map[status] || map.pending;
+    }
+
+   function renderPagination(total, page, size) {
+        const totalPages = Math.ceil(total / size);
+        if (total === 0) { document.getElementById('pagination').innerHTML = ''; return; }
+        
+        document.getElementById('pagination').innerHTML = `
+            <button class="page-btn" ${page<=1?'disabled':''} onclick="loadReviewList(${page-1})">上一页</button>
+            <input type="number" id="jumpPage" value="${page}" min="1" max="${totalPages}" style="width:50px;text-align:center;border:1px solid #e2e8f0;border-radius:6px;padding:6px" onkeyup="if(event.key==='Enter')jumpToPage(${totalPages})">
+            <span class="page-info">/ ${totalPages}页</span>
+            <button class="page-btn" ${page>=totalPages?'disabled':''} onclick="loadReviewList(${page+1})">下一页</button>
+            <select onchange="changePageSize(this.value)" style="padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px;margin-left:16px">
+                <option value="12" ${size==12?'selected':''}>12条/页</option>
+                <option value="20" ${size==20?'selected':''}>20条/页</option>
+                <option value="50" ${size==50?'selected':''}>50条/页</option>
+                <option value="100" ${size==100?'selected':''}>100条/页</option>
+            </select>
+            <span style="margin-left:16px;padding:8px 16px;background:#f1f5f9;border-radius:6px">共 ${total} 条</span>
+        `;
+    }
+
+    function jumpToPage(totalPages) {
+        const input = document.getElementById('jumpPage');
+        let page = parseInt(input.value);
+        if (isNaN(page) || page < 1) page = 1;
+        if (page > totalPages) page = totalPages;
+        loadReviewList(page);
+    }
+
+    function changePageSize(size) {
+        pageSize = parseInt(size);
+        loadReviewList(1);
+    }
+
+    function toggleAll() {
+        const checked = document.getElementById('checkAll').checked;
+        document.querySelectorAll('#reviewTableBody input[type="checkbox"]').forEach(cb => {
+            cb.checked = checked;
+            const id = parseInt(cb.value);
+            if (checked) {
+                selectedIds.add(id);
+            } else {
+                selectedIds.delete(id);
+            }
+        });
+    }
+
+    function toggleSelect(id) {
+        if (selectedIds.has(id)) {
+            selectedIds.delete(id);
+        } else {
+            selectedIds.add(id);
+        }
+    }
+
+    async function startVerify() {
+        const selected = getSelectedIds();
+        if (selected.length === 0) {
+            showAlert('提示', '请先选择要校验的记录', 'warning');
+            return;
+        }
+        const btn = document.getElementById('btnStartVerify');
+        btn.disabled = true;
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 1s linear infinite"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> 校验中...';
+        
+        try {
+            let ids = getSelectedIds();
+            if (ids.length === 0) {
+                ids = allLeads.map(l => l.id);
+            }
+            console.log('sending ids:', ids);
+            const res = await fetch('/api/leads/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lead_ids: ids })
+            });
+            
+            const data = await res.json();
+            console.log('response:', data);
+            
+            if (data.success) {
+                const passed = data.passed || data.valid || 0;
+                const failed = data.failed || data.invalid || 0;
+                showAlert('校验完成', `通过 ${passed} 条，不通过 ${failed} 条`, failed > 0 ? 'warning' : 'success');
+                loadReviewList(currentPage);
+            } else {
+                showAlert('校验失败', data.message, 'error');
+            }
+        } catch (error) {
+            console.error('校验失败:', error);
+            showAlert('校验失败', 'error');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> 开始校验';
+        }
+    }
+
+    async function runVerify(id) {
+        const lead = allLeads.find(l => l.id === id);
+        if (lead && lead.review_status !== 'pending') {
+        showAlert('线索详情', `姓名: ${lead.name || '-'}\n邮箱: ${lead.email || '-'}\n状态: ${lead.review_status || '待校验'}\n原因: ${lead.review_reason || '-'}`, 'info');
+            return;
+        }
+        
+        selectedIds.clear();
+        selectedIds.add(id);
+        await startVerify();
+    }
+
+    async function batchPass() {
+        const selected = getSelectedIds();
+        if (selected.length === 0) {
+            showAlert('提示', '请先选择要通过的记录', 'warning');
+            return;
+        }
+        
+        const confirmed = await showConfirm('确认操作', `确定将 ${selected.length} 条记录转入客户列表？`, 'warning', '确定转入');
+        if (!confirmed) return;
+        
+        try {
+            const res = await fetch('/api/leads/convert', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lead_ids: selected })
+                // body: JSON.stringify({ lead_ids: Array.from(selectedIds) })
+            });
+            
+            const data = await res.json();
+            if (data.success) {
+                showAlert('转入成功', `成功转入 ${data.converted} 条，跳过 ${data.skipped} 条`, 'success');
+                selectedIds.clear();
+                loadReviewList(currentPage);
+            }
+        } catch (error) {
+            showAlert('操作失败', '保存失败，请重试', 'error');
+        }
+    }
+
+    async function batchReject() {
+        const selected = getSelectedIds();
+        if (selected.length === 0) {
+            showAlert('提示', '请先选择要拒绝的记录', 'warning');
+            return;
+        }
+        
+        if (!confirm(`确定拒绝 ${selected.length} 条记录？`)) return;
+        
+        try {
+            const res = await fetch('/api/leads/batch-reject', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lead_ids: Array.from(selectedIds), reason: reason })
+            });
+            
+            const data = await res.json();
+            if (data.success) {
+                showAlert('操作失败', `已拒绝 ${data.count} 条记录`, 'error');
+                selectedIds.clear();
+                loadReviewList(currentPage);
+            }
+        } catch (error) {
+            showAlert('操作失败', '保存失败，请重试', 'error');
+        }
+    }
+
+    async function fillWhatsappFromPhone() {
+        const selected = getSelectedIds();
+        if (selected.length === 0) {
+            showAlert('提示', '请先选择要填充的记录', 'warning');
+            return;
+        }
+        
+        const confirmed = await showConfirm('确认填充', `确定用Phone填充 ${selected.length} 条记录的空WhatsApp？`, 'warning', '确定填充');
+        if (!confirmed) return;
+        
+        try {
+            const res = await fetch('/api/leads/fill-whatsapp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lead_ids: selected })  // 这里用 selected
+            });
+            const data = await res.json();
+            if (data.success) {
+                showAlert('填充完成', `成功填充 ${data.count} 条记录`, 'success');
+                loadReviewList(currentPage);
+            } else {
+                showAlert('填充失败', data.message, 'error');
+            }
+        } catch (e) {
+            showAlert('填充失败', '请求出错，请重试', 'error');
+        }
+    }
+
+     function viewDetail(id) {
+        const lead = allLeads.find(l => l.id === id);
+        if (!lead) return;
+
+        const isVerified = lead.review_status && lead.review_status !== 'pending';
+        
+        detailData = lead;
+        
+        // 计算校验通过项数
+        let totalItems = 8;
+        let passedItems = 0;
+        let errors = [];
+
+        // 邮箱
+        if (!lead.email || lead.email_verify_status === 'valid') passedItems++;
+        else errors.push('邮箱验证失败');
+
+        // WhatsApp
+        if (!lead.whatsapp || lead.whatsapp_verify_status === 'valid') passedItems++;
+        else errors.push('WhatsApp格式有误');
+
+        // 电话（只做清洗，默认通过）
+        passedItems++;
+
+        // LinkedIn
+        if (!lead.linkedin || lead.linkedin.includes('linkedin.com')) passedItems++;
+
+        // Facebook
+        if (!lead.facebook || lead.facebook.includes('facebook.com') || lead.facebook.includes('fb.com')) passedItems++;
+
+        // Instagram
+        if (!lead.instagram || lead.instagram.includes('instagram.com')) passedItems++;
+
+        // Twitter
+        if (!lead.twitter || lead.twitter.includes('twitter.com') || lead.twitter.includes('x.com')) passedItems++;
+
+        // 生日
+        if (!lead.birthday || /^\d{4}-\d{2}-\d{2}$/.test(lead.birthday)) passedItems++;
+        
+        const scorePercent = (passedItems / totalItems) * 100;
+        const circumference = 2 * Math.PI * 26;
+        const dashoffset = circumference - (scorePercent / 100) * circumference;
+        const scoreClass = passedItems >= 4 ? 'good' : passedItems >= 2 ? 'warning' : 'bad';
+        
+        // 审核状态
+        const reviewStatusClass = lead.review_status === 'passed' ? 'passed' : lead.review_status === 'failed' ? 'failed' : 'pending';
+        const reviewTitle = lead.review_status === 'passed' ? '审核通过' : lead.review_status === 'failed' ? '审核不通过' : '待校验';
+        const reviewSubtitle = lead.review_status === 'passed' ? '数据质量良好，可转入客户列表' : 
+                            lead.review_status === 'failed' ? '存在关键问题，建议修正后再转入' : '请先运行校验';
+        
+        // 错误标签
+        const errorTagsHtml = errors.map(e => `
+            <span class="result-error-tag">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                ${e}
+            </span>
+        `).join('');
+        
+        const initial = (lead.name || lead.nickname || '?')[0].toUpperCase();
+        
+        const html = `
+            <div class="detail-layout">
+                <!-- 左侧信息栏 -->
+                <div class="left-panel">
+                    <div class="profile-section">
+                        <div class="profile-avatar">${initial}</div>
+                        <div class="profile-name editable" ondblclick="editField(${lead.id}, 'name', this)">${lead.name || lead.nickname || '未知'}</div>
+                        <div class="profile-company editable" ondblclick="editField(${lead.id}, 'company', this)">${lead.company || '-'}</div>
+                        <div class="profile-email editable" ondblclick="editField(${lead.id}, 'email', this)">${lead.email || '-'}</div>
+                        <div class="profile-tags">
+                            ${lead.country ? `<span class="profile-tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>${lead.country}</span>` : ''}
+                            <span class="profile-tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${Math.floor(Math.random() * 30 + 1)} 天前录入</span>
+                        </div>
+                    </div>
+                    
+                    <div class="score-section">
+                        <div class="score-title">校验评分</div>
+                        <div class="score-display">
+                            ${isVerified ? `
+                                <div class="score-circle">
+                                    <svg width="64" height="64" viewBox="0 0 64 64">
+                                        <circle class="score-circle-bg" cx="32" cy="32" r="26"/>
+                                        <circle class="score-circle-progress ${scoreClass}" cx="32" cy="32" r="26" 
+                                            stroke-dasharray="${circumference}" 
+                                            stroke-dashoffset="${dashoffset}"/>
+                                    </svg>
+                                    <div class="score-text">
+                                        <div class="score-num">${passedItems}</div>
+                                        <div class="score-total">/${totalItems}</div>
+                                    </div>
+                                </div>
+                                <div class="score-info">
+                                    <div class="score-label">${passedItems} / ${totalItems} 项通过</div>
+                                    <div class="score-sublabel">校验完成</div>
+                                    ${errors.length > 0 ? `
+                                        <span class="score-badge has-issue">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                                            有问题
+                                        </span>
+                                    ` : `
+                                        <span class="score-badge all-pass">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                            全部通过
+                                        </span>
+                                    `}
+                                </div>
+                            ` : `
+                                <div class="score-circle">
+                                    <svg width="64" height="64" viewBox="0 0 64 64">
+                                        <circle class="score-circle-bg" cx="32" cy="32" r="26"/>
+                                    </svg>
+                                    <div class="score-text">
+                                        <div class="score-num">-</div>
+                                    </div>
+                                </div>
+                                <div class="score-info">
+                                    <div class="score-label">未校验</div>
+                                    <div class="score-sublabel">请先运行校验</div>
+                                    <span class="score-badge pending">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                        待校验
+                                    </span>
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                    
+                    <div class="status-section">
+                        <div class="status-title">各项状态</div>
+                        <div class="status-list">
+                            <div class="status-item">
+                                <span class="status-dot ${lead.email_verify_status || 'pending'}"></span>
+                                <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                <span class="status-name">邮箱</span>
+                                <span class="status-badge ${lead.email_verify_status || 'pending'}">${lead.email_verify_status === 'valid' ? '通过' : lead.email_verify_status === 'invalid' ? '不通过' : '待校验'}</span>
+                            </div>
+                            <div class="status-item">
+                                <span class="status-dot ${lead.whatsapp_verify_status || 'pending'}"></span>
+                                <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                                <span class="status-name">WhatsApp</span>
+                                <span class="status-badge ${lead.whatsapp_verify_status || 'pending'}">${lead.whatsapp_verify_status === 'valid' ? '通过' : lead.whatsapp_verify_status === 'invalid' ? '不通过' : '待校验'}</span>
+                            </div>
+                        
+                            <div class="status-item">
+                                <span class="status-dot ${lead.review_status === 'pending' || !lead.review_status ? 'pending' : 'valid'}"></span>
+                                <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <span class="status-name">电话</span>
+                                <span class="status-badge ${lead.review_status === 'pending' || !lead.review_status ? 'pending' : 'valid'}">${lead.review_status === 'pending' || !lead.review_status ? '待校验' : '通过'}</span>
+                            </div>
+
+                           
+                            <div class="status-item">
+                                <span class="status-dot ${lead.review_status === 'pending' || !lead.review_status ? 'pending' : 'valid'}"></span>
+                                <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+                                <span class="status-name">LinkedIn</span>
+                                <span class="status-badge ${lead.review_status === 'pending' || !lead.review_status ? 'pending' : 'valid'}">${lead.review_status === 'pending' || !lead.review_status ? '待校验' : (lead.linkedin ? '已清洗' : '通过')}</span>
+                            </div>
+
+                         
+                            <div class="status-item">
+                                <span class="status-dot ${lead.review_status === 'pending' || !lead.review_status ? 'pending' : 'valid'}"></span>
+                                <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                                <span class="status-name">Facebook</span>
+                                <span class="status-badge ${lead.review_status === 'pending' || !lead.review_status ? 'pending' : 'valid'}">${lead.review_status === 'pending' || !lead.review_status ? '待校验' : (lead.facebook ? '已清洗' : '通过')}</span>
+                            </div>
+
+                       
+                            <div class="status-item">
+                                <span class="status-dot ${lead.review_status === 'pending' || !lead.review_status ? 'pending' : 'valid'}"></span>
+                                <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                                <span class="status-name">Instagram</span>
+                                <span class="status-badge ${lead.review_status === 'pending' || !lead.review_status ? 'pending' : 'valid'}">${lead.review_status === 'pending' || !lead.review_status ? '待校验' : (lead.instagram ? '已清洗' : '通过')}</span>
+                            </div>
+
+                         
+                            <div class="status-item">
+                                <span class="status-dot ${lead.review_status === 'pending' || !lead.review_status ? 'pending' : 'valid'}"></span>
+                                <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/></svg>
+                                <span class="status-name">Twitter</span>
+                                <span class="status-badge ${lead.review_status === 'pending' || !lead.review_status ? 'pending' : 'valid'}">${lead.review_status === 'pending' || !lead.review_status ? '待校验' : (lead.twitter ? '已清洗' : '通过')}</span>
+                            </div>
+
+                   
+                            <div class="status-item">
+                                <span class="status-dot ${lead.review_status === 'pending' || !lead.review_status ? 'pending' : 'valid'}"></span>
+                                <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <span class="status-name">生日</span>
+                                <span class="status-badge ${lead.review_status === 'pending' || !lead.review_status ? 'pending' : 'valid'}">${lead.review_status === 'pending' || !lead.review_status ? '待校验' : (lead.birthday ? '已格式化' : '通过')}</span>
+                            </div>
+                        </div>
+
+                        <div class="status-legend">
+                            <div class="legend-item"><span class="legend-dot valid"></span>通过</div>
+                            <div class="legend-item"><span class="legend-dot invalid"></span>不通过</div>
+                            <div class="legend-item"><span class="legend-dot pending"></span>待确认</div>
+                            <div class="legend-item"><span class="legend-dot formatted"></span>已格式化</div>
+                        </div>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="btn-verify" onclick="reVerify(${lead.id})">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                            重新校验
+                        </button>
+                        ${lead.phone ? `<button class="btn-fill" onclick="fillSingleWhatsapp(${lead.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>${lead.whatsapp ? '重新填充WhatsApp' : '用Phone填充WhatsApp'}</button>` : ''}
+                        <button class="btn-pass" onclick="passLead(${lead.id})">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                            转入客户列表
+                        </button>
+                        <button class="btn-reject" onclick="rejectLead(${lead.id})">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                            标记不通过
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 右侧详情栏 -->
+                <div class="right-panel">
+                    <!-- 审核结果 -->
+                    <div class="result-card ${reviewStatusClass}">
+                        <div class="result-header">
+                            <div class="result-icon">
+                                ${lead.review_status === 'passed' ? 
+                                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>' :
+                                lead.review_status === 'failed' ?
+                                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' :
+                                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+                                }
+                            </div>
+                            <div>
+                                <div class="result-title">${reviewTitle}</div>
+                                <div class="result-subtitle">${reviewSubtitle}</div>
+                            </div>
+                        </div>
+                        ${errors.length > 0 ? `<div class="result-errors">${errorTagsHtml}</div>` : ''}
+                    </div>
+                    
+                    <!-- 联系方式 -->
+                    <div class="section-block">
+                        <div class="section-header">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                            <span>联系方式</span>
+                        </div>
+                        
+                        <!-- 邮箱 -->
+                        <div class="verify-card ${lead.email_verify_status || 'pending'}">
+                            <div class="verify-card-header" onclick="toggleVerifyDetail(this)">
+                                <div class="verify-card-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                </div>
+                                <span class="verify-card-title">邮箱</span>
+                                <span class="verify-card-status ${lead.email_verify_status || 'pending'}">
+                                    ${lead.email_verify_status === 'valid' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> 通过' : 
+                                    lead.email_verify_status === 'invalid' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> 不通过' : 
+                                    '○ 待校验'}
+                                </span>
+                            </div>
+                            <div class="verify-card-body">
+                                <div class="verify-value editable" ondblclick="editField(${lead.id}, 'email', this)">${lead.email || '-'}</div>
+                                <div class="verify-result ${lead.email_verify_status || 'pending'}">
+                                    ${lead.email_verify_status === 'valid' ? 
+                                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> 邮箱格式及域名均有效' : 
+                                    lead.email_verify_status === 'invalid' ? 
+                                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> MX记录验证失败' : 
+                                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> 待校验'}
+                                </div>
+                                <div class="verify-toggle" onclick="event.stopPropagation(); toggleDetails(this)">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                                    展开详细检查
+                                </div>
+                                <div class="verify-details">
+                                    <div class="verify-detail-item valid">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <span class="verify-detail-label">格式</span>
+                                        <span class="verify-detail-value">格式正确</span>
+                                    </div>
+                                    <div class="verify-detail-item valid">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <span class="verify-detail-label">临时邮箱</span>
+                                        <span class="verify-detail-value">非临时邮箱域名</span>
+                                    </div>
+                                    <div class="verify-detail-item valid">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <span class="verify-detail-label">域名结构</span>
+                                        <span class="verify-detail-value">域名结构有效</span>
+                                    </div>
+                                    <div class="verify-detail-item valid">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <span class="verify-detail-label">角色邮箱</span>
+                                        <span class="verify-detail-value">非角色邮箱</span>
+                                    </div>
+                                    <div class="verify-detail-item ${lead.email_verify_status === 'valid' ? 'valid' : 'invalid'}">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${lead.email_verify_status === 'valid' ? '<polyline points="20 6 9 17 4 12"/>' : '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>'}</svg>
+                                        <span class="verify-detail-label">MX记录</span>
+                                        <span class="verify-detail-value">${lead.email_verify_status === 'valid' ? 'MX记录有效' : 'MX记录验证失败'}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- WhatsApp -->
+                        <div class="verify-card ${lead.whatsapp_verify_status || 'pending'}">
+                            <div class="verify-card-header">
+                                <div class="verify-card-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                                </div>
+                                <span class="verify-card-title">WhatsApp</span>
+                                <span class="verify-card-status ${lead.whatsapp_verify_status || 'pending'}">
+                                    ${lead.whatsapp_verify_status === 'valid' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> 通过' : 
+                                    lead.whatsapp_verify_status === 'invalid' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> 不通过' : 
+                                    '○ 待校验'}
+                                </span>
+                            </div>
+                            <div class="verify-card-body">
+                                <div class="verify-value editable" ondblclick="editField(${lead.id}, 'whatsapp', this)" data-value="${lead.whatsapp || ''}">${lead.whatsapp || '-'}${lead.whatsapp_source === 'f' ? ' <span style="color:#9ca3af">(由Phone填充)</span>' : ''}</div>
+                                <div class="verify-result ${lead.whatsapp_verify_status || 'pending'}">
+                                    ${lead.whatsapp_verify_status === 'valid' ? 
+                                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> 国际格式，规范' : 
+                                    lead.whatsapp_verify_status === 'invalid' ? 
+                                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> WhatsApp 号码格式有误' : 
+                                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> 待校验'}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 电话 -->
+                        <div class="verify-card ${isVerified ? 'valid' : 'pending'}">
+                            <div class="verify-card-header">
+                                <div class="verify-card-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                </div>
+                                <span class="verify-card-title">电话</span>
+                                <span class="verify-card-status ${isVerified ? 'valid' : 'pending'}">
+                                    ${isVerified ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> 通过' : '○ 待校验'}
+                                </span>
+                            </div>
+                            <div class="verify-card-body">
+                                <div class="verify-value editable" ondblclick="editField(${lead.id}, 'phone', this)">${lead.phone || '-'}</div>
+                                <div class="verify-result ${isVerified ? 'valid' : 'pending'}">
+                                    ${isVerified ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> 国际格式，格式规范' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> 待校验'}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 生日 -->
+                        <div class="verify-card ${isVerified ? 'valid' : 'pending'}">
+                            <div class="verify-card-header">
+                                <div class="verify-card-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                </div>
+                                <span class="verify-card-title">生日</span>
+                                <span class="verify-card-status ${isVerified ? 'valid' : 'pending'}">
+                                    ${isVerified ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> ' + (lead.birthday ? '已格式化' : '通过') : '○ 待校验'}
+                                </span>
+                            </div>
+                            <div class="verify-card-body">
+                                <div class="verify-value editable" ondblclick="editField(${lead.id}, 'birthday', this)">${lead.birthday || '-'}</div>
+                                <div class="verify-result ${isVerified ? 'valid' : 'pending'}">
+                                    ${isVerified ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> ' + (lead.birthday ? '已是标准格式 YYYY-MM-DD' : '无数据，已通过') : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> 待校验'}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- LinkedIn -->
+                        <div class="verify-card ${isVerified ? 'valid' : 'pending'}">
+                            <div class="verify-card-header">
+                                <div class="verify-card-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+                                </div>
+                                <span class="verify-card-title">LinkedIn</span>
+                                <span class="verify-card-status ${isVerified ? 'valid' : 'pending'}">
+                                    ${isVerified ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> ' + (lead.linkedin ? '已清洗' : '通过') : '○ 待校验'}
+                                </span>
+                            </div>
+                            <div class="verify-card-body">
+                                <div class="verify-value editable" ondblclick="editField(${lead.id}, 'linkedin', this)">${lead.linkedin || '-'}</div>
+                                <div class="verify-result ${isVerified ? 'valid' : 'pending'}">
+                                    ${isVerified ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> ' + (lead.linkedin ? 'URL 格式规范' : '无数据，已通过') : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> 待校验'}
+                                </div>
+                            </div>
+                        </div>
+                       <!-- Facebook -->
+                        <div class="verify-card ${isVerified ? 'valid' : 'pending'}">
+                            <div class="verify-card-header">
+                                <div class="verify-card-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                                </div>
+                                <span class="verify-card-title">Facebook</span>
+                                <span class="verify-card-status ${isVerified ? 'valid' : 'pending'}">
+                                    ${isVerified ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> ' + (lead.facebook ? '已清洗' : '通过') : '○ 待校验'}
+                                </span>
+                            </div>
+                            <div class="verify-card-body">
+                                <div class="verify-value editable" ondblclick="editField(${lead.id}, 'facebook', this)">${lead.facebook || '-'}</div>
+                                <div class="verify-result ${isVerified ? 'valid' : 'pending'}">
+                                    ${isVerified ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> ' + (lead.facebook ? '格式规范' : '无数据，已通过') : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> 待校验'}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Twitter -->
+                        <div class="verify-card ${isVerified ? 'valid' : 'pending'}">
+                            <div class="verify-card-header">
+                                <div class="verify-card-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/></svg>
+                                </div>
+                                <span class="verify-card-title">Twitter</span>
+                                <span class="verify-card-status ${isVerified ? 'valid' : 'pending'}">
+                                    ${isVerified ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> ' + (lead.twitter ? '已清洗' : '通过') : '○ 待校验'}
+                                </span>
+                            </div>
+                            <div class="verify-card-body">
+                                <div class="verify-value editable" ondblclick="editField(${lead.id}, 'twitter', this)">${lead.twitter || '-'}</div>
+                                <div class="verify-result ${isVerified ? 'valid' : 'pending'}">
+                                    ${isVerified ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> ' + (lead.twitter ? '格式规范' : '无数据，已通过') : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> 待校验'}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Instagram -->
+                        <div class="verify-card ${isVerified ? 'valid' : 'pending'}">
+                            <div class="verify-card-header">
+                                <div class="verify-card-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                                </div>
+                                <span class="verify-card-title">Instagram</span>
+                                <span class="verify-card-status ${isVerified ? 'valid' : 'pending'}">
+                                    ${isVerified ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> ' + (lead.instagram ? '已清洗' : '通过') : '○ 待校验'}
+                                </span>
+                            </div>
+                            <div class="verify-card-body">
+                                <div class="verify-value editable" ondblclick="editField(${lead.id}, 'instagram', this)">${lead.instagram || '-'}</div>
+                                <div class="verify-result ${isVerified ? 'valid' : 'pending'}">
+                                    ${isVerified ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> ' + (lead.instagram ? '格式规范' : '无数据，已通过') : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> 待校验'}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.getElementById('detailContent').scrollTop = 0;
+
+        document.getElementById('detailContent').innerHTML = html;
+        // 滚动条重置到顶部
+        document.getElementById('detailContent').scrollTop = 0;
+
+        const drawer = document.getElementById('detailDrawer');
+        if (!drawer.classList.contains('open')) {
+            drawer.classList.add('open');
+            document.body.style.overflow = 'hidden';
+        
+        }
+    }
+
+    function closeDrawer() {
+        document.getElementById('detailDrawer').classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    function toggleDetails(el) {
+        const details = el.nextElementSibling;
+        details.classList.toggle('show');
+        el.classList.toggle('expanded');
+        el.innerHTML = details.classList.contains('show') ? 
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg> 收起详细检查' :
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg> 展开详细检查';
+    }
+
+
+
+    // 单条拒绝
+    async function rejectLead(id) {
+        if (!confirm('确定标记此线索为不通过？')) return;
+        
+        try {
+            const res = await fetch('/api/leads/batch-reject', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lead_ids: [id] })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showAlert('已标记不通过', 'error');
+                closeDrawer();
+                loadReviewList(currentPage);
+            } else {
+                showAlert('操作失败:', + data.message);
+            }
+        } catch (e) {
+            showAlert('操作失败', '保存失败，请重试', 'error');
+        }
+    }
+
+    async function reVerify(id) {
+        try {
+            const res = await fetch('/api/leads/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lead_ids: [id] })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast('校验完成', 'success');
+                await loadReviewList(currentPage);
+                viewDetail(id);
+            } else {
+                showAlert('校验失败', data.message, 'error');
+            }
+        } catch (e) {
+            showAlert('校验失败', '请求出错，请重试', 'error');
+        }
+    }
+
+
+    function editField(leadId, field, el) {
+        const dataValue = el.getAttribute('data-value');
+        const currentValue = dataValue !== null ? dataValue : el.textContent.trim();
+        const displayValue = currentValue === '-' ? '' : currentValue;
+        
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'edit-input';
+        input.value = displayValue;
+        
+        el.innerHTML = '';
+        el.appendChild(input);
+        input.focus();
+        input.select();
+        
+        const save = async () => {
+            const newValue = input.value.trim();
+            try {
+                const res = await fetch('/api/leads/update-field', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ lead_id: leadId, field: field, value: newValue })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    el.textContent = newValue || '-';
+                    el.setAttribute('data-value', newValue);
+                    // 更新本地数据
+                    const lead = allLeads.find(l => l.id === leadId);
+                    if (lead) lead[field] = newValue;
+                } else {
+                    showAlert('保存失败', data.message, 'error');
+                    el.innerHTML = currentValue || '-';
+                }
+            } catch (e) {
+                showAlert('保存失败', 'error');
+                el.innerHTML = currentValue || '-';
+            }
+        };
+        
+        input.onblur = save;
+        input.onkeydown = (e) => {
+            if (e.key === 'Enter') {
+                input.blur();
+            } else if (e.key === 'Escape') {
+                el.innerHTML = currentValue || '-';
+                el.setAttribute('data-value', currentValue);
+            }
+        };
+    }
+
+    // 图标 SVG
+    const modalIcons = {
+        warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+        success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+        error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+        info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+    };
+
+    // 显示提示（无按钮，自动关闭）
+    function showToast(msg, type = 'info', duration = 2000) {
+        const modal = document.getElementById('customModal');
+        document.getElementById('modalIcon').className = 'custom-modal-icon ' + type;
+        document.getElementById('modalIcon').innerHTML = modalIcons[type];
+        document.getElementById('modalTitle').textContent = '';
+        document.getElementById('modalMsg').textContent = msg;
+        document.getElementById('modalBtns').innerHTML = '';
+        modal.classList.add('show');
+        setTimeout(() => modal.classList.remove('show'), duration);
+    }
+
+    // 显示提示（带确定按钮）
+    function showAlert(title, msg, type = 'info') {
+        return new Promise(resolve => {
+            const modal = document.getElementById('customModal');
+            document.getElementById('modalIcon').className = 'custom-modal-icon ' + type;
+            document.getElementById('modalIcon').innerHTML = modalIcons[type];
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMsg').innerHTML = String(msg || '未知错误').replace(/\n/g, '<br>');
+            document.getElementById('modalBtns').innerHTML = '<button class="modal-btn modal-btn-confirm" onclick="closeModal(true)">确定</button>';
+            modal.classList.add('show');
+            window.modalResolve = resolve;
+        });
+    }
+
+    // 显示确认框
+    function showConfirm(title, msg, type = 'warning', confirmText = '确定', danger = false) {
+        return new Promise(resolve => {
+            const modal = document.getElementById('customModal');
+            document.getElementById('modalIcon').className = 'custom-modal-icon ' + type;
+            document.getElementById('modalIcon').innerHTML = modalIcons[type];
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMsg').textContent = msg;
+            const btnClass = danger ? 'modal-btn-danger' : 'modal-btn-confirm';
+            document.getElementById('modalBtns').innerHTML = `
+                <button class="modal-btn ${btnClass}" onclick="closeModal(true)">${confirmText}</button>
+                <button class="modal-btn modal-btn-cancel" onclick="closeModal(false)">取消</button> 
+            `;
+            modal.classList.add('show');
+            window.modalResolve = resolve;
+        });
+    }
+
+    function closeModal(result) {
+        document.getElementById('customModal').classList.remove('show');
+        if (window.modalResolve) {
+            window.modalResolve(result);
+            window.modalResolve = null;
+        }
+    }
+
+    async function passLead(id) {
+        console.log('passLead called, id:', id);
+        const confirmed = await showConfirm('确认转入', '确定将此记录转入客户列表？', 'info', '确定转入');
+        console.log('confirmed:', confirmed);
+        if (!confirmed) return;
+        
+        try {
+            const res = await fetch('/api/leads/convert', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lead_ids: [id] })
+            });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('customModal').classList.remove('show');
+                
+                setTimeout(() => {
+                    const modal = document.getElementById('customModal');
+                    document.getElementById('modalIcon').className = 'custom-modal-icon success';
+                    document.getElementById('modalIcon').innerHTML = modalIcons['success'];
+                    document.getElementById('modalTitle').textContent = '转入成功';
+                    document.getElementById('modalMsg').textContent = '已转入客户列表';
+                    document.getElementById('modalBtns').innerHTML = `
+                        <button class="modal-btn modal-btn-cancel" onclick="stayCurrentPage()">留在当前页</button>
+                        <button class="modal-btn modal-btn-confirm" onclick="goToCustomerList()">查看客户列表</button>
+                    `;
+                    modal.classList.add('show');
+                }, 300);  // 延迟长一点
+            } else {
+                showAlert('转入失败', data.message, 'error');
+            }
+        } catch (e) {
+            showAlert('转入失败', '请求出错，请重试', 'error');
+        }
+    }
+
+    function stayCurrentPage() {
+        document.getElementById('customModal').classList.remove('show');
+        closeDrawer();
+        loadReviewList(currentPage);
+    }
+
+    function goToCustomerList() {
+        window.location.href = '/contacts-list.html';
+    }
+
+    function closeModalAndRefresh() {
+        document.getElementById('customModal').classList.remove('show');
+        closeDrawer();
+        loadReviewList(currentPage);
+    }
+
+    function showConfirmWithLink(title, msg, type, confirmText, cancelText) {
+        return new Promise(resolve => {
+            const modal = document.getElementById('customModal');
+            document.getElementById('modalIcon').className = 'custom-modal-icon ' + type;
+            document.getElementById('modalIcon').innerHTML = modalIcons[type];
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMsg').innerHTML = msg.replace(/\n/g, '<br>');
+            document.getElementById('modalBtns').innerHTML = `
+                <button class="modal-btn modal-btn-cancel" onclick="closeModal(false)">${cancelText}</button>
+                <button class="modal-btn modal-btn-confirm" onclick="closeModal(true)">${confirmText}</button>
+            `;
+            modal.classList.add('show');
+            window.modalResolve = resolve;
+        });
+    }
+
+    function showSuccessWithLink(title, msg) {
+        const modal = document.getElementById('customModal');
+        document.getElementById('modalIcon').className = 'custom-modal-icon success';
+        document.getElementById('modalIcon').innerHTML = modalIcons['success'];
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalMsg').innerHTML = msg;
+        document.getElementById('modalBtns').innerHTML = `
+            <button class="modal-btn modal-btn-cancel" onclick="closeModalAndRefresh()">留在当前页</button>
+            <button class="modal-btn modal-btn-confirm" onclick="window.location.href='/customer-list.html'">查看客户列表</button>
+        `;
+        modal.classList.add('show');
+    }
+
+    function filterByStatus(status) {
+        // 切换筛选状态
+        if (currentFilter === status) {
+            currentFilter = '';  // 再次点击取消筛选
+        } else {
+            currentFilter = status;
+        }
+        
+        // 更新卡片选中状态
+        document.querySelectorAll('.stat-card').forEach(card => {
+            card.classList.remove('active');
+        });
+        if (currentFilter) {
+            document.querySelector(`.stat-card.${currentFilter}`).classList.add('active');
+        }
+        
+        // 重新加载列表
+        loadReviewList(1);
+    }
+
+    async function fillSingleWhatsapp(id) {
+        const confirmed = await showConfirm('确认填充', '确定用Phone填充WhatsApp？', 'info', '确定填充');
+        if (!confirmed) return;
+        
+        try {
+            const res = await fetch('/api/leads/fill-whatsapp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lead_ids: [id] })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast('填充成功', 'success');
+                await loadReviewList(currentPage);
+                viewDetail(id);
+            } else {
+                showAlert('填充失败', data.message, 'error');
+            }
+        } catch (e) {
+            showAlert('填充失败', '请求出错，请重试', 'error');
+        }
+    }
+
+    async function convertToContacts() {
+        const ids = getSelectedIds();
+        if (ids.length === 0) {
+            showAlert('提示', '请先选择要转入的记录', 'warning');
+            return;
+        }
+        
+        const btn = document.getElementById('btnConvert');
+        btn.disabled = true;
+        
+        try {
+            const res = await fetch('/api/leads/convert', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ lead_ids: ids })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showAlert('转入完成', `成功 ${data.converted} 条，跳过 ${data.skipped} 条`, 'success');
+                loadReviewList(currentPage);
+            } else {
+                showAlert('转入失败', data.error || '未知错误', 'error');
+            }
+        } catch (e) {
+            showAlert('转入失败', e.message, 'error');
+        } finally {
+            btn.disabled = false;
+        }
+    }
+    
+</script>
+<style>
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+</style>
+{% endblock %}

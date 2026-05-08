@@ -1,0 +1,197 @@
+<!-- templates/customer-list.html -->
+ {% extends "index.html" %}
+
+{% block title %}智能客获系统 - 工作台{% endblock %}
+
+{% block head %}
+<style>
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; }
+    .page-header { margin-bottom: 24px; }
+    .page-title { font-size: 24px; font-weight: 700; }
+    .page-subtitle { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+    
+    .stats-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px 20px; cursor: pointer; transition: all .15s; }
+    .stat-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); transform: translateY(-2px); }
+    .stat-card.active { border-color: var(--primary-color); box-shadow: 0 0 0 2px rgba(99,102,241,0.15); }
+    .stat-card-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+    .stat-card-value { font-size: 28px; font-weight: 700; }
+    .dot { display:inline-block;width:10px;height:10px;border-radius:50%; }
+    .dot-green{background:#10B981;} .dot-yellow{background:#F59E0B;} 
+    .dot-orange{background:#F97316;} .dot-red{background:#EF4444;} .dot-gray{background:#94A3B8;}
+    
+    .filter-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .filter-tab { padding: 6px 14px; border: 1px solid var(--border-color); border-radius: 16px; background: var(--bg-primary); cursor: pointer; font-size: 13px; }
+    .filter-tab.active { background: var(--primary-color); color: #fff; border-color: var(--primary-color); }
+    
+    .customer-list { display: flex; flex-direction: column; gap: 12px; }
+    .customer-item { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px 20px; display: flex; align-items: center; gap: 16px; }
+    .customer-item-icon { font-size: 20px; flex-shrink: 0; }
+    .customer-item-info { flex: 1; min-width: 0; }
+    .customer-item-name { font-weight: 600; margin-bottom: 4px; }
+    .customer-item-meta { font-size: 12px; color: var(--text-secondary); display: flex; gap: 12px; flex-wrap: wrap; }
+    .customer-item-meta .badge { padding: 1px 8px; border-radius: 10px; background: var(--bg-tertiary); }
+    .customer-item-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .btn-mini { padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 6px; background: #fff; cursor: pointer; font-size: 12px; color: var(--text-primary); }
+    .btn-mini.primary { background: linear-gradient(135deg,#6366f1,#a855f7); color: #fff; border-color: transparent; }
+    .btn-mini:hover { box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    
+    .empty-tip { text-align: center; padding: 60px 0; color: var(--text-muted); font-size: 14px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">跟进提醒</h1>
+    <p class="page-subtitle">监控客户活跃度,及时跟进沉睡客户</p>
+</div>
+
+<!-- 顶部 5 张统计卡 -->
+<div class="stats-row">
+    <div class="stat-card" data-filter="active" onclick="setFilter('active')">
+        <div class="stat-card-label"><span class="dot dot-green"></span> 活跃 (≤3天)</div>
+        <div class="stat-card-value" id="cntActive">0</div>
+    </div>
+    <div class="stat-card active" data-filter="pending" onclick="setFilter('pending')">
+        <div class="stat-card-label"><span class="dot dot-yellow"></span> 待跟进 (4-7天)</div>
+        <div class="stat-card-value" id="cntPending">0</div>
+    </div>
+    <div class="stat-card" data-filter="warning" onclick="setFilter('warning')">
+        <div class="stat-card-label"><span class="dot dot-orange"></span> 即将沉睡 (8-14天)</div>
+        <div class="stat-card-value" id="cntWarning">0</div>
+    </div>
+    <div class="stat-card" data-filter="sleeping" onclick="setFilter('sleeping')">
+        <div class="stat-card-label"><span class="dot dot-red"></span> 沉睡 (15-30天)</div>
+        <div class="stat-card-value" id="cntSleeping">0</div>
+    </div>
+    <div class="stat-card" data-filter="dead" onclick="setFilter('dead')">
+        <div class="stat-card-label"><span class="dot dot-gray"></span> 死客户 (&gt;30天)</div>
+        <div class="stat-card-value" id="cntDead">0</div>
+    </div>
+</div>
+
+<!-- 筛选 tab -->
+<div class="filter-tabs">
+    <div class="filter-tab" data-filter="all" onclick="setFilter('all')">全部</div>
+    <div class="filter-tab" data-filter="never" onclick="setFilter('never')">从未联系</div>
+    <div class="filter-tab" data-filter="active" onclick="setFilter('active')">活跃</div>
+    <div class="filter-tab active" data-filter="pending" onclick="setFilter('pending')">待跟进</div>
+    <div class="filter-tab" data-filter="warning" onclick="setFilter('warning')">即将沉睡</div>
+    <div class="filter-tab" data-filter="sleeping" onclick="setFilter('sleeping')">沉睡</div>
+    <div class="filter-tab" data-filter="dead" onclick="setFilter('dead')">死客户</div>
+</div>
+
+<!-- 客户列表 -->
+<div id="customerList" class="customer-list"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let allBuckets = {};
+let currentFilter = 'pending';
+
+const ICON_MAP = {
+    'active': '🟢',
+    'pending': '🟡',
+    'warning': '🟠',
+    'sleeping': '🔴',
+    'dead': '⚫',
+    'never': '⚪',
+};
+
+async function loadFollowUpAlert() {
+    try {
+        const res = await fetch('/api/contacts/follow-up-alert');
+        const data = await res.json();
+        if (!data.success) {
+            alert('加载失败: ' + data.error);
+            return;
+        }
+        allBuckets = data.buckets;
+        const s = data.stats;
+        document.getElementById('cntActive').textContent = s.active;
+        document.getElementById('cntPending').textContent = s.pending;
+        document.getElementById('cntWarning').textContent = s.warning;
+        document.getElementById('cntSleeping').textContent = s.sleeping;
+        document.getElementById('cntDead').textContent = s.dead;
+        renderList();
+    } catch (e) {
+        alert('网络错误: ' + e.message);
+    }
+}
+
+function setFilter(f) {
+    currentFilter = f;
+    document.querySelectorAll('.filter-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.filter === f);
+    });
+    document.querySelectorAll('.stat-card').forEach(c => {
+        c.classList.toggle('active', c.dataset.filter === f);
+    });
+    renderList();
+}
+
+function renderList() {
+    let list;
+    if (currentFilter === 'all') {
+        list = ['active', 'pending', 'warning', 'sleeping', 'dead', 'never']
+            .flatMap(k => (allBuckets[k] || []).map(c => ({...c, _bucket: k})));
+    } else {
+        list = (allBuckets[currentFilter] || []).map(c => ({...c, _bucket: currentFilter}));
+    }
+    
+    const container = document.getElementById('customerList');
+    if (list.length === 0) {
+        container.innerHTML = '<div class="empty-tip">这个分组里还没有客户</div>';
+        return;
+    }
+    container.innerHTML = list.map(renderCustomer).join('');
+}
+
+function renderCustomer(c) {
+    const icon = ICON_MAP[c._bucket] || '⚪';
+    const lastTxt = c.days_since == null
+        ? '<span style="color:#94A3B8;">从未发过邮件</span>'
+        : `${c.days_since} 天前 (${c.last_sent_at})`;
+    const productBadge = c.product ? `<span class="badge">${escapeHtml(c.product)}</span>` : '';
+    const countryBadge = c.country ? `<span class="badge">${escapeHtml(c.country)}</span>` : '';
+    
+    return `
+        <div class="customer-item">
+            <div class="customer-item-icon">${icon}</div>
+            <div class="customer-item-info">
+                <div class="customer-item-name">${escapeHtml(c.name)} · ${escapeHtml(c.company)}</div>
+                <div class="customer-item-meta">
+                    <span>📅 ${lastTxt}</span>
+                    <span class="badge">${escapeHtml(c.status)}</span>
+                    ${productBadge}
+                    ${countryBadge}
+                </div>
+            </div>
+            <div class="customer-item-actions">
+                <button class="btn-mini" onclick="goDetail(${c.id})">查看详情</button>
+                <button class="btn-mini primary" onclick="goSendEmail(${c.id})">立即发邮件</button>
+            </div>
+        </div>
+    `;
+}
+
+function escapeHtml(s) {
+    if (s == null) return '';
+    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function goDetail(cid) {
+    window.location.href = '/contacts-list.html?detail=' + cid;
+}
+function goSendEmail(cid) {
+    window.location.href = '/send-email.html?contact_id=' + cid;
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadFollowUpAlert);
+} else {
+    loadFollowUpAlert();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能客获系统</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%236366f1'/%3E%3Cstop offset='100%25' style='stop-color:%23a855f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='6' fill='url(%23g)'/%3E%3Cpath d='M6 16h4l3 9 6-18 3 9h4' stroke='white' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+            --primary-color: #6366f1;
+            --primary-hover: #4f46e5;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-muted: #94a3b8;
+            --bg-primary: #ffffff;
+            --border-color: #e2e8f0;
+            --radius-md: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(180deg, #f0f4ff 0%, #fafbff 50%, #ffffff 100%);
+            min-height: 100vh;
+            display: flex;
+            color: var(--text-primary);
+        }
+
+        /* 左侧品牌区域 - 内容靠右 */
+        .brand-section {
+            width: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 60px;
+            padding-right: 80px;
+        }
+
+        .brand-content {
+            max-width: 520px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 60px;
+        }
+
+        .logo-icon {
+            width: 52px;
+            height: 52px;
+            background: var(--primary-gradient);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 16px -4px rgba(99, 102, 241, 0.4);
+        }
+
+        .logo-icon svg {
+            width: 30px;
+            height: 30px;
+            color: white;
+        }
+
+        .logo-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .logo-subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .hero-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+
+        .hero-description {
+            font-size: 15px;
+            color: var(--text-secondary);
+            line-height: 1.8;
+            margin-bottom: 48px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 32px 48px;
+        }
+
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+            font-size: 22px;
+        }
+
+        .feature-icon.analytics { background: linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%); }
+        .feature-icon.alert { background: linear-gradient(135deg, #fef3c7 0%, #fed7aa 100%); }
+        .feature-icon.users { background: linear-gradient(135deg, #fce7f3 0%, #f5d0fe 100%); }
+        .feature-icon.growth { background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); }
+
+        .feature-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        .feature-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* 右侧登录区域 - 内容靠左 */
+        .login-section {
+            width: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 60px;
+            padding-left: 80px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 600px;
+            background: var(--bg-primary);
+            border-radius: 16px;
+            padding: 48px 40px;
+            box-shadow: 0 4px 24px -4px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.02);
+        }
+
+        .login-header {
+            margin-bottom: 32px;
+        }
+
+        .login-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .login-subtitle {
+            font-size: 15px;
+            color: var(--text-secondary);
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+
+        .form-input {
+            width: 100%;
+            height: 52px;
+            padding: 0 16px 0 50px;
+            border: 1.5px solid var(--border-color);
+            border-radius: var(--radius-md);
+            font-size: 15px;
+            color: var(--text-primary);
+            background: var(--bg-primary);
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .form-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-input:hover {
+            border-color: #cbd5e1;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .password-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .forgot-link {
+            font-size: 13px;
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .forgot-link:hover {
+            color: var(--primary-hover);
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        .password-toggle:hover {
+            color: var(--text-secondary);
+        }
+
+        .remember-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 28px;
+        }
+
+        .checkbox-wrapper {
+            position: relative;
+            width: 20px;
+            height: 20px;
+        }
+
+        .checkbox-input {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .checkbox-custom {
+            width: 20px;
+            height: 20px;
+            border: 1.5px solid var(--border-color);
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-primary);
+        }
+
+        .checkbox-input:checked + .checkbox-custom {
+            background: var(--primary-gradient);
+            border-color: transparent;
+        }
+
+        .checkbox-custom svg {
+            width: 12px;
+            height: 12px;
+            color: white;
+            opacity: 0;
+        }
+
+        .checkbox-input:checked + .checkbox-custom svg {
+            opacity: 1;
+        }
+
+        .remember-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .login-btn {
+            width: 100%;
+            height: 52px;
+            background: var(--primary-gradient);
+            border: none;
+            border-radius: var(--radius-md);
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px -8px rgba(99, 102, 241, 0.5);
+        }
+
+        .login-btn:active {
+            transform: translateY(0);
+        }
+
+        .signup-row {
+            text-align: center;
+            margin-top: 24px;
+        }
+
+        .signup-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .signup-link {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .signup-link:hover {
+            color: var(--primary-hover);
+        }
+
+        .demo-notice {
+            margin-top: 28px;
+            padding: 16px 18px;
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border-radius: var(--radius-md);
+            border-left: 3px solid #f59e0b;
+        }
+
+        .demo-notice-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #92400e;
+            margin-bottom: 6px;
+        }
+
+        .demo-notice-text {
+            font-size: 13px;
+            color: #b45309;
+            line-height: 1.5;
+        }
+
+        .demo-notice-link {
+            color: #d97706;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        /* 语言切换 */
+        .lang-switch {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        /* 响应式 */
+        @media (max-width: 1024px) {
+            .brand-section, .login-section {
+                padding: 40px;
+            }
+            .login-card {
+                padding: 40px 32px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+            .brand-section, .login-section {
+                width: 100%;
+                padding: 32px 24px;
+                justify-content: center;
+            }
+            .logo {
+                margin-bottom: 40px;
+            }
+            .features-grid {
+                gap: 24px;
+            }
+        }
+
+        .login-btn.loading {
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        .login-btn.loading::after {
+            content: '';
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 10px;
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- 语言切换 -->
+    <div class="lang-switch">
+        <span>中</span>
+        <span>/</span>
+        <span style="opacity: 0.5;">En</span>
+    </div>
+
+    <!-- 左侧品牌区域 - 内容靠右 -->
+    <section class="brand-section">
+        <div class="brand-content">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <span class="logo-title">智能客获系统</span>
+                    <span class="logo-subtitle">Enterprise Customer Acquisition Platform</span>
+                </div>
+            </div>
+            
+            <h1 class="hero-title">全方位客户获取管理解决方案</h1>
+            <p class="hero-description">帮助企业高效管理客户线索、跟进流程和数据分析，提升销售团队工作效率，实现业绩增长。</p>
+            
+            <div class="features-grid">
+                <div class="feature-item">
+                    <div class="feature-icon analytics">📊</div>
+                    <h3 class="feature-title">数据分析</h3>
+                    <p class="feature-desc">实时掌握客户数据和转化趋势</p>
+                </div>
+                
+                <div class="feature-item">
+                    <div class="feature-icon alert">🔔</div>
+                    <h3 class="feature-title">智能提醒</h3>
+                    <p class="feature-desc">自动跟进提醒，不错过任何机会</p>
+                </div>
+                
+                <div class="feature-item">
+                    <div class="feature-icon users">👥</div>
+                    <h3 class="feature-title">客户管理</h3>
+                    <p class="feature-desc">完整的客户生命周期管理</p>
+                </div>
+                
+                <div class="feature-item">
+                    <div class="feature-icon growth">📈</div>
+                    <h3 class="feature-title">转化优化</h3>
+                    <p class="feature-desc">提升客户转化率和成交效率</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- 右侧登录区域 - 内容靠左 -->
+    <section class="login-section">
+        <div class="login-card">
+            <div class="login-header">
+                <h2 class="login-title">欢迎登录</h2>
+                <p class="login-subtitle">请输入您的账号信息登录系统</p>
+            </div>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="form-label">邮箱地址</label>
+                    <div class="input-wrapper">
+                        <input type="email" class="form-input" id="email" placeholder="your@email.com" autocomplete="email">
+                        <svg class="input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                            <polyline points="22,6 12,13 2,6"></polyline>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <div class="password-header">
+                        <label class="form-label" style="margin-bottom: 0;">密码</label>
+                        <a href="#" class="forgot-link">忘记密码?</a>
+                    </div>
+                    <div class="input-wrapper">
+                        <input type="password" class="form-input" id="password" placeholder="••••••••" autocomplete="current-password">
+                        <svg class="input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                        <button type="button" class="password-toggle" onclick="togglePassword()">
+                            <svg id="eyeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">验证码</label>
+                    <div style="display:flex;gap:12px;align-items:center">
+                        <div class="input-wrapper" style="flex:1">
+                            <input type="text" class="form-input" id="captcha" placeholder="请输入计算结果" autocomplete="off">
+                        </div>
+                        <div id="captchaBox" onclick="refreshCaptcha()" 
+                            style="width:120px;height:52px;background:linear-gradient(135deg,#6366f1,#a855f7);border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;flex-shrink:0">
+                            <span id="captchaText" style="color:white;font-size:18px;font-weight:700;letter-spacing:2px"></span>
+                        </div>
+                    </div>
+                    <div style="font-size:12px;color:#94a3b8;margin-top:6px">点击验证码可刷新</div>
+                </div>
+                                
+                <div class="remember-row">
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" class="checkbox-input" id="remember">
+                        <div class="checkbox-custom">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </div>
+                    </div>
+                    <label class="remember-label" for="remember">记住我的登录状态</label>
+                </div>
+                
+                <button type="submit" class="login-btn" id="loginBtn">登录系统</button>
+            </form>
+            
+            <div class="signup-row">
+                <span class="signup-text">还没有账号？</span>
+                <a href="#" class="signup-link">申请试用</a>
+            </div>
+            
+            <div class="demo-notice">
+                <div class="demo-notice-title">
+                    <span>💡</span>
+                    <span>演示账号提示</span>
+                </div>
+                <p class="demo-notice-text">
+                    这是演示系统，<span class="demo-notice-link" onclick="fillDemoCredentials()">输入任意邮箱和密码即可登录体验</span>。
+                </p>
+            </div>
+        </div>
+    </section>
+</body>
+    
+<script>
+let captchaAnswer = 0;
+
+function refreshCaptcha() {
+    const a = Math.floor(Math.random() * 10) + 1;
+    const b = Math.floor(Math.random() * 10) + 1;
+    const ops = ['+', '-', '×'];
+    const op = ops[Math.floor(Math.random() * ops.length)];
+    if (op === '+') captchaAnswer = a + b;
+    else if (op === '-') captchaAnswer = a - b;
+    else captchaAnswer = a * b;
+    document.getElementById('captchaText').textContent = `${a} ${op} ${b}`;
+    document.getElementById('captcha').value = '';
+}
+
+function togglePassword() {
+    const passwordInput = document.getElementById('password');
+    const eyeIcon = document.getElementById('eyeIcon');
+    if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        eyeIcon.innerHTML = `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>`;
+    } else {
+        passwordInput.type = 'password';
+        eyeIcon.innerHTML = `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>`;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    refreshCaptcha();
+
+    const loginForm = document.getElementById('loginForm');
+    if (loginForm) {
+        loginForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const loginBtn = document.getElementById('loginBtn');
+
+            if (!email || !password) {
+                alert('请输入邮箱和密码');
+                return;
+            }
+
+            const captchaInput = parseInt(document.getElementById('captcha').value);
+            if (isNaN(captchaInput) || captchaInput !== captchaAnswer) {
+                alert('验证码错误');
+                refreshCaptcha();
+                return;
+            }
+
+            loginBtn.classList.add('loading');
+            loginBtn.textContent = '登录中';
+            loginBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: email, password: password })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    loginBtn.textContent = '登录成功';
+                    setTimeout(() => {
+                        window.location.href = '/workbench.html';
+                    }, 1000);
+                } else {
+                    loginBtn.classList.remove('loading');
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = '登录系统';
+                    alert(result.message || '登录失败，请检查邮箱和密码');
+                    document.getElementById('password').value = '';
+                    refreshCaptcha();
+                }
+            } catch (error) {
+                loginBtn.classList.remove('loading');
+                loginBtn.disabled = false;
+                loginBtn.textContent = '登录系统';
+                alert('网络错误，请检查服务是否正在运行');
+            }
+        });
+    }
+});
+</script>
+</html>

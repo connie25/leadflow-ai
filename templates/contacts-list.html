@@ -1,0 +1,1576 @@
+<!-- templates/contact-list.html -->
+{% extends "index.html" %}
+
+{% block title %}智能客获系统 - 客户列表{% endblock %}
+
+{% block head %}
+<style>
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+    .page-title { font-size: 24px; font-weight: 700; }
+    .page-subtitle { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+    .page-actions { display: flex; gap: 12px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-primary { background: var(--primary-gradient); color: white; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-primary); }
+    .btn-outline:hover { background: var(--bg-tertiary); }
+    .btn-danger { color: #ef4444; border-color: #fecaca; }
+    .btn-danger:hover { background: #fef2f2; }
+    .btn svg { width: 18px; height: 18px; }
+
+    /* 统计卡片 */
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--bg-primary); border-radius: var(--radius-lg); padding: 20px 24px; border-left: 4px solid var(--primary-color); cursor: pointer; transition: all 0.2s; }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .stat-card:nth-child(1) { border-left-color: var(--primary-color); }
+    .stat-card:nth-child(2) { border-left-color: var(--success-color); }
+    .stat-card:nth-child(3) { border-left-color: var(--warning-color); }
+    .stat-card:nth-child(4) { border-left-color: var(--danger-color); }
+    .stat-label { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+    .stat-value { font-size: 32px; font-weight: 700; }
+    .stat-card:nth-child(1) .stat-value { color: var(--primary-color); }
+    .stat-card:nth-child(2) .stat-value { color: var(--success-color); }
+    .stat-card:nth-child(3) .stat-value { color: var(--warning-color); }
+    .stat-card:nth-child(4) .stat-value { color: var(--danger-color); }
+    .stat-desc { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+    /* 工具栏 */
+    .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 16px; background: var(--bg-primary); border-radius: var(--radius-lg); }
+    .search-box { flex: 1; position: relative; }
+    .search-box input { width: 100%; height: 42px; padding: 0 16px 0 44px; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 14px; }
+    .search-box input:focus { outline: none; border-color: var(--primary-color); }
+    .search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-muted); }
+    .filter-select { padding: 10px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 14px; min-width: 100px; background: var(--bg-primary); cursor: pointer; }
+    .btn-filter { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-primary); font-size: 14px; cursor: pointer; color: var(--text-secondary); }
+    .btn-filter:hover { background: var(--bg-tertiary); }
+    .view-toggle { display: flex; border: 1px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; }
+    .view-btn { padding: 10px 12px; background: var(--bg-primary); border: none; cursor: pointer; color: var(--text-muted); }
+    .view-btn:hover { color: var(--text-primary); }
+    .view-btn.active { background: var(--bg-tertiary); color: var(--primary-color); }
+    .view-btn svg { width: 18px; height: 18px; }
+
+    /* 表格 */
+    .record-count { font-size: 14px; color: var(--text-secondary); margin-bottom: 12px; }
+    .record-count strong { color: var(--text-primary); }
+    .data-table { background: var(--bg-primary); border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .data-table table { width: 100%; border-collapse: collapse; }
+    .data-table th, .data-table td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border-color); }
+    .data-table th { background: var(--bg-tertiary); font-size: 12px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+    .data-table tr:hover td { background: var(--bg-secondary); }
+    .data-table td { font-size: 14px; vertical-align: middle; }
+    .checkbox { width: 18px; height: 18px; border: 2px solid var(--border-color); border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .checkbox.checked { background: var(--primary-color); border-color: var(--primary-color); }
+    .checkbox.checked::after { content: '✓'; color: white; font-size: 12px; }
+    /* .customer-cell { display: flex; align-items: center; gap: 12px; } */
+    .customer-cell { display: flex; align-items: center; gap: 12px; overflow: hidden; }
+    .customer-cell > div:last-child { flex: 1; min-width: 0; overflow: hidden; }
+    .customer-name, .customer-company { 
+        overflow: hidden; 
+        text-overflow: ellipsis; 
+        white-space: nowrap;
+        max-width: 100%;
+    }
+    .customer-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; color: white; flex-shrink: 0; }
+    .customer-avatar.purple { background: linear-gradient(135deg, #a855f7, #6366f1); }
+    .customer-avatar.pink { background: linear-gradient(135deg, #ec4899, #f472b6); }
+    .customer-avatar.orange { background: linear-gradient(135deg, #f97316, #fb923c); }
+    .customer-avatar.blue { background: linear-gradient(135deg, #3b82f6, #60a5fa); }
+    .customer-avatar.green { background: linear-gradient(135deg, #10b981, #34d399); }
+    .customer-avatar.yellow { background: linear-gradient(135deg, #eab308, #facc15); }
+    .customer-name { font-weight: 600; color: var(--text-primary); margin-bottom: 2px; }
+    .customer-company { font-size: 12px; color: var(--text-muted); }
+    .contact-cell { font-size: 13px; }
+    .contact-email { color: var(--text-primary); margin-bottom: 4px; }
+    .contact-phone { color: var(--primary-color); }
+    .location-cell { font-size: 13px; }
+    .location-country { margin-bottom: 4px; }
+    .location-industry { color: var(--text-muted); }
+    .status-cell { white-space: nowrap; }
+    .status-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+    .status-badge.intent { background: rgba(168, 85, 247, 0.1); color: #a855f7; }
+    .status-badge.closed { background: rgba(16, 185, 129, 0.1); color: var(--success-color); }
+    .status-badge.contact { background: rgba(59, 130, 246, 0.1); color: var(--info-color); }
+    .status-badge.new { background: rgba(100, 116, 139, 0.1); color: var(--text-secondary); }
+    .score-cell { display: flex; align-items: center; gap: 8px; }
+    .score-grade { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: white; }
+    .score-grade.A { background: var(--success-color); }
+    .score-grade.B { background: var(--primary-color); }
+    .score-grade.C { background: var(--warning-color); }
+    .score-grade.D { background: var(--text-muted); }
+    .score-value { font-size: 13px; color: var(--text-secondary); }
+    .tags-cell { display: flex; flex-wrap: wrap; gap: 6px; max-width: 160px; }
+    .tag { padding: 3px 8px; border-radius: 4px; font-size: 11px; background: var(--bg-tertiary); color: var(--text-secondary); white-space: nowrap; }
+    .tag.vip { background: rgba(168, 85, 247, 0.1); color: #a855f7; }
+    .tag.budget { background: rgba(16, 185, 129, 0.1); color: var(--success-color); }
+    .tag.key { background: rgba(239, 68, 68, 0.1); color: var(--danger-color); }
+    .tag.fair { background: rgba(245, 158, 11, 0.1); color: var(--warning-color); }
+    .tag.big { background: rgba(59, 130, 246, 0.1); color: var(--info-color); }
+    .tag-remove { cursor: pointer; margin-left: 4px; }
+    .follow-cell { font-size: 13px; color: var(--text-secondary); }
+    .actions-cell { display: flex; gap: 8px; white-space: nowrap; flex-wrap: nowrap; }
+    .action-btn { padding: 6px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-primary); font-size: 12px; cursor: pointer; color: var(--text-secondary); }
+    .action-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+    .action-icon { width: 32px; height: 32px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; border: none; }
+    .action-icon svg { width: 16px; height: 16px; }
+    .action-icon.email { background: #6366f1; color: white; }
+    .action-icon.whatsapp { background: #25D366; color: white; }
+
+    /* 分页 */
+    .pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 20px; }
+    .page-btn { padding: 8px 14px; border: 1px solid var(--border-color); background: var(--bg-primary); border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; }
+    .page-btn:hover { background: var(--bg-tertiary); }
+    .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .page-input { width: 50px; padding: 8px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); text-align: center; }
+    .page-info { font-size: 14px; color: var(--text-secondary); }
+    .page-select { padding: 8px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
+    .page-total { padding: 8px 16px; background: var(--bg-tertiary); border-radius: var(--radius-sm); font-size: 14px; }
+
+    /* 推窗 */
+    .drawer-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: none; }
+    .drawer-overlay.show { display: block; }
+    /* .drawer { position: fixed; top: 0; right: -900px; width: 900px; max-width: 95vw; height: 100vh; background: var(--bg-secondary); z-index: 1001; transition: right 0.3s ease; display: flex; flex-direction: column; box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15); visibility: hidden; } */
+    /* .drawer.open { right: 0; visibility: visible; } */
+    .drawer { position: fixed; top: 0; right: 0; width: 900px; max-width: 95vw; height: 100vh; background: var(--bg-secondary); z-index: 1001; transition: transform 0.3s ease, visibility 0.3s; transform: translateX(100%); display: flex; flex-direction: column; box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15); visibility: hidden; }
+    .drawer.open { transform: translateX(0); visibility: visible; }
+    .drawer-header { padding: 16px 24px; background: var(--bg-primary); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+    .drawer-header h3 { font-size: 16px; font-weight: 600; margin: 0; color: var(--text-secondary); }
+    .drawer-close { font-size: 28px; cursor: pointer; color: var(--text-muted); line-height: 1; }
+    .drawer-close:hover { color: var(--text-primary); }
+    .drawer-body { flex: 1; padding: 24px; overflow-y: auto; }
+    .drawer-footer { padding: 16px 24px; background: var(--bg-primary); border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 12px; }
+    .back-link { cursor: pointer; color: var(--text-secondary); font-size: 14px; display: flex; align-items: center; gap: 8px; }
+    .back-link:hover { color: var(--primary-color); }
+    .drawer-actions { display: flex; gap: 12px; }
+
+    /* 表单 */
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 8px; color: var(--text-secondary); }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 14px; background: var(--bg-primary); }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--primary-color); }
+    .form-group textarea { min-height: 80px; resize: vertical; }
+    .form-section-title { font-size: 14px; font-weight: 600; color: var(--text-primary); margin: 24px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border-color); }
+    .form-section-title:first-child { margin-top: 0; }
+
+    /* 标签选择 */
+    .tag-options { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tag-option { padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 20px; font-size: 13px; cursor: pointer; transition: all 0.2s; }
+    .tag-option:hover { border-color: var(--primary-color); color: var(--primary-color); }
+    .tag-option.selected { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+    .tag-input-row { display: flex; gap: 8px; }
+    .tag-input-row input { flex: 1; }
+    .tag-input-row button { white-space: nowrap; }
+
+    /* 详情页 */
+    .detail-layout { display: flex; gap: 24px; }
+    .detail-main { flex: 1; min-width: 0; }
+    .detail-sidebar { width: 320px; flex-shrink: 0; }
+
+    .detail-header { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 24px; background: var(--bg-primary); padding: 20px; border-radius: var(--radius-lg); }
+    .detail-avatar { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #6366f1); color: white; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; flex-shrink: 0; }
+    .detail-info { flex: 1; }
+    .detail-info h2 { font-size: 22px; font-weight: 700; margin: 0 0 4px 0; display: flex; align-items: center; gap: 12px; }
+    .detail-company { color: var(--text-muted); font-size: 14px; display: flex; align-items: center; gap: 12px; }
+    .detail-status { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; background: rgba(168, 85, 247, 0.1); color: #a855f7; }
+    .detail-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .detail-tag { padding: 4px 10px; border: 1px solid var(--border-color); border-radius: 20px; font-size: 12px; display: flex; align-items: center; gap: 4px; }
+    .detail-tag .remove { cursor: pointer; color: var(--text-muted); }
+    .detail-tag .remove:hover { color: var(--danger-color); }
+    .add-tag-btn { padding: 4px 10px; border: 1px dashed var(--border-color); border-radius: 20px; font-size: 12px; color: var(--text-muted); cursor: pointer; }
+    .add-tag-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
+
+    /* Tabs */
+    .detail-tabs { display: flex; gap: 8px; margin-bottom: 24px; background: var(--bg-primary); padding: 8px; border-radius: var(--radius-lg); }
+    .detail-tab { padding: 10px 20px; cursor: pointer; color: var(--text-muted); border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; transition: all 0.2s; }
+    .detail-tab:hover { color: var(--text-primary); background: var(--bg-tertiary); }
+    .detail-tab.active { color: var(--primary-color); background: rgba(99, 102, 241, 0.1); }
+    .detail-tab svg { width: 16px; height: 16px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* 信息卡片 */
+    .info-card { background: var(--bg-primary); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 16px; }
+    .info-card-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; color: var(--text-primary); }
+    .info-card-title svg { width: 18px; height: 18px; color: var(--primary-color); }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .info-item { }
+    .info-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+    .info-value { font-size: 14px; color: var(--text-primary); font-weight: 500; }
+
+    /* 侧边栏卡片 */
+    .sidebar-card { background: var(--bg-primary); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 16px; border: 1px solid var(--border-color); }
+    .sidebar-card-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; color: var(--text-primary); }
+    .sidebar-card-title svg { width: 16px; height: 16px; color: var(--warning-color); }
+
+    /* 评分 */
+    .score-display { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+    .score-circle { position: relative; width: 80px; height: 80px; }
+    .score-circle svg { transform: rotate(-90deg); }
+    .score-circle-bg { fill: none; stroke: #e2e8f0; stroke-width: 8; }
+    .score-circle-progress { fill: none; stroke: var(--primary-color); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.5s; }
+    .score-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+    .score-num { font-size: 24px; font-weight: 700; color: var(--primary-color); }
+    .score-unit { font-size: 12px; color: var(--text-muted); }
+    .score-info { }
+    .score-grade-badge { display: inline-block; padding: 4px 12px; border-radius: 6px; font-size: 14px; font-weight: 700; background: var(--primary-color); color: white; margin-bottom: 4px; }
+    .score-desc { font-size: 12px; color: var(--text-muted); }
+
+    /* 评分进度条 */
+    .score-bars { }
+    .score-bar-item { margin-bottom: 12px; }
+    .score-bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .score-bar-name { color: var(--text-secondary); }
+    .score-bar-value { color: var(--text-primary); font-weight: 500; }
+    .score-bar { height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+    .score-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s; }
+    .score-bar-fill.purple { background: linear-gradient(90deg, #a855f7, #6366f1); }
+    .score-bar-fill.blue { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+    .score-bar-fill.green { background: linear-gradient(90deg, #10b981, #34d399); }
+    .score-bar-fill.orange { background: linear-gradient(90deg, #f97316, #fb923c); }
+    .score-bar-fill.gray { background: #cbd5e1; }
+
+    /* 状态概览 */
+    .status-list { }
+    .status-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border-color); }
+    .status-item:last-child { border-bottom: none; }
+    .status-item-label { font-size: 13px; color: var(--text-muted); }
+    .status-item-value { font-size: 13px; color: var(--text-primary); font-weight: 500; }
+    .status-item-value.highlight { color: var(--primary-color); }
+    .status-item-value.danger { color: var(--danger-color); display: flex; align-items: center; gap: 4px; }
+
+    /* 快速操作 */
+    .quick-actions { display: flex; flex-direction: column; gap: 8px; }
+    .quick-action { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; background: var(--bg-primary); transition: all 0.2s; }
+    .quick-action:hover { background: var(--bg-tertiary); border-color: var(--primary-color); }
+    .quick-action svg { width: 18px; height: 18px; }
+    .quick-action.phone svg { color: var(--text-primary); }
+    .quick-action.email svg { color: var(--primary-color); }
+    .quick-action.whatsapp svg { color: #25D366; }
+
+    /* 跟进时间线 */
+    .timeline { }
+    .timeline-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .timeline-add { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; background: var(--primary-color); color: white; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: none; }
+    .timeline-add:hover { opacity: 0.9; }
+    .timeline-item { display: flex; gap: 16px; padding: 16px 0; }
+    .timeline-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .timeline-icon svg { width: 18px; height: 18px; color: var(--primary-color); }
+    .timeline-content { flex: 1; background: var(--bg-primary); border-radius: var(--radius-md); padding: 16px; border: 1px solid var(--border-color); }
+    .timeline-type { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; background: rgba(16, 185, 129, 0.1); color: var(--success-color); margin-right: 8px; }
+    .timeline-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+    .timeline-time { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .timeline-desc { font-size: 13px; color: var(--text-secondary); margin-top: 8px; }
+
+    .hidden { display: none !important; }
+    .loading { text-align: center; padding: 40px; color: var(--text-muted); }
+
+    /* 表格列宽固定 */
+    .data-table table { table-layout: fixed; width: 100%; }
+    .data-table th:nth-child(1), .data-table td:nth-child(1) { width: 40px; }
+    .data-table th:nth-child(2), .data-table td:nth-child(2) { width: 180px; }
+    .data-table th:nth-child(3), .data-table td:nth-child(3) { width: 180px; }
+    .data-table th:nth-child(4), .data-table td:nth-child(4) { width: 120px; }
+    .data-table th:nth-child(5), .data-table td:nth-child(5) { width: 100px; }
+    .data-table th:nth-child(6), .data-table td:nth-child(6) { width: 80px; }
+    .data-table th:nth-child(7), .data-table td:nth-child(7) { width: 120px; }
+    .data-table th:nth-child(8), .data-table td:nth-child(8) { width: 100px; }
+    .data-table th:nth-child(9), .data-table td:nth-child(9) { width: 100px; }
+    .data-table th:nth-child(10), .data-table td:nth-child(10) { width: 130px; }
+
+    /* 文字省略 */
+    .ellipsis { 
+        overflow: hidden; 
+        text-overflow: ellipsis; 
+        white-space: nowrap; 
+        display: block;
+    }
+    .customer-name, .customer-company, .contact-email, .contact-phone, 
+    .location-country, .location-industry, .info-value {
+        overflow: hidden; 
+        text-overflow: ellipsis; 
+        white-space: nowrap;
+    }
+
+    /* 鼠标悬浮显示完整 */
+    [title] { cursor: default; }
+
+    
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">客户列表</div>
+        <div class="page-subtitle">管理所有外贸客户线索和商机</div>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-outline" onclick="exportContacts()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            导出Excel
+        </button>
+        <button class="btn btn-primary" onclick="openAddDrawer()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            添加客户
+        </button>
+    </div>
+</div>
+
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-label">客户总数</div>
+        <div class="stat-value" id="statTotal">0</div>
+        <div class="stat-desc">全部客户</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">已成交</div>
+        <div class="stat-value" id="statClosed">0</div>
+        <div class="stat-desc">成交客户</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">意向客户</div>
+        <div class="stat-value" id="statIntent">0</div>
+        <div class="stat-desc">积极跟进中</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">A级客户</div>
+        <div class="stat-value" id="statGradeA">0</div>
+        <div class="stat-desc">高意向优先处理</div>
+    </div>
+</div>
+
+<div class="toolbar">
+    <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="搜索姓名、公司、邮箱、国家、行业..." onkeyup="if(event.key==='Enter')loadContacts(1)">
+    </div>
+    <select class="filter-select" id="statusFilter" onchange="loadContacts(1)">
+        <option value="">全部状态</option>
+        <option value="新线索">新线索</option>
+        <option value="已联系">已联系</option>
+        <option value="感兴趣">感兴趣</option>
+        <option value="已成交">已成交</option>
+        <option value="已流失">已流失</option>
+    </select>
+    <select class="filter-select" id="filterClicked" onchange="loadContacts()">
+        <option value="">全部互动</option>
+        <option value="clicked">已点击邮件</option>
+        <option value="not_clicked">未点击邮件</option>
+    </select>
+
+    <!-- 筛选弹出面板
+    <div id="filterPanel" style="display:none;position:absolute;top:60px;right:200px;background:var(--bg-primary);border:1px solid var(--border-color);border-radius:12px;padding:20px;width:300px;z-index:100;box-shadow:0 8px 32px rgba(0,0,0,0.12);">
+        <h4 style="margin:0 0 16px;font-size:14px;font-weight:600;">更多筛选</h4>
+        
+        <div style="margin-bottom:14px;">
+            <label style="font-size:13px;color:var(--text-secondary);display:block;margin-bottom:6px;">邮件点击情况</label>
+            <select id="filterClicked" class="form-input" style="width:100%;" onchange="applyFilters()">
+                <option value="">全部</option>
+                <option value="clicked">已点击</option>
+                <option value="not_clicked">未点击</option>
+            </select>
+        </div>
+        
+        <div style="margin-bottom:14px;">
+            <label style="font-size:13px;color:var(--text-secondary);display:block;margin-bottom:6px;">国家</label>
+            <input id="filterCountry" type="text" class="form-input" style="width:100%;" placeholder="输入国家名" oninput="applyFilters()">
+        </div>
+        
+        <div style="margin-bottom:14px;">
+            <label style="font-size:13px;color:var(--text-secondary);display:block;margin-bottom:6px;">行业</label>
+            <input id="filterIndustry" type="text" class="form-input" style="width:100%;" placeholder="输入行业" oninput="applyFilters()">
+        </div>
+        
+        <div style="display:flex;gap:8px;margin-top:16px;">
+            <button onclick="resetFilters()" style="flex:1;padding:8px;border:1px solid var(--border-color);border-radius:6px;background:transparent;cursor:pointer;font-size:13px;">重置</button>
+            <button onclick="toggleFilterPanel()" style="flex:1;padding:8px;border:none;border-radius:6px;background:var(--primary-gradient);color:white;cursor:pointer;font-size:13px;">关闭</button>
+        </div>
+    </div> -->
+    <select class="filter-select" id="sortFilter">
+        <option value="created_at">评分 高→低</option>
+        <option value="name">姓名 A→Z</option>
+    </select>
+    <div class="view-toggle">
+        <button class="view-btn active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
+        <button class="view-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></button>
+    </div>
+</div>
+
+<div class="record-count">共 <strong id="totalCount">0</strong> 条记录</div>
+
+<div id="batchToolbar" style="display:none;align-items:center;gap:12px;padding:12px 16px;background:#eff6ff;border-radius:8px;margin-bottom:12px;">
+    <span style="font-size:14px;color:#1e40af;">已选 <span id="batchCount" style="font-weight:600;">0</span> 项</span>
+    <button class="btn btn-primary" onclick="batchSendEmail()" style="padding:6px 14px;">📧 批量发送</button>
+    <button class="btn" onclick="batchEditOpen()" style="padding:6px 14px;background:#fef3c7;color:#b45309;border:none;">✏️ 批量修改</button>
+    <button class="btn" onclick="batchDelete()" style="padding:6px 14px;background:#fee2e2;color:#dc2626;border:none;">🗑️ 批量删除</button>
+    <button class="btn" onclick="clearSelection()" style="padding:6px 14px;background:transparent;color:var(--text-muted);border:1px solid var(--border-color);">取消选择</button>
+</div>
+
+<div class="data-table">
+    <table>
+        <thead><tr>
+            <th style="width:40px"><div class="checkbox" id="checkAll" onclick="toggleAll()"></div></th>
+            <th>客户信息</th><th>联系方式</th><th>国家/行业</th><th>状态</th><th>评分</th><th>点击次数</th><th>意向产品</th><th>最后跟进</th><th>操作</th>
+        </tr></thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+</div>
+
+<div class="pagination" id="pagination"></div>
+<div id="loading" class="loading hidden">加载中...</div>
+
+<!-- 添加客户推窗 -->
+<div class="drawer-overlay" id="addOverlay" onclick="closeAddDrawer()"></div>
+<div class="drawer" id="addDrawer" style="width:1100px;max-width:95vw;">
+    <div class="drawer-header">
+        <h3>添加新客户</h3>
+        <span class="drawer-close" onclick="closeAddDrawer()">×</span>
+    </div>
+    <div class="drawer-body">
+        <div class="form-section-title">联系人信息</div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>客户姓名 *</label>
+                <input type="text" id="addName" placeholder="联系人姓名">
+            </div>
+            <div class="form-group">
+                <label>客户昵称</label>
+                <input type="text" id="addNickname" placeholder="nickname">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>客户生日</label>
+                <input type="date" id="addBirthday">
+            </div>
+            <div class="form-group">
+                <label>联系电话</label>
+                <input type="text" id="addPhone" placeholder="+1-415-555-0000">
+            </div>
+        </div>
+         <div class="form-row">
+            <div class="form-group">
+                <label>WhatsApp号</label>
+                <input type="text" id="addWhatsapp" placeholder="+14155550000">
+            </div>
+            <div class="form-group">
+                <label>Facebook</label>
+                <input type="text" id="addFacebook" placeholder="facebook">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>email</label>
+                <input type="text" id="addEmail" placeholder="example@company.com">
+            </div>
+            <div class="form-group">
+                <label>LinkedIn</label>
+                <input type="text" id="addLinkedIn" placeholder="LinkedIn">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Instagram</label>
+                <input type="text" id="addInstagram" placeholder="Instagram">
+            </div>
+            <div class="form-group">
+                <label>Twitter</label>
+                <input type="text" id="addTwitter" placeholder="Twitter">
+            </div>
+        </div>
+        <div class="form-section-title">公司信息</div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>公司名称 *</label>
+                <input type="text" id="addCompany" placeholder="公司全称">
+            </div>
+            <div class="form-group">
+                <label>国家/地区</label>
+                <select id="addCountry">
+                    <option value="">选择国家</option>
+                    <option value="中国">中国</option>
+                    <option value="美国">美国</option>
+                    <option value="英国">英国</option>
+                    <option value="日本">日本</option>
+                    <option value="德国">德国</option>
+                    <option value="法国">法国</option>
+                    <option value="印度">印度</option>
+                    <option value="澳大利亚">澳大利亚</option>
+                    <option value="沙特阿拉伯">沙特阿拉伯</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>行业</label>
+                <select id="addIndustry">
+                    <option value="">选择行业</option>
+                    <option value="制造业">制造业</option>
+                    <option value="贸易公司">贸易公司</option>
+                    <option value="电子/科技">电子/科技</option>
+                    <option value="医疗/健康">医疗/健康</option>
+                    <option value="纺织/服装">纺织/服装</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>公司规模</label>
+                <select id="addScale">
+                    <option value="">选择规模</option>
+                    <option value="小型 (1-50)">小型 (1-50)</option>
+                    <option value="中型 (50-200)">中型 (50-200)</option>
+                    <option value="大型 (200-1000)">大型 (200-1000)</option>
+                    <option value="企业级 (1000+)">企业级 (1000+)</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>客户来源</label>
+                <select id="addSource">
+                    <option value="">选择来源</option>
+                    <option value="广交会">广交会</option>
+                    <option value="展会">展会</option>
+                    <option value="推荐">推荐</option>
+                    <option value="网站">网站</option>
+                    <option value="其他">其他</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>采购预算</label>
+                <input type="text" id="addBudget" placeholder="例：$10,000-$50,000">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>时区</label>
+                <select id="addTimezone">
+                    <option value="">选择时区</option>
+                    <option value="UTC+8">UTC+8 (北京/香港)</option>
+                    <option value="UTC+0">UTC+0 (伦敦)</option>
+                    <option value="UTC-5">UTC-5 (纽约)</option>
+                    <option value="UTC-8">UTC-8 (洛杉矶)</option>
+                    <option value="UTC+9">UTC+9 (东京)</option>
+                    <option value="UTC+3">UTC+3 (莫斯科/中东)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>下次跟进日期</label>
+                <input type="date" id="addFollowDate">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>意向产品</label>
+            <input type="text" id="addProduct" placeholder="例：工业传感器模组">
+        </div>
+        <div class="form-section-title">标签</div>
+        <div class="form-group">
+            <div class="tag-options" id="tagOptions">
+                <span class="tag-option" data-tag="VIP">+ VIP</span>
+                <span class="tag-option" data-tag="重点客户">+ 重点客户</span>
+                <span class="tag-option" data-tag="广交会">+ 广交会</span>
+                <span class="tag-option" data-tag="有预算">+ 有预算</span>
+                <span class="tag-option" data-tag="待回访">+ 待回访</span>
+                <span class="tag-option" data-tag="竞品用户">+ 竞品用户</span>
+                <span class="tag-option" data-tag="价格敏感">+ 价格敏感</span>
+                <span class="tag-option" data-tag="大客户">+ 大客户</span>
+            </div>
+            <div class="tag-input-row">
+                <input type="text" id="customTag" placeholder="自定义标签...">
+                <button class="btn btn-outline" onclick="addCustomTag()">添加</button>
+            </div>
+        </div>
+        <div class="form-section-title">备注信息</div>
+        <div class="form-group">
+            <textarea id="addNotes" placeholder="首次接触情况、客户背景等..."></textarea>
+        </div>
+    </div>
+    <div class="drawer-footer">
+        <button class="btn btn-primary" onclick="saveContact()">+ 创建客户</button>
+        <button class="btn btn-outline" onclick="closeAddDrawer()">取消</button>
+    </div>
+</div>
+
+<!-- 详情推窗 -->
+<div class="drawer-overlay" id="detailOverlay" onclick="closeDetailDrawer()"></div>
+<div class="drawer" id="detailDrawer" style="width:1100px;max-width:95vw;">
+    <div class="drawer-header">
+        <span class="back-link" onclick="closeDetailDrawer()">← 返回客户列表</span>
+        <div class="drawer-actions">
+            <button class="btn btn-outline" id="editBtn" onclick="toggleEdit()">✏ 编辑信息</button>
+            <button class="btn btn-primary" id="saveBtn" style="display:none" onclick="updateContact()">💾 保存</button>
+        </div>
+    </div>
+    <div class="drawer-body" id="detailBody"></div>
+</div>
+
+<div id="editModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:2000;align-items:flex-start;justify-content:center;overflow-y:auto;padding:40px 0;">
+    <div style="background:var(--bg-primary);border-radius:var(--radius-lg);padding:32px;width:760px;max-width:95vw;">
+        <h3 style="font-size:16px;font-weight:600;margin-bottom:24px;">编辑客户信息</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div><label style="font-size:13px;color:var(--text-secondary)">姓名</label><input id="e_name" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">昵称</label><input id="e_nickname" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">邮箱</label><input id="e_email" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">公司</label><input id="e_company" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">职位</label><input id="e_title" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">电话</label><input id="e_phone" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">手机</label><input id="e_mobile" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">WhatsApp</label><input id="e_whatsapp" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">国家</label><input id="e_country" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">地址</label><input id="e_address" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">行业</label><input id="e_industry" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">产品</label><input id="e_product" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">渠道</label><input id="e_channel" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">来源</label><input id="e_source" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">状态</label>
+                <select id="e_status" class="form-input" style="width:100%;margin-top:4px;">
+                    <option value="新线索">新线索</option>
+                    <option value="已联系">已联系</option>
+                    <option value="意向客户">意向客户</option>
+                    <option value="已成交">已成交</option>
+                    <option value="已失败">已失败</option>
+                </select>
+            </div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">标签</label><input id="e_tags" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">网站</label><input id="e_website" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">生日</label><input id="e_birthday" type="date" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">Twitter</label><input id="e_twitter" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">LinkedIn</label><input id="e_linkedin" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">Facebook</label><input id="e_facebook" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div><label style="font-size:13px;color:var(--text-secondary)">Instagram</label><input id="e_instagram" class="form-input" style="width:100%;margin-top:4px;"></div>
+            <div style="grid-column:span 2;"><label style="font-size:13px;color:var(--text-secondary)">备注</label><textarea id="e_notes" class="form-input" style="width:100%;margin-top:4px;min-height:80px;"></textarea></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:24px;">
+            <button onclick="updateContact()" style="padding:10px 24px;border:none;border-radius:8px;background:var(--primary-gradient);color:#fff;font-size:14px;cursor:pointer;">保存</button>
+            <button onclick="document.getElementById('editModal').style.display='none'" style="padding:10px 24px;border:1px solid var(--border-color);border-radius:8px;background:#fff;font-size:14px;cursor:pointer;">取消</button>
+        </div>
+    </div>
+</div>
+
+<!-- 批量修改 modal -->
+<div id="batchEditModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:1000;align-items:center;justify-content:center;">
+    <div style="background:var(--bg-primary);border-radius:8px;padding:24px;width:480px;max-width:90vw;border:1px solid var(--border-color);">
+        <h3 style="margin:0 0 16px;font-size:16px;">批量修改 <span id="batchEditCount" style="color:var(--primary-color);">0</span> 个客户</h3>
+        <div style="margin-bottom:14px;">
+            <label style="font-size:13px;color:var(--text-secondary);display:block;margin-bottom:4px;">选择要修改的字段</label>
+            <select id="batchEditField" class="form-input" style="width:100%;" onchange="batchEditFieldChange()">
+                <option value="">-- 请选择 --</option>
+                <option value="status">状态</option>
+                <option value="country">国家</option>
+                <option value="product">产品</option>
+                <option value="industry">行业</option>
+                <option value="tags">标签</option>
+                <option value="owner_id">负责人 ID</option>
+            </select>
+        </div>
+        <div id="batchEditValueWrap" style="margin-bottom:20px;display:none;">
+            <label id="batchEditValueLabel" style="font-size:13px;color:var(--text-secondary);display:block;margin-bottom:4px;">值</label>
+            <input id="batchEditValue" class="form-input" style="width:100%;" placeholder="输入新值">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+            <button class="btn" style="background:var(--bg-tertiary);color:var(--text-primary);" onclick="batchEditClose()">取消</button>
+            <button class="btn btn-primary" onclick="batchEditSubmit()">确认修改</button>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:12px;">
+            ⚠️ 此操作会把 ${selectedIds.size} 个客户的所选字段一次性改为相同值
+        </div>
+    </div>
+</div>
+
+<!-- <div id="toast" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);padding:16px 28px;border-radius:12px;color:white;font-size:14px;z-index:9999;box-shadow:0 8px 32px rgba(0,0,0,0.2);"></div> -->
+<div id="toast" style="display:none;position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:16px 28px;border-radius:12px;color:white;font-size:14px;z-index:9999;box-shadow:0 8px 32px rgba(0,0,0,0.2);"padding:16px 28px;border-radius:12px;color:white;font-size:14px;z-index:9999;box-shadow:0 8px 32px rgba(0,0,0,0.2);"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentPage = 1, pageSize = 10;
+    let allContacts = [];
+    let currentContactId = null;
+    let selectedTags = [];
+    const avatarColors = ['purple', 'pink', 'orange', 'blue', 'green', 'yellow'];
+    let currentContact = null;
+    let isEditing = false;
+    let detailTags = [];
+
+    // 标签点击事件
+    document.querySelectorAll('.tag-option').forEach(el => {
+        el.addEventListener('click', function() {
+            this.classList.toggle('selected');
+            const tag = this.dataset.tag;
+            if (this.classList.contains('selected')) {
+                if (!selectedTags.includes(tag)) selectedTags.push(tag);
+            } else {
+                selectedTags = selectedTags.filter(t => t !== tag);
+            }
+        });
+    });
+
+    function addCustomTag() {
+        const input = document.getElementById('customTag');
+        const tag = input.value.trim();
+        if (tag && !selectedTags.includes(tag)) {
+            selectedTags.push(tag);
+            const el = document.createElement('span');
+            el.className = 'tag-option selected';
+            el.dataset.tag = tag;
+            el.textContent = '+ ' + tag;
+            el.addEventListener('click', function() {
+                this.classList.toggle('selected');
+                if (!this.classList.contains('selected')) {
+                    selectedTags = selectedTags.filter(t => t !== tag);
+                } else {
+                    selectedTags.push(tag);
+                }
+            });
+            document.getElementById('tagOptions').appendChild(el);
+        }
+        input.value = '';
+    }
+
+    async function loadContacts(page) {
+        if (typeof page !== 'number') page = 1;
+        currentPage = page;
+        const search = document.getElementById('searchInput').value;
+        const status = document.getElementById('statusFilter').value;
+        const clicked = document.getElementById('filterClicked')?.value || '';
+        document.getElementById('loading').classList.remove('hidden');
+        
+        try {
+            let url = `/api/contacts?page=${page}&page_size=${pageSize}`;
+            if (search) url += `&search=${encodeURIComponent(search)}`;
+            if (status) url += `&status=${encodeURIComponent(status)}`;
+            if (clicked) url += `&clicked=${clicked}`;
+            
+            const res = await fetch(url);
+            const data = await res.json();
+            if (data.success) {
+                allContacts = data.data;
+                document.getElementById('totalCount').textContent = data.total;
+                document.getElementById('statTotal').textContent = data.total;
+                document.getElementById('statClosed').textContent = data.stats?.closed || 0;
+                document.getElementById('statIntent').textContent = data.stats?.intent || 0;
+                document.getElementById('statGradeA').textContent = data.stats?.grade_a || 0;
+                renderTable(data.data);
+                renderPagination(data.total, data.page, data.page_size);
+            }
+        } catch (err) { console.error('加载失败:', err); }
+        document.getElementById('loading').classList.add('hidden');
+
+        clearSelection();
+    }
+
+    function renderTable(contacts) {
+        const tbody = document.getElementById('tableBody');
+        if (!contacts || contacts.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:40px;color:var(--text-muted)">暂无数据</td></tr>';
+            return;
+        }
+        tbody.innerHTML = contacts.map((c, i) => {
+            const color = avatarColors[i % 6];
+            const score = c.score || (50 + (c.id * 7) % 40);
+            const grade = score >= 80 ? 'A' : score >= 60 ? 'B' : score >= 40 ? 'C' : 'D';
+            const statusMap = { '已成交': ['closed', '已成交'], '感兴趣': ['intent', '意向客户'], '已联系': ['contact', '已联系'] };
+            const [statusClass, statusText] = statusMap[c.status] || ['new', '新线索'];
+            const heat = score >= 70 ? '🔥' : score >= 50 ? '🌡️' : '❄️';
+            const tags = (c.tags || '').split(',').filter(t => t).slice(0, 2);
+            const tagsHtml = tags.map(t => {
+                const cls = t.includes('VIP') ? 'vip' : t.includes('预算') ? 'budget' : t.includes('重点') ? 'key' : t.includes('广交会') ? 'fair' : t.includes('大客户') ? 'big' : '';
+                return `<span class="tag ${cls}"># ${t}</span>`;
+            }).join('');
+            
+            return `<tr>
+                <td><div class="checkbox" data-id="${c.id}" onclick="toggleRow(this)"></div></td>
+                <td><div class="customer-cell"><div class="customer-avatar ${color}">${(c.name||'?')[0].toUpperCase()}</div><div><div class="customer-name" title="${c.name||''}">${c.name||'未知'}</div><div class="customer-company" title="${c.company||''}">🏢 ${c.company||'-'}</div>${tagsHtml ? `<div style="margin-top:4px;">${tagsHtml}</div>` : ''}</div></div></td>
+                <td><div class="contact-cell"><div class="contact-email" title="${c.email||''}">✉️ ${c.email||'-'}</div><div class="contact-phone" title="${c.phone||c.whatsapp||''}">📞 ${c.phone||c.whatsapp||'-'}</div></div></td>
+                <td><div class="location-cell"><div class="location-country" title="${c.country||''}">🌍 ${c.country||'-'}</div><div class="location-industry" title="${c.industry||''}">${c.industry||'-'}</div></div></td>
+                <td class="status-cell"><span class="status-badge ${statusClass}">${statusText}</span> ${heat}</td>
+                <td><div class="score-cell"><div class="score-grade ${grade}">${grade}</div><div class="score-value">${score}分</div></div></td>
+                <td><div style="display:flex;align-items:center;gap:6px;">${c.click_count > 0 ? `<span style="color:var(--success-color);font-weight:600;">👆 ${c.click_count}</span>` : '<span style="color:var(--text-muted);">-</span>'}</div></td>
+                <td title="${c.product||''}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.product||'-'}</td>
+                <td><div class="follow-cell">📅 ${formatDate(c.next_follow_date) || formatDate(c.created_at) || '-'}</div></td>
+                <td><div class="actions-cell"><button class="action-btn" onclick="viewDetail(${c.id})">详情</button><button class="action-icon email" onclick="sendEmail('${c.email||''}', '${c.nickname||''}', '${c.name||''}')""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button><button class="action-icon whatsapp" onclick="openWhatsApp('${c.whatsapp||c.phone||''}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></button></div></td>
+            </tr>`;
+        }).join('');
+    }
+
+    function formatDate(dateStr) {
+        if (!dateStr) return '';
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return dateStr;
+        return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
+    }
+
+    // 通用分页渲染函数
+    function renderPagination(total, page, size) {
+        const totalPages = Math.ceil(total / size);
+        if (total === 0) { document.getElementById('pagination').innerHTML = ''; return; }
+        
+        document.getElementById('pagination').innerHTML = `
+            <button class="page-btn" ${page<=1?'disabled':''} onclick="loadContacts(${page-1})">上一页</button>
+            <input type="number" value="${page}" min="1" max="${totalPages}" style="width:50px;text-align:center;border:1px solid #e2e8f0;border-radius:6px;padding:6px" onkeyup="if(event.key==='Enter'){let p=parseInt(this.value);if(p>=1&&p<=${totalPages})loadContacts(p)}">
+            <span class="page-info">/ ${totalPages}页</span>
+            <button class="page-btn" ${page>=totalPages?'disabled':''} onclick="loadContacts(${page+1})">下一页</button>
+            <select onchange="changePageSize(this.value)" style="padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px;margin-left:16px">
+                <option value="12" ${size==12?'selected':''}>12条/页</option>
+                <option value="20" ${size==20?'selected':''}>20条/页</option>
+                <option value="50" ${size==50?'selected':''}>50条/页</option>
+                <option value="100" ${size==100?'selected':''}>100条/页</option>
+            </select>
+            <span style="margin-left:16px;padding:8px 16px;background:#f1f5f9;border-radius:6px">共 ${total} 条</span>
+        `;
+    }
+
+    function changePageSize(size) {
+        pageSize = parseInt(size);
+        loadContacts(1);
+    }
+
+    function changePageSize(size) {
+        pageSize = size;
+        loadContacts(1);
+    }
+
+    function toggleAll() {
+        const checkAll = document.getElementById('checkAll');
+        checkAll.classList.toggle('checked');
+        const allChecked = checkAll.classList.contains('checked');
+        document.querySelectorAll('#tableBody .checkbox').forEach(cb => {
+            cb.classList.toggle('checked', allChecked);
+            const id = parseInt(cb.dataset.id);
+            if (!id) return;
+            if (allChecked) selectedIds.add(id);
+            else selectedIds.delete(id);
+        });
+        updateBatchToolbar();
+    }
+
+    // 添加客户
+    function openAddDrawer() {
+        document.getElementById('addOverlay').classList.add('show');
+        document.getElementById('addDrawer').classList.add('open');
+        document.body.style.overflow = 'hidden';
+        selectedTags = [];
+        document.querySelectorAll('.tag-option').forEach(el => el.classList.remove('selected'));
+    }
+
+    function closeAddDrawer() {
+        document.getElementById('addOverlay').classList.remove('show');
+        document.getElementById('addDrawer').classList.remove('open');
+        document.body.style.overflow = '';
+        resetAddForm();
+        // 重置滚动位置
+        const body = document.querySelector('#addDrawer .drawer-body');
+        if (body) body.scrollTop = 0;
+    }
+
+    async function saveContact() {
+        const data = {
+            name: document.getElementById('addName').value,
+            company: document.getElementById('addCompany').value,
+            phone: document.getElementById('addPhone').value,
+            whatsapp: document.getElementById('addWhatsapp').value,
+            nickname: document.getElementById('addNickname').value,
+            email: document.getElementById('addEmail').value,
+            linkedin: document.getElementById('addLinkedIn').value,
+            twitter: document.getElementById('addTwitter').value,
+            instagram: document.getElementById('addInstagram').value,
+            facebook: document.getElementById('addFacebook').value,
+            country: document.getElementById('addCountry').value,
+            industry: document.getElementById('addIndustry').value,
+            channel: document.getElementById('addSource').value,
+            birthday: document.getElementById('addBirthday').value,
+            product: document.getElementById('addProduct').value,
+            notes: document.getElementById('addNotes').value,
+            tags: selectedTags.join(',')
+        };
+    
+        if (!data.name || !data.company) {
+            showToast('请填写客户姓名和公司名称', 'error');
+            return;
+        }
+        
+        try {
+            const res = await fetch('/api/contacts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            if (result.success) {
+                showToast('✓ 客户创建成功');
+                closeAddDrawer();
+                loadContacts();
+            } else {
+                showToast(result.message || '创建失败', 'error');
+            }
+        } catch (e) {
+            showToast('网络错误，请重试', 'error');
+    }
+}
+
+    // 详情
+    function closeDetailDrawer() {
+        document.getElementById('detailOverlay').classList.remove('show');
+        document.getElementById('detailDrawer').classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    async function viewDetail(id) {
+        currentContactId = id;
+        try {
+            const res = await fetch(`/api/contacts/${id}`);
+            const data = await res.json();
+    
+            if (data.success) {
+                currentContact = data.data;
+                detailTags = (data.data.tags || '').split(',').filter(t => t);
+                renderDetail(data.data);
+                document.getElementById('detailOverlay').classList.add('show');
+                document.getElementById('detailDrawer').classList.add('open');
+                document.body.style.overflow = 'hidden';
+            }
+        } catch (e) {
+            showToast('加载详情失败', 'error');
+        }
+    }
+
+    function renderDetail(c) {
+        const initial = (c.name || '?')[0].toUpperCase();
+        const score = c.score || 59;
+        const grade = score >= 80 ? 'A' : score >= 60 ? 'B' : score >= 40 ? 'C' : 'D';
+        const gradeDesc = grade === 'A' ? '优质客户，重点跟进' : grade === 'B' ? '有潜力，持续培育' : grade === 'C' ? '需要更多培育' : '低优先级';
+        const circumference = 2 * Math.PI * 36;
+        const dashoffset = circumference * (1 - score / 100);
+        const statusMap = { '已成交': ['closed', '已成交'], '感兴趣': ['intent', '意向客户'], '已联系': ['contact', '已联系'], '新线索': ['new', '新线索'] };
+        const [statusClass, statusText] = statusMap[c.status] || ['new', '新线索'];
+        const tags = (c.tags || '').split(',').filter(t => t);
+        const tagsHtml = tags.map(t => `<span class="detail-tag"># ${t} <span class="remove" onclick="removeTag('${t}')">×</span></span>`).join('');
+
+        document.getElementById('detailBody').innerHTML = `
+            <div class="detail-header">
+                <div class="detail-avatar">${initial}</div>
+                <div class="detail-info">
+                    <h2>${c.name || '未知'} <span class="detail-status">${statusText}</span></h2>
+                    <div class="detail-company">🏢 ${c.company || '-'} · 🌍 ${c.country || '-'}</div>
+                    <div class="detail-tags">
+                        ${tagsHtml}
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-tabs">
+                <div class="detail-tab active" onclick="switchTab(0)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    基本信息
+                </div>
+                <div class="detail-tab" onclick="switchTab(1)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    外贸信息
+                </div>
+                <div class="detail-tab" onclick="switchTab(2)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    跟进记录
+                </div>
+            </div>
+
+            <div class="detail-layout">
+                <div class="detail-main">
+                    <!-- Tab 0: 基本信息 -->
+                    <div class="tab-content active" id="tab0">
+                        <div class="info-card">
+                            <div class="info-card-title">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                基本信息
+                            </div>
+                            <div class="info-grid">
+                                <div class="info-item"><div class="info-label">📞 联系电话</div><div class="data-field" data-field="phone">${c.phone || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">✉️ 邮箱地址</div><div class="data-field" data-field="email">${c.email || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">💬 WhatsApp</div><div class="data-field" data-field="whatsapp">${c.whatsapp || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">🏷 客户来源</div><div class="data-field" data-field="channel">${c.channel || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">📦 意向产品</div><div class="data-field" data-field="product">${c.product || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">🎂 客户生日</div><div class="data-field" data-field="birthday">${c.birthday || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">📍 地址</div><div class="data-field" data-field="address">${c.address || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">🏷 来源</div><div class="data-field" data-field="source">${c.source || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">📊 状态</div><div class="data-field" data-field="status">${c.status || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">📡 渠道</div><div class="data-field" data-field="channel">${c.channel || '-'}</div></div>
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-card-title">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                社交媒体
+                            </div>
+                            <div class="info-grid">
+                                <div class="info-item"><div class="info-label">💼 LinkedIn</div><div class="data-field" data-field="linkedin">${c.linkedin || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">🐦 Twitter</div><div class="data-field" data-field="twitter">${c.twitter || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">📘 Facebook</div><div class="data-field" data-field="facebook">${c.facebook || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">📸 Instagram</div><div class="data-field" data-field="instagram">${c.instagram || '-'}</div></div>
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-card-title">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                邮件互动
+                            </div>
+                            <div class="info-grid">
+                                <div class="info-item">
+                                    <div class="info-label">📨 已发送</div>
+                                    <div class="info-value" style="font-size:20px;font-weight:600;color:var(--primary-color);">${c.email_stats?.total_sent || 0} 封</div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="info-label">👆 点击次数</div>
+                                    <div class="info-value" style="font-size:20px;font-weight:600;color:var(--success-color);">${c.email_stats?.total_clicks || 0} 次</div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="info-label">⏰ 最近点击</div>
+                                    <div class="info-value">${c.email_stats?.last_click || '-'}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-card-title">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                备注
+                            </div>
+                            <div class="data-field" data-field="notes" style="color:var(--text-secondary)">${c.notes || '暂无备注'}</div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 1: 外贸信息 -->
+                    <div class="tab-content" id="tab1">
+                        <div class="info-card">
+                            <div class="info-card-title">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+                                外贸专属信息
+                            </div>
+                            <div class="info-grid">
+                                <div class="info-item"><div class="info-label">🌍 国家/地区</div><div class="data-field" data-field="country">${c.country || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">🕐 时区</div><div class="data-field" data-field="timezone">${c.timezone || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">🔗 行业</div><div class="data-field" data-field="industry">${c.industry || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">🏢 公司规模</div><div class="data-field" data-field="scale">${c.scale || '-'}</div></div>
+                                <div class="info-item"><div class="info-label">💰 采购预算</div><div class="data-field" data-field="budget">${c.budget || '-'}</div></div>
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-card-title">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                                标签
+                            </div>
+                            <div id="editTagArea">
+                                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;" id="currentTagsDisplay">
+                                    ${detailTags.length ? detailTags.map(t => `<span style="padding:4px 10px;background:var(--bg-tertiary);border-radius:20px;font-size:13px;"># ${t}</span>`).join('') : '<span style="color:var(--text-muted);font-size:13px;">暂无标签</span>'}
+                                </div>
+                                <div class="edit-only" style="display:none;">
+                                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+                                        ${['VIP','重点客户','广交会','有预算','待回访','竞品用户','价格敏感','大客户'].map(t =>
+                                            `<span class="tag-option" data-tag="${t}" onclick="toggleDetailTag('${t}')" style="cursor:pointer;">${detailTags.includes(t)?'✓ ':'+  '}${t}</span>`
+                                        ).join('')}
+                                    </div>
+                                    <div style="display:flex;gap:8px;margin-top:8px;">
+                                        <input type="text" id="detailCustomTag" placeholder="自定义标签..." style="flex:1;padding:6px 10px;border:1px solid var(--border-color);border-radius:6px;font-size:13px;">
+                                        <button onclick="addDetailCustomTag()" style="padding:6px 12px;border:1px solid var(--border-color);border-radius:6px;font-size:13px;cursor:pointer;">添加</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            
+
+                    <!-- Tab 2: 跟进记录 -->
+                    <div class="tab-content" id="tab2">
+                        <div class="info-card">
+                            <div class="timeline">
+                                <div class="timeline-header">
+                                    <div class="info-card-title" style="margin:0">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                        跟进时间线
+                                    </div>
+                                    <button class="timeline-add" onclick="addFollowUp()">+ 记录跟进</button>
+                                </div>
+                                <div class="timeline-item">
+                                    <div class="timeline-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                    </div>
+                                    <div class="timeline-content">
+                                        <span class="timeline-type">🎉 客户创建</span>
+                                        <span class="timeline-title">客户创建</span>
+                                        <div class="timeline-time">${formatDate(c.created_at) || '未知时间'}</div>
+                                        <div class="timeline-desc">客户 ${c.name} 已录入系统</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-sidebar">
+                    <!-- 客户评分 -->
+                    <div class="sidebar-card">
+                        <div class="sidebar-card-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            客户评分
+                        </div>
+                        <div class="score-display">
+                            <div class="score-circle">
+                                <svg width="80" height="80" viewBox="0 0 80 80">
+                                    <circle class="score-circle-bg" cx="40" cy="40" r="36"/>
+                                    <circle class="score-circle-progress" cx="40" cy="40" r="36" 
+                                        stroke-dasharray="${circumference}" 
+                                        stroke-dashoffset="${dashoffset}"/>
+                                </svg>
+                                <div class="score-text">
+                                    <div class="score-num">${score}</div>
+                                    <div class="score-unit">分</div>
+                                </div>
+                            </div>
+                            <div class="score-info">
+                                <div class="score-grade-badge">${grade} 级</div>
+                                <div class="score-desc">${gradeDesc}</div>
+                            </div>
+                        </div>
+                        <div class="score-bars">
+                            <div class="score-bar-item">
+                                <div class="score-bar-label"><span class="score-bar-name">来源质量</span><span class="score-bar-value">20/20</span></div>
+                                <div class="score-bar"><div class="score-bar-fill purple" style="width:100%"></div></div>
+                            </div>
+                            <div class="score-bar-item">
+                                <div class="score-bar-label"><span class="score-bar-name">线索状态</span><span class="score-bar-value">22/30</span></div>
+                                <div class="score-bar"><div class="score-bar-fill blue" style="width:73%"></div></div>
+                            </div>
+                            <div class="score-bar-item">
+                                <div class="score-bar-label"><span class="score-bar-name">跟进活跃度</span><span class="score-bar-value">7/20</span></div>
+                                <div class="score-bar"><div class="score-bar-fill green" style="width:35%"></div></div>
+                            </div>
+                            <div class="score-bar-item">
+                                <div class="score-bar-label"><span class="score-bar-name">资料完整度</span><span class="score-bar-value">10/15</span></div>
+                                <div class="score-bar"><div class="score-bar-fill orange" style="width:67%"></div></div>
+                            </div>
+                            <div class="score-bar-item">
+                                <div class="score-bar-label"><span class="score-bar-name">互动深度</span><span class="score-bar-value">0/15</span></div>
+                                <div class="score-bar"><div class="score-bar-fill gray" style="width:0%"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 状态概览 -->
+                    <div class="sidebar-card">
+                        <div class="sidebar-card-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                            状态概览
+                        </div>
+                        <div class="status-list">
+                            <div class="status-item">
+                                <span class="status-item-label">当前状态</span>
+                                <span class="status-item-value highlight">${statusText}</span>
+                            </div>
+                            <div class="status-item">
+                                <span class="status-item-label">创建时间</span>
+                                <span class="status-item-value">${formatDate(c.created_at) || '-'}</span>
+                            </div>
+                            <div class="status-item">
+                                <span class="status-item-label">最后跟进</span>
+                                <span class="status-item-value">${formatDate(c.updated_at) || '-'}</span>
+                            </div>
+                            <div class="status-item">
+                                <span class="status-item-label">下次跟进</span>
+                                <span class="status-item-value ${isOverdue(c.next_follow_date) ? 'danger' : ''}">${formatDate(c.next_follow_date) || '-'} ${isOverdue(c.next_follow_date) ? '⚡ 已超期' : ''}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 快速操作 -->
+                    <div class="sidebar-card">
+                        <div class="sidebar-card-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                            快速操作
+                        </div>
+                        <div class="quick-actions">
+                            <div class="quick-action email" onclick="sendEmail('${c.email||''}', '${c.nickname||''}', '${c.name||''}')"">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                                发送邮件
+                            </div>
+                            <div class="quick-action whatsapp" onclick="openWhatsApp('${c.whatsapp||c.phone||''}')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                                WhatsApp
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function isOverdue(dateStr) {
+        if (!dateStr) return false;
+        const d = new Date(dateStr);
+        return d < new Date();
+    }
+
+    function switchTab(index) {
+        document.querySelectorAll('.detail-tab').forEach((tab, i) => {
+            tab.classList.toggle('active', i === index);
+        });
+        document.querySelectorAll('.tab-content').forEach((content, i) => {
+            content.classList.toggle('active', i === index);
+        });
+    }
+
+    function addFollowUp() {
+        showToast('记录跟进功能开发中');
+    }
+
+    function removeTag(tag) {
+        showToast('已移除标签：' + tag);
+    }
+
+    async function deleteContact() {
+        if (!confirm('确定删除此客户？')) return;
+        try {
+            const res = await fetch(`/api/contacts/${currentContactId}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (data.success) {
+                showToast('删除成功');
+                closeDetailDrawer();
+                loadContacts(currentPage);
+            }
+        } catch (e) {
+            showToast('删除失败', 'error');
+        }
+    }
+
+    async function updateContact() {
+        const c = currentContact;
+        const payload = {};
+
+        document.querySelectorAll('.data-field[data-field]').forEach(el => {
+            const field = el.dataset.field;
+            const input = el.querySelector('input,textarea,select');
+            if (input) payload[field] = input.value.trim();
+        });
+        payload['tags'] = detailTags.join(',');
+
+        const res = await fetch(`/api/contacts/${c.id}`, {
+            method: 'PUT',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+            showToast('✓ 客户信息已更新');
+            isEditing = false;
+            document.getElementById('editBtn').style.display = '';
+            document.getElementById('saveBtn').style.display = 'none';
+            viewDetail(c.id);
+            loadContacts(currentPage); 
+        } else {
+            showToast(data.message || '保存失败', 'error');
+        }
+    }
+
+    function sendEmail(email, nickname,name) {
+        if (email) {
+            window.location.href = '/send-email.html?to=' + encodeURIComponent(email) + '&nickname=' + encodeURIComponent(nickname || name || '');
+        } else {
+            showToast('邮箱地址为空', 'error');
+            
+        }
+    }
+
+    function openWhatsApp(whatsapp) {
+        const number = (whatsapp || '').replace(/[^0-9]/g, '');
+        if (number) {
+            window.open('https://wa.me/' + number);
+        } else {
+            showToast('WhatsApp号码为空', 'error');
+            
+        }
+    }
+
+    function exportAll() {
+        showToast('导出功能开发中');
+    }
+
+
+    function showToast(msg, type='success') {
+        const t = document.getElementById('toast');
+        t.style.background = type === 'success' ? '#10b981' : '#ef4444';
+        t.textContent = msg;
+        t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 3000);
+    }
+
+    function resetAddForm() {
+        ['addName','addNickname','addCompany','addPhone','addWhatsapp','addFacebook',
+        'addEmail','addLinkedIn','addInstagram','addTwitter','addBudget','addProduct',
+        'addNotes','addCustomTag'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+        ['addCountry','addTimezone','addIndustry','addScale','addSource'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.selectedIndex = 0;
+        });
+        document.getElementById('addFollowDate').value = '';
+        document.getElementById('addBirthday').value = '';
+        // 清空已选标签
+        document.querySelectorAll('.tag-option.selected').forEach(t => t.classList.remove('selected'));
+        selectedTags = [];
+    }
+
+    // 系统字段白名单：这些字段不可编辑（含业务字段里不方便就地改的）
+    const READONLY_FIELDS = new Set([
+        'created_at', 'updated_at', 'score', 'grade',
+        'total_sent', 'total_clicks', 'last_click',
+        'status', 'birthday', 'notes'  // 这三个按你要求也加上不让改
+    ]);
+
+    // 属性转义，避免 value="..." 里的引号把 HTML 破坏
+    function escapeAttr(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+
+    function toggleEdit() {
+        isEditing = !isEditing;
+        document.getElementById('editBtn').style.display = isEditing ? 'none' : '';
+        document.getElementById('saveBtn').style.display = isEditing ? '' : 'none';
+
+        document.querySelectorAll('.data-field[data-field]').forEach(el => {
+            const field = el.dataset.field;
+            
+            if (isEditing) {
+                // 进入编辑态：纯文本 → input
+                if (READONLY_FIELDS.has(field)) return;  // 系统字段跳过
+                // 如果已经有 input 了（重复进入编辑态），不重建
+                if (el.querySelector('input, textarea, select')) return;
+                
+                const rawText = el.textContent.trim();
+                const currentVal = (rawText === '-' || rawText === '暂无备注') ? '' : rawText;
+                
+                el.innerHTML = `<input type="text" value="${escapeAttr(currentVal)}" style="width:100%;padding:6px 10px;border:1px solid var(--border-color);border-radius:6px;font-size:13px;">`;
+            } else {
+                // 退出编辑态（保存后/切回来）：input → 纯文本
+                const input = el.querySelector('input, textarea, select');
+                if (input) {
+                    const val = input.value.trim();
+                    el.textContent = val || '-';
+                }
+            }
+        });
+
+        // 原有的 .edit-only 显隐逻辑保留（标签选择器等）
+        document.querySelectorAll('.edit-only').forEach(el => {
+            el.style.display = isEditing ? 'block' : 'none';
+        });
+    }
+
+    // 属性转义，避免 value="..." 里的引号把 HTML 破坏
+    function escapeAttr(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function toggleTagPicker() {
+        const picker = document.getElementById('tagPicker');
+        picker.style.display = picker.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function toggleDetailTag(tag) {
+        if (detailTags.includes(tag)) {
+            detailTags = detailTags.filter(t => t !== tag);
+        } else {
+            detailTags.push(tag);
+        }
+        refreshDetailTags();
+    }
+
+    function addDetailCustomTag() {
+        const input = document.getElementById('detailCustomTag');
+        const tag = input.value.trim();
+        if (tag && !detailTags.includes(tag)) {
+            detailTags.push(tag);
+            input.value = '';
+            refreshDetailTags();
+        }
+    }
+
+    function refreshDetailTags() {
+        const display = document.getElementById('currentTagsDisplay');
+        if (display) {
+            display.innerHTML = detailTags.length 
+                ? detailTags.map(t => `<span style="padding:4px 10px;background:var(--bg-tertiary);border-radius:20px;font-size:13px;"># ${t} <span onclick="toggleDetailTag('${t}')" style="cursor:pointer;color:var(--text-muted);">×</span></span>`).join('')
+                : '<span style="color:var(--text-muted);font-size:13px;">暂无标签</span>';
+        }
+        document.querySelectorAll('#editTagArea .tag-option').forEach(el => {
+            const tag = el.dataset.tag;
+            el.textContent = (detailTags.includes(tag) ? '✓ ' : '+  ') + tag;
+        });
+    }
+
+    function toggleFilterPanel() {
+        const panel = document.getElementById('filterPanel');
+        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function applyFilters() {
+        loadContacts();  // 重新加载列表
+    }
+
+    function resetFilters() {
+        document.getElementById('filterClicked').value = '';
+        document.getElementById('filterCountry').value = '';
+        document.getElementById('filterIndustry').value = '';
+        applyFilters();
+    }
+
+    function exportContacts() {
+        const search = document.getElementById('searchInput').value;
+        const status = document.getElementById('statusFilter').value;
+        const clicked = document.getElementById('filterClicked')?.value || '';
+        let url = '/api/contacts/export?';
+        if (search) url += `search=${encodeURIComponent(search)}&`;
+        if (status) url += `status=${encodeURIComponent(status)}&`;
+        if (clicked) url += `clicked=${clicked}`;
+        window.location.href = url;
+    }
+
+    let selectedIds = new Set();
+
+    function toggleRow(el) {
+        el.classList.toggle('checked');
+        const id = parseInt(el.dataset.id);
+        if (!id) return;
+        if (el.classList.contains('checked')) selectedIds.add(id);
+        else selectedIds.delete(id);
+        updateBatchToolbar();
+    }
+
+    function updateBatchToolbar() {
+        const bar = document.getElementById('batchToolbar');
+        const count = selectedIds.size;
+        document.getElementById('batchCount').textContent = count;
+        bar.style.display = count > 0 ? 'flex' : 'none';
+    }
+
+    function clearSelection() {
+        selectedIds.clear();
+        document.querySelectorAll('#tableBody .checkbox').forEach(cb => cb.classList.remove('checked'));
+        document.getElementById('checkAll').classList.remove('checked');
+        updateBatchToolbar();
+    }
+
+    // 批量发送 - 跳转 send-email.html
+    function batchSendEmail() {
+        if (selectedIds.size === 0) return;
+        const selected = (allContacts || []).filter(c => selectedIds.has(c.id));   // ← currentContacts 改成 allContacts
+        if (!selected.length) {
+            showToast('选中的客户数据已失效,请刷新页面', 'error');
+            return;
+        }
+        sessionStorage.setItem('batch_recipients', JSON.stringify(selected.map(c => ({
+            email: c.email || '',
+            nickname: c.nickname || c.name || '',
+            name: c.name || '',
+            company: c.company || '',
+            country: c.country || '',
+            product: c.product || '',
+        }))));
+        window.location.href = '/send-email.html';
+    }
+
+    // 批量删除
+    function batchDelete() {
+        if (selectedIds.size === 0) return;
+        if (!confirm(`确定删除选中的 ${selectedIds.size} 个客户?此操作不可恢复`)) return;
+        
+        fetch('/api/contacts/batch-delete', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ ids: Array.from(selectedIds) })
+        }).then(r => r.json()).then(data => {
+            if (data.success) {
+                showToast(`已删除 ${data.count} 条`);
+                clearSelection();
+                loadContacts();
+            } else {
+                showToast(data.error || '删除失败', 'error');
+            }
+        }).catch(e => showToast('网络错误: ' + e.message, 'error'));
+    }
+
+    // 批量修改 - 打开 modal
+    function batchEditOpen() {
+        if (selectedIds.size === 0) return;
+        document.getElementById('batchEditCount').textContent = selectedIds.size;
+        document.getElementById('batchEditField').value = '';
+        document.getElementById('batchEditValue').value = '';
+        document.getElementById('batchEditValueWrap').style.display = 'none';
+        document.getElementById('batchEditModal').style.display = 'flex';
+    }
+
+    function batchEditClose() {
+        document.getElementById('batchEditModal').style.display = 'none';
+    }
+
+    // 选字段时,根据字段类型显示对应输入框
+    function batchEditFieldChange() {
+        const field = document.getElementById('batchEditField').value;
+        const wrap = document.getElementById('batchEditValueWrap');
+        const valueInput = document.getElementById('batchEditValue');
+        
+        if (!field) {
+            wrap.style.display = 'none';
+            return;
+        }
+        wrap.style.display = 'block';
+        valueInput.value = '';
+        
+        // 不同字段不同输入控件 - 简单起见这里都用 input,实际可以做下拉
+        const labels = { status: '状态值(如 active/lost)', tags: '标签(逗号分隔)', country: '国家', product: '产品', industry: '行业', owner_id: '负责人 ID' };
+        document.getElementById('batchEditValueLabel').textContent = labels[field] || '值';
+    }
+
+    // 批量修改 - 提交
+    async function batchEditSubmit() {
+        const field = document.getElementById('batchEditField').value;
+        const value = document.getElementById('batchEditValue').value.trim();
+        if (!field) { showToast('请选择要修改的字段', 'warning'); return; }
+        if (!value) { showToast('请填写新值', 'warning'); return; }
+        
+        if (!confirm(`确认把 ${selectedIds.size} 个客户的「${field}」改为「${value}」?`)) return;
+        
+        try {
+            const res = await fetch('/api/contacts/batch-update', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    ids: Array.from(selectedIds),
+                    fields: { [field]: value }
+                })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast(`已修改 ${data.count} 条`);
+                batchEditClose();
+                clearSelection();
+                loadContacts();
+            } else {
+                showToast(data.error || '修改失败', 'error');
+            }
+        } catch (e) {
+            showToast('网络错误: ' + e.message, 'error');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadContacts(1);
+        
+        const __params = new URLSearchParams(window.location.search);
+        const __detailId = __params.get('detail');
+        if (__detailId) {
+            setTimeout(() => viewDetail(parseInt(__detailId)), 200);
+            window.history.replaceState({}, '', '/contacts-list.html');
+        }
+    });
+
+</script>
+{% endblock %}

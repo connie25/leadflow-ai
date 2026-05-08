@@ -1,0 +1,928 @@
+<!-- templates/task-import-search.html -->
+{% extends "index.html" %}
+
+{% block title %}智能客获系统 - 关键词搜索{% endblock %}
+
+{% block head %}
+<!-- 页面特定的CSS -->
+<style>
+  /* ─── 顶部 5 个 tab ─── */
+  .entry-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .entry-tab {
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    color: inherit;
+  }
+  .entry-tab:hover { background: #f3f4f6; border-color: #d1d5db; }
+  .entry-tab.active {
+    background: #f5f3ff;
+    border-color: #8b5cf6;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.08);
+  }
+  .entry-tab.active .entry-title { color: #6d28d9; }
+  .entry-icon {
+    width: 36px; height: 36px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 18px;
+  }
+  .entry-tab.active .entry-icon {
+    background: #ede9fe;
+    border-color: #c4b5fd;
+  }
+  .entry-title { font-weight: 600; font-size: 14px; color: #111827; }
+  .entry-subtitle { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+
+  /* ─── 主表单区 ─── */
+  .form-wrap {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+  .form-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 4px;
+  }
+  .form-subtitle {
+    font-size: 13px;
+    color: #6b7280;
+    margin-bottom: 24px;
+  }
+  .form-row { margin-bottom: 18px; }
+  .form-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 8px;
+    display: block;
+  }
+  .form-input-search {
+    width: 100%;
+    height: 48px;
+    padding: 0 16px 0 44px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    font-size: 14px;
+    background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='11' cy='11' r='8'/><line x1='21' y1='21' x2='16.65' y2='16.65'/></svg>") no-repeat 16px center;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input-search:focus { border-color: #8b5cf6; }
+
+  /* ─── 国家选择器 ─── */
+  .country-picker { position: relative; }
+  .country-picker-input {
+    min-height: 44px;
+    padding: 6px 36px 6px 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    font-size: 14px;
+    color: #374151;
+    position: relative;
+  }
+  .country-picker-input:hover { border-color: #d1d5db; }
+  .country-picker-input::after {
+    content: '';
+    position: absolute;
+    right: 14px; top: 50%;
+    width: 8px; height: 8px;
+    border-right: 1.5px solid #9ca3af;
+    border-bottom: 1.5px solid #9ca3af;
+    transform: translateY(-70%) rotate(45deg);
+  }
+  .country-picker-placeholder { color: #9ca3af; }
+  .country-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    background: #ede9fe;
+    border-radius: 100px;
+    font-size: 12px;
+    color: #6d28d9;
+    font-weight: 500;
+  }
+  .country-chip-remove {
+    cursor: pointer;
+    font-size: 14px;
+    color: #a78bfa;
+    margin-left: 2px;
+  }
+  .country-chip-remove:hover { color: #6d28d9; }
+
+  .country-picker-panel {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0; right: 0;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    z-index: 50;
+    max-height: 360px;
+    display: none;
+    flex-direction: column;
+  }
+  .country-picker-panel.open { display: flex; }
+  .country-search-box {
+    padding: 10px;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .country-search-box input {
+    width: 100%;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+  }
+  .country-section-title {
+    padding: 8px 14px 4px;
+    font-size: 11px;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .country-list {
+    flex: 1;
+    overflow-y: auto;
+    padding-bottom: 8px;
+  }
+  .country-list-row {
+    display: flex;
+    align-items: center;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    color: #374151;
+    gap: 8px;
+  }
+  .country-list-row:hover { background: #f9fafb; }
+  .country-list-row.selected {
+    background: #f5f3ff;
+    color: #6d28d9;
+  }
+  .country-list-row .check {
+    margin-left: auto;
+    color: #8b5cf6;
+    font-weight: bold;
+  }
+  .country-list-empty {
+    padding: 20px 14px;
+    text-align: center;
+    color: #9ca3af;
+    font-size: 13px;
+  }
+  .country-recent-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 14px 8px; }
+  .country-recent-chip {
+    padding: 4px 10px;
+    background: #f3f4f6;
+    border-radius: 100px;
+    font-size: 12px;
+    cursor: pointer;
+    color: #374151;
+  }
+  .country-recent-chip:hover { background: #ede9fe; color: #6d28d9; }
+  .country-recent-chip.selected {
+    background: #ede9fe;
+    color: #6d28d9;
+  }
+
+  /* ─── 结果上限 + 提交按钮 ─── */
+  .limit-row { display: flex; align-items: center; gap: 12px; }
+  .limit-label { font-size: 13px; color: #6b7280; margin-right: 4px; }
+  .limit-btn {
+    padding: 8px 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 13px;
+    color: #374151;
+    transition: all 0.15s;
+  }
+  .limit-btn:hover { border-color: #c4b5fd; }
+  .limit-btn.active {
+    background: #8b5cf6;
+    border-color: #8b5cf6;
+    color: #fff;
+    font-weight: 600;
+  }
+  .limit-tip {
+    font-size: 12px;
+    color: #9ca3af;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* ─── 任务名 + 提交 ─── */
+  .submit-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: #f9fafb;
+    border: 1px solid #f3f4f6;
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 16px;
+  }
+  .submit-row .name-input {
+    flex: 1;
+    height: 44px;
+    padding: 0 14px 0 36px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><line x1='4' y1='9' x2='20' y2='9'/><line x1='4' y1='15' x2='20' y2='15'/><line x1='10' y1='3' x2='8' y2='21'/><line x1='16' y1='3' x2='14' y2='21'/></svg>") no-repeat 12px center;
+    font-size: 14px;
+    outline: none;
+  }
+  .btn-create {
+    height: 44px;
+    padding: 0 24px;
+    background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .btn-create:hover { box-shadow: 0 4px 12px rgba(139,92,246,0.35); }
+  .btn-create:disabled {
+    background: #c4b5fd;
+    cursor: not-allowed;
+  }
+
+  /* ─── 任务列表 ─── */
+  .tasks-section {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 24px;
+  }
+  .tasks-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .tasks-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #111827;
+  }
+  .tasks-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .tasks-table th {
+    text-align: left;
+    font-size: 12px;
+    color: #6b7280;
+    font-weight: 500;
+    padding: 12px 8px;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .tasks-table td {
+    padding: 14px 8px;
+    font-size: 13px;
+    color: #374151;
+    border-bottom: 1px solid #f9fafb;
+  }
+  .task-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .task-status.completed { background: #d1fae5; color: #047857; }
+  .task-status.running { background: #dbeafe; color: #1e40af; }
+  .task-status.failed { background: #fee2e2; color: #b91c1c; }
+  .task-status.pending { background: #f3f4f6; color: #6b7280; }
+  .task-status .spin { animation: spin 1s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .country-cell-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    background: #f3f4f6;
+    border-radius: 100px;
+    font-size: 12px;
+    color: #4b5563;
+  }
+  .action-btn {
+    background: none;
+    border: none;
+    color: #8b5cf6;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+  .action-btn:hover { background: #f5f3ff; }
+  .action-btn.danger { color: #dc2626; }
+  .action-btn.danger:hover { background: #fef2f2; }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #9ca3af;
+  }
+
+  .modal-mask {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-mask.show { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    width: 420px;
+    max-width: 90vw;
+  }
+  .modal-title { font-size: 16px; font-weight: 600; color: #111827; margin-bottom: 12px; }
+  .modal-body { font-size: 14px; color: #4b5563; line-height: 1.7; margin-bottom: 20px; white-space: pre-wrap; }
+  .modal-footer { display: flex; gap: 8px; justify-content: flex-end; }
+  .btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    color: #374151;
+  }
+  .btn:hover { border-color: #c4b5fd; color: #6d28d9; }
+  .btn-primary {
+    background: #8b5cf6;
+    border-color: #8b5cf6;
+    color: #fff;
+  }
+  .btn-primary:hover { background: #7c3aed; color: #fff; }
+
+  /* ─── Toast ─── */
+  .toast-wrap {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+    pointer-events: none;
+  }
+  .toast {
+    background: #1f2937;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    animation: slideInTop 0.25s ease-out;
+  }
+  .toast.success { background: #059669; }
+  .toast.error { background: #dc2626; }
+  .toast.warning { background: #d97706; }
+  @keyframes slideInTop {
+    from { transform: translateY(-12px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- 主内容区 -->
+<div class="page-header">
+    <h1 class="page-title">任务导入</h1>
+    <p class="page-subtitle">选择数据来源方式，创建导入任务</p>
+</div>
+
+<div class="tab-nav">
+    <div class="tab-item" onclick="location.href='/task-import.html'">
+        <div class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <div class="tab-info"><div class="tab-title">Excel 批量导入</div><div class="tab-desc">文件驱动</div></div>
+    </div>
+    <div class="tab-item" onclick="location.href='/task-import-social.html'">
+        <div class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
+        <div class="tab-info"><div class="tab-title">社媒截图识别</div><div class="tab-desc">图片驱动</div></div>
+    </div>
+    <div class="tab-item" onclick="location.href='/task-import-customs.html'">
+        <div class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+        <div class="tab-info"><div class="tab-title">海关数据导入</div><div class="tab-desc">数据驱动</div></div>
+    </div>
+    <div class="tab-item active" onclick="location.href='/task-import-search.html'">
+        <div class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+        <div class="tab-info"><div class="tab-title">关键词搜索</div><div class="tab-desc">关键词驱动</div></div>
+    </div>
+    <div class="tab-item" onclick="location.href='/task-import-url.html'">
+        <div class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
+        <div class="tab-info"><div class="tab-title">链接快速抓取</div><div class="tab-desc">URL驱动</div></div>
+    </div>
+</div>
+
+  <!-- 主表单 -->
+  <div class="form-wrap">
+    <div class="form-title">输入关键词,自动找客户</div>
+    <div class="form-subtitle">支持产品词、地区词、客户类型,系统自动识别全网公开的汽配客户信息</div>
+
+    <!-- 关键词 -->
+    <div class="form-row">
+      <label class="form-label">搜索关键词</label>
+      <input id="keywordInput" class="form-input-search" placeholder="例:德国汽车配件批发商、美国 4S 店采购、迪拜汽配出口商..." />
+    </div>
+
+    <!-- 国家选择 -->
+    <div class="form-row">
+      <label class="form-label">🌐 国家(可多选,留空则全球搜索)</label>
+      <div class="country-picker" id="countryPicker">
+        <div class="country-picker-input" id="countryPickerInput" onclick="toggleCountryPanel(event)">
+          <span class="country-picker-placeholder" id="countryPlaceholder">选择国家</span>
+        </div>
+        <div class="country-picker-panel" id="countryPickerPanel">
+          <div class="country-search-box">
+            <input id="countrySearchInput" placeholder="搜索国家(中文/英文/代码)" oninput="renderCountryList()" />
+          </div>
+          <div id="countryRecentSection" style="display:none;">
+            <div class="country-section-title">最近使用</div>
+            <div class="country-recent-row" id="countryRecentRow"></div>
+          </div>
+          <div class="country-section-title" id="countryAllSectionTitle">全部国家</div>
+          <div class="country-list" id="countryList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结果上限 -->
+    <div class="form-row">
+      <label class="form-label">结果上限</label>
+      <div class="limit-row">
+        <button type="button" class="limit-btn active" data-limit="50">50 条</button>
+        <button type="button" class="limit-btn" data-limit="100">100 条</button>
+        <button type="button" class="limit-btn" data-limit="200">200 条</button>
+        <button type="button" class="limit-btn" data-limit="500">500 条</button>
+      </div>
+      <div class="limit-tip">💡 条数越多耗时越长,建议先用 50 条试跑。任务可分多次创建。</div>
+    </div>
+
+    <!-- 任务名 + 提交 -->
+    <div class="submit-row">
+      <input id="taskNameInput" class="name-input" placeholder="任务名称(留空自动用关键词填入)" />
+      <button class="btn-create" onclick="createTask()">
+        🔍 创建搜索任务
+      </button>
+    </div>
+  </div>
+
+  <!-- 最近任务 -->
+  <div class="tasks-section">
+    <div class="tasks-header">
+      <div class="tasks-title">最近搜索任务</div>
+      <button class="action-btn" onclick="loadTasks()">🔄 刷新</button>
+    </div>
+    <table class="tasks-table" id="tasksTable">
+      <thead>
+        <tr>
+          <th>任务名称</th>
+          <th>关键词</th>
+          <th>国家</th>
+          <th>上限</th>
+          <th>状态</th>
+          <th>已获取</th>
+          <th>创建时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="tasksTbody">
+        <tr><td colspan="8" class="empty-state">加载中...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 通用 Modal -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+{% endblock %}
+
+{% block scripts %}
+<!-- 页面特定的JavaScript -->
+ <!-- 引入 Chart.js -->
+<script src="/static/data/countries.js"></script>
+<script>
+  // ════════════════════════════════════════════════════════════
+  // 状态
+  // ════════════════════════════════════════════════════════════
+  let SELECTED_COUNTRIES = [];   // 已选国家代码数组
+  let SELECTED_LIMIT = 50;
+  let RECENT_COUNTRIES = [];     // 从过往任务里提取
+  let POLLING_TIMER = null;
+  const FAILURE_REASONS = {
+    'quota_exceeded': '今日 API 配额已用完,请明日再试',
+    'no_results': '该关键词未匹配到客户,请换个词试试',
+    'network_error': '网络连接失败,请稍后重试',
+    'config_missing': '系统配置缺失,请联系管理员',
+    'invalid_keyword': '关键词格式不正确,请重新输入',
+    'process_restart': '应用重启导致任务中断,请重试',
+    'timeout': '任务超过 30 分钟未完成',
+    'unknown': '执行异常,请联系管理员',
+  };
+
+  // ════════════════════════════════════════════════════════════
+  // Toast
+  // ════════════════════════════════════════════════════════════
+  function showToast(msg, type) {
+    type = type || 'info';
+    const wrap = document.getElementById('toastWrap');
+    const t = document.createElement('div');
+    t.className = 'toast ' + type;
+    t.textContent = msg;
+    wrap.appendChild(t);
+    setTimeout(() => t.remove(), 2800);
+  }
+
+  // ════════════════════════════════════════════════════════════
+  // 国家选择器
+  // ════════════════════════════════════════════════════════════
+  function toggleCountryPanel(e) {
+    e.stopPropagation();
+    const panel = document.getElementById('countryPickerPanel');
+    panel.classList.toggle('open');
+    if (panel.classList.contains('open')) {
+      document.getElementById('countrySearchInput').focus();
+      renderCountryList();
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const picker = document.getElementById('countryPicker');
+    if (picker && !picker.contains(e.target)) {
+      document.getElementById('countryPickerPanel').classList.remove('open');
+    }
+  });
+
+  function renderCountryChips() {
+    const input = document.getElementById('countryPickerInput');
+    const placeholder = document.getElementById('countryPlaceholder');
+    // 清掉非 placeholder 的 chip
+    Array.from(input.querySelectorAll('.country-chip')).forEach(el => el.remove());
+
+    if (SELECTED_COUNTRIES.length === 0) {
+      placeholder.style.display = '';
+      placeholder.textContent = '选择国家';
+      return;
+    }
+    placeholder.style.display = 'none';
+    SELECTED_COUNTRIES.forEach(code => {
+      const c = window.COUNTRY_BY_CODE[code];
+      if (!c) return;
+      const chip = document.createElement('span');
+      chip.className = 'country-chip';
+      chip.innerHTML = `${c.flag} ${c.cn} <span class="country-chip-remove">×</span>`;
+      chip.querySelector('.country-chip-remove').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        SELECTED_COUNTRIES = SELECTED_COUNTRIES.filter(x => x !== code);
+        renderCountryChips();
+      });
+      input.insertBefore(chip, placeholder);
+    });
+  }
+
+  function toggleCountrySelection(code) {
+    if (SELECTED_COUNTRIES.includes(code)) {
+      SELECTED_COUNTRIES = SELECTED_COUNTRIES.filter(x => x !== code);
+    } else {
+      SELECTED_COUNTRIES.push(code);
+    }
+    renderCountryChips();
+    renderCountryList();
+  }
+
+  function renderCountryList() {
+    const q = document.getElementById('countrySearchInput').value;
+    const matched = window.searchCountries(q);
+    const listEl = document.getElementById('countryList');
+
+    // 最近使用区
+    const recentSection = document.getElementById('countryRecentSection');
+    const recentRow = document.getElementById('countryRecentRow');
+    if (RECENT_COUNTRIES.length > 0 && !q) {
+      recentSection.style.display = '';
+      recentRow.innerHTML = '';
+      RECENT_COUNTRIES.forEach(code => {
+        const c = window.COUNTRY_BY_CODE[code];
+        if (!c) return;
+        const chip = document.createElement('span');
+        const isSelected = SELECTED_COUNTRIES.includes(code);
+        chip.className = 'country-recent-chip' + (isSelected ? ' selected' : '');
+        chip.textContent = `${c.flag} ${c.cn}`;
+        chip.onclick = () => toggleCountrySelection(code);
+        recentRow.appendChild(chip);
+      });
+      document.getElementById('countryAllSectionTitle').style.display = '';
+    } else {
+      recentSection.style.display = 'none';
+      document.getElementById('countryAllSectionTitle').style.display = q ? 'none' : '';
+    }
+
+    if (matched.length === 0) {
+      listEl.innerHTML = '<div class="country-list-empty">没找到匹配的国家,请换个关键词</div>';
+      return;
+    }
+    listEl.innerHTML = '';
+    matched.forEach(c => {
+      const isSelected = SELECTED_COUNTRIES.includes(c.code);
+      const row = document.createElement('div');
+      row.className = 'country-list-row' + (isSelected ? ' selected' : '');
+      row.innerHTML = `<span>${c.flag}</span><span>${c.cn}</span><span style="color:#9ca3af;font-size:11px;">${c.code}</span>${isSelected ? '<span class="check">✓</span>' : ''}`;
+      row.onclick = () => toggleCountrySelection(c.code);
+      listEl.appendChild(row);
+    });
+  }
+
+  // ════════════════════════════════════════════════════════════
+  // 上限选择
+  // ════════════════════════════════════════════════════════════
+  document.querySelectorAll('.limit-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.limit-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      SELECTED_LIMIT = parseInt(btn.dataset.limit);
+    });
+  });
+
+  // ════════════════════════════════════════════════════════════
+  // 创建任务
+  // ════════════════════════════════════════════════════════════
+  async function createTask() {
+    const keyword = document.getElementById('keywordInput').value.trim();
+    if (!keyword) {
+      showToast('请输入搜索关键词', 'warning');
+      return;
+    }
+    const taskName = document.getElementById('taskNameInput').value.trim();
+
+    const btn = document.querySelector('.btn-create');
+    btn.disabled = true;
+    btn.textContent = '创建中...';
+
+    try {
+      const resp = await fetch('/api/search/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          keyword,
+          countries: SELECTED_COUNTRIES,
+          max_results: SELECTED_LIMIT,
+          task_name: taskName,
+        }),
+      });
+      const data = await resp.json();
+      if (!data.success) {
+        showToast(data.message || '创建失败', 'error');
+        return;
+      }
+      showToast('搜索任务已创建,正在后台执行...', 'success');
+      document.getElementById('keywordInput').value = '';
+      document.getElementById('taskNameInput').value = '';
+      SELECTED_COUNTRIES = [];
+      renderCountryChips();
+      loadTasks();
+    } catch (e) {
+      showToast('网络错误: ' + e.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '🔍 创建搜索任务';
+    }
+  }
+
+  // ════════════════════════════════════════════════════════════
+  // 任务列表
+  // ════════════════════════════════════════════════════════════
+  async function loadTasks() {
+    try {
+      const resp = await fetch('/api/search/tasks?page=1&size=20');
+      const data = await resp.json();
+      renderTasks(data.items || []);
+      // 提取最近使用的国家
+      const recentSet = new Set();
+      (data.items || []).forEach(t => {
+        (t.countries || []).forEach(c => recentSet.add(c));
+      });
+      RECENT_COUNTRIES = Array.from(recentSet).slice(0, 6);
+
+      // 检查是否有 running 任务,有则启动轮询
+      const hasRunning = (data.items || []).some(t => t.status === 'running' || t.status === 'pending');
+      setupPolling(hasRunning);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  function renderTasks(items) {
+    const tbody = document.getElementById('tasksTbody');
+    if (!items || items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="empty-state">还没有搜索任务,输入关键词创建第一个吧 ✨</td></tr>';
+      return;
+    }
+    tbody.innerHTML = items.map(t => {
+      const countryStr = renderCountryCell(t.countries);
+      const statusEl = renderStatus(t);
+      const actions = renderActions(t);
+      return `
+        <tr>
+          <td>${escapeHtml(t.task_name)}</td>
+          <td>${escapeHtml(t.keyword)}</td>
+          <td>${countryStr}</td>
+          <td>${t.max_results}</td>
+          <td>${statusEl}</td>
+          <td>${t.fetched_count || 0}</td>
+          <td>${t.created_at || '-'}</td>
+          <td>${actions}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderCountryCell(codes) {
+    if (!codes || codes.length === 0) return '<span style="color:#9ca3af;">🌐 全球</span>';
+    if (codes.length === 1) {
+      const c = window.COUNTRY_BY_CODE[codes[0]];
+      return c ? `<span class="country-cell-chip">${c.flag} ${c.cn}</span>` : codes[0];
+    }
+    const first = window.COUNTRY_BY_CODE[codes[0]];
+    const flag = first ? first.flag : '';
+    const allNames = codes.map(c => {
+      const cc = window.COUNTRY_BY_CODE[c];
+      return cc ? cc.cn : c;
+    }).join(', ');
+    return `<span class="country-cell-chip" title="${allNames}">${flag} +${codes.length}</span>`;
+  }
+
+  function renderStatus(t) {
+    if (t.status === 'completed') return '<span class="task-status completed">✓ 已完成</span>';
+    if (t.status === 'running') return '<span class="task-status running"><span class="spin">⟳</span> 进行中</span>';
+    if (t.status === 'pending') return '<span class="task-status pending">⏱ 等待中</span>';
+    if (t.status === 'failed') return '<span class="task-status failed">⊗ 执行失败</span>';
+    return t.status;
+  }
+
+  function renderActions(t) {
+    if (t.status === 'completed') {
+      return `<button class="action-btn" onclick="goDetail(${t.id})">查看</button>
+              <button class="action-btn" onclick="goDetail(${t.id})">导入线索池</button>`;
+    }
+    if (t.status === 'running' || t.status === 'pending') {
+      return `<button class="action-btn" onclick="goDetail(${t.id})">查看进度</button>`;
+    }
+    if (t.status === 'failed') {
+      return `<button class="action-btn" onclick="retryTask(${t.id})">重试</button>
+              <button class="action-btn" onclick="showFailure(${JSON.stringify(t.error_code || 'unknown').replace(/"/g, '&quot;')}, ${JSON.stringify(t.error_message || '').replace(/"/g, '&quot;')})">查看原因</button>`;
+    }
+    return '';
+  }
+
+  function goDetail(id) {
+    window.location.href = '/search-task-detail.html?task_id=' + id;
+  }
+
+  async function retryTask(id) {
+    showConfirm('重新搜索?', '确认用同样的参数重新搜索吗?会创建一个新任务。', async () => {
+      try {
+        const resp = await fetch(`/api/search/tasks/${id}/retry`, { method: 'POST' });
+        const data = await resp.json();
+        if (data.success) {
+          showToast('已创建重试任务', 'success');
+          loadTasks();
+        } else {
+          showToast(data.message || '重试失败', 'error');
+        }
+      } catch (e) {
+        showToast('网络错误', 'error');
+      }
+    });
+  }
+
+  function showConfirm(title, body, onConfirm) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerText = body;
+    const footer = document.getElementById('modalFooter');
+    footer.innerHTML = '';
+    const cancel = document.createElement('button');
+    cancel.className = 'btn';
+    cancel.textContent = '取消';
+    cancel.onclick = closeModal;
+    const confirm = document.createElement('button');
+    confirm.className = 'btn btn-primary';
+    confirm.textContent = '确认';
+    confirm.onclick = () => { closeModal(); onConfirm && onConfirm(); };
+    footer.appendChild(cancel);
+    footer.appendChild(confirm);
+    document.getElementById('modalMask').classList.add('show');
+  }
+
+  function showAlert(title, body) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerText = body;
+    const footer = document.getElementById('modalFooter');
+    footer.innerHTML = '';
+    const ok = document.createElement('button');
+    ok.className = 'btn btn-primary';
+    ok.textContent = '我知道了';
+    ok.onclick = closeModal;
+    footer.appendChild(ok);
+    document.getElementById('modalMask').classList.add('show');
+  }
+  function closeModal() {
+    document.getElementById('modalMask').classList.remove('show');
+  }
+
+  function showFailure(code, msg) {
+    const reason = FAILURE_REASONS[code] || msg || '执行异常';
+    const fullText = reason + (msg && reason !== msg ? '\n\n详情: ' + msg : '');
+    showAlert('失败原因', fullText);
+  }
+
+  function escapeHtml(s) {
+    if (s == null) return '';
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+
+  // ════════════════════════════════════════════════════════════
+  // 轮询
+  // ════════════════════════════════════════════════════════════
+  function setupPolling(hasRunning) {
+    if (POLLING_TIMER) {
+      clearInterval(POLLING_TIMER);
+      POLLING_TIMER = null;
+    }
+    if (hasRunning) {
+      POLLING_TIMER = setInterval(loadTasks, 5000);
+    }
+  }
+
+  // ════════════════════════════════════════════════════════════
+  // 启动
+  // ════════════════════════════════════════════════════════════
+  function init() {
+    renderCountryChips();
+    loadTasks();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+</script>
+{% endblock %}

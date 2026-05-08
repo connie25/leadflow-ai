@@ -1,0 +1,902 @@
+{% extends "index.html" %}
+
+{% block title %}搜索任务详情 - 智能客获系统{% endblock %}
+
+{% block content %}
+<style>
+.detail-wrap { padding:24px; max-width:1280px; margin:0 auto; }
+
+.task-header {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+}
+.back-link {
+  font-size: 13px;
+  color: #6b7280;
+  text-decoration: none;
+  display: inline-block;
+  margin-bottom: 12px;
+}
+.back-link:hover { color: #6d28d9; }
+.task-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.task-header-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 4px;
+}
+.task-header-meta {
+  font-size: 12px;
+  color: #6b7280;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.task-header-meta span strong { color: #374151; }
+.task-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  color: #374151;
+}
+.btn:hover { border-color: #c4b5fd; color: #6d28d9; }
+.btn-primary {
+  background: #8b5cf6;
+  border-color: #8b5cf6;
+  color: #fff;
+}
+.btn-primary:hover { background: #7c3aed; color: #fff; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* 统计卡 */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.stat-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 16px;
+}
+.stat-label { font-size: 12px; color: #9ca3af; margin-bottom: 6px; }
+.stat-value { font-size: 24px; font-weight: 700; color: #111827; }
+.stat-pct { font-size: 12px; color: #6b7280; margin-left: 6px; font-weight: 400; }
+
+/* 工具栏 */
+.toolbar {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.toolbar input.search {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 13px;
+  outline: none;
+  flex: 1;
+  min-width: 240px;
+}
+.toolbar select {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 13px;
+  background: #fff;
+  outline: none;
+}
+.batch-bar {
+  background: #f5f3ff;
+  border: 1px solid #c4b5fd;
+  color: #6d28d9;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  display: none;
+  align-items: center;
+  gap: 12px;
+}
+.batch-bar.show { display: flex; }
+
+/* 表格 */
+.results-section {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.results-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.results-table th {
+  background: #f9fafb;
+  text-align: left;
+  font-size: 12px;
+  color: #6b7280;
+  font-weight: 500;
+  padding: 12px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+.results-table td {
+  padding: 14px 12px;
+  font-size: 13px;
+  color: #374151;
+  border-bottom: 1px solid #f9fafb;
+  vertical-align: top;
+}
+.results-table tr:hover td { background: #fafafa; }
+.results-table input[type=checkbox] { cursor: pointer; }
+
+.import-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.import-chip.imported { background: #dbeafe; color: #1e40af; }
+.import-chip.not-imported { background: #f3f4f6; color: #6b7280; }
+
+.row-actions { white-space: nowrap; display: flex; gap: 4px; }
+
+/* 分页 */
+.pagination {
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #6b7280;
+  background: #fafafa;
+  border-top: 1px solid #f3f4f6;
+}
+.pagination .controls { display: flex; gap: 6px; align-items: center; }
+.pagination button {
+  padding: 5px 10px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.pagination button:hover { border-color: #c4b5fd; }
+.pagination button:disabled { opacity: 0.5; cursor: not-allowed; }
+.pagination select { height: 28px; border: 1px solid #e5e7eb; border-radius: 6px; }
+
+/* 抽屉 */
+.drawer-mask {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 1000;
+  display: none;
+}
+.drawer-mask.show { display: block; }
+.drawer {
+  position: fixed;
+  top: 0; right: 0;
+  width: 480px;
+  max-width: 90vw;
+  height: 100%;
+  background: #fff;
+  z-index: 1001;
+  transform: translateX(100%);
+  transition: transform 0.25s ease-out;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -10px 0 30px rgba(0,0,0,0.1);
+}
+.drawer.show { transform: translateX(0); }
+.drawer-header {
+  padding: 18px 20px;
+  border-bottom: 1px solid #f3f4f6;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.drawer-title { font-size: 16px; font-weight: 600; color: #111827; }
+.drawer-close { cursor: pointer; color: #9ca3af; font-size: 20px; }
+.drawer-body { flex: 1; overflow-y: auto; padding: 20px; }
+.drawer-footer {
+  padding: 14px 20px;
+  border-top: 1px solid #f3f4f6;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.field-row { display: flex; padding: 8px 0; border-bottom: 1px dashed #f3f4f6; font-size: 13px; }
+.field-row:last-child { border-bottom: none; }
+.field-label { width: 90px; color: #9ca3af; flex-shrink: 0; }
+.field-value { color: #374151; word-break: break-all; flex: 1; }
+.field-section-title {
+  font-size: 12px;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 16px 0 4px;
+}
+
+/* Modal */
+.modal-mask {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 2000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.modal-mask.show { display: flex; }
+.modal {
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+  width: 420px;
+  max-width: 90vw;
+}
+.modal-title { font-size: 16px; font-weight: 600; color: #111827; margin-bottom: 12px; }
+.modal-body { font-size: 14px; color: #4b5563; line-height: 1.7; margin-bottom: 20px; white-space: pre-wrap; }
+.modal-footer { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* Toast */
+.toast-wrap {
+  position: fixed; top: 20px; left: 50%;
+  transform: translateX(-50%); z-index: 9999;
+  pointer-events: none;
+}
+.toast {
+  background: #1f2937; color: #fff;
+  padding: 10px 18px; border-radius: 8px;
+  font-size: 13px; margin-bottom: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+  animation: slideInTop 0.25s ease-out;
+}
+.toast.success { background: #059669; }
+.toast.error { background: #dc2626; }
+.toast.warning { background: #d97706; }
+@keyframes slideInTop {
+  from { transform: translateY(-12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.empty-state { text-align: center; padding: 60px 20px; color: #9ca3af; font-size: 14px; }
+.loading-state { text-align: center; padding: 60px 20px; color: #9ca3af; font-size: 14px; }
+
+.task-running-banner {
+  background: #dbeafe;
+  border: 1px solid #93c5fd;
+  color: #1e40af;
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.task-running-banner .spin {
+  display: inline-block;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+</style>
+
+<div class="detail-wrap">
+  <a href="/task-import-search.html" class="back-link">← 返回搜索任务</a>
+
+  <div id="runningBanner" class="task-running-banner" style="display:none;">
+    <span class="spin">⟳</span>
+    <span>任务正在执行中,已获取 <strong id="bannerFetched">0</strong> 条,页面会自动刷新...</span>
+  </div>
+
+  <!-- 任务头部 -->
+  <div class="task-header">
+    <div class="task-header-row">
+      <div>
+        <div class="task-header-name" id="taskName">加载中...</div>
+        <div class="task-header-meta" id="taskMeta"></div>
+      </div>
+      <div class="task-actions">
+        <button class="btn" onclick="onRetry()" id="btnRetry" style="display:none;">⟲ 重新搜索</button>
+        <button class="btn" onclick="onExtractUrls()" id="btnExtractUrls" style="display:none;background:#fff7ed;color:#c2410c;border:1px solid #fdba74;">📤 批量补抓邮箱</button>
+        <button class="btn btn-primary" onclick="onImportAll()" id="btnImportAll" style="display:none;">📥 全部导入线索池</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 统计卡 -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">已获取总数</div>
+      <div class="stat-value" id="statTotal">-</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">含邮箱</div>
+      <div class="stat-value" id="statEmail">- <span class="stat-pct" id="pctEmail"></span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">含电话</div>
+      <div class="stat-value" id="statPhone">- <span class="stat-pct" id="pctPhone"></span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">含网站</div>
+      <div class="stat-value" id="statWebsite">- <span class="stat-pct" id="pctWebsite"></span></div>
+    </div>
+  </div>
+
+  <!-- 工具栏 -->
+  <div class="toolbar">
+    <input class="search" id="searchInput" placeholder="搜索公司名/邮箱/网站..." oninput="onSearchInput()" />
+    <select id="filterSelect" onchange="loadResults(1)">
+      <option value="all">全部</option>
+      <option value="has_email">仅含邮箱</option>
+      <option value="has_phone">仅含电话</option>
+      <option value="has_website">仅含网站</option>
+      <option value="imported">已导入</option>
+      <option value="not_imported">未导入</option>
+    </select>
+    <div class="batch-bar" id="batchBar">
+      <span>已选 <strong id="batchCount">0</strong> 条</span>
+      <button class="btn" onclick="onImportSelected()">导入选中到线索池</button>
+      <button class="btn" onclick="clearSelection()">取消选中</button>
+    </div>
+  </div>
+
+  <!-- 结果列表 -->
+  <div class="results-section">
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th style="width:32px;"><input type="checkbox" id="selectAllCheckbox" onclick="toggleSelectAll(this)" /></th>
+          <th>公司名</th>
+          <th>联系人</th>
+          <th>邮箱</th>
+          <th>电话</th>
+          <th>WhatsApp</th>
+          <th>网站</th>
+          <th>国家</th>
+          <th>导入状态</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="resultsTbody">
+        <tr><td colspan="10" class="loading-state">加载中...</td></tr>
+      </tbody>
+    </table>
+    <div class="pagination" id="paginationBar">
+      <span id="paginationInfo">共 0 条</span>
+      <div class="controls">
+        <span>每页</span>
+        <select id="pageSizeSelect" onchange="changePageSize()">
+          <option value="20">20</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+        <button id="prevBtn" onclick="prevPage()">上一页</button>
+        <span id="pageDisplay">1 / 1</span>
+        <button id="nextBtn" onclick="nextPage()">下一页</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 客户详情抽屉 -->
+<div class="drawer-mask" id="drawerMask" onclick="closeDrawer()"></div>
+<div class="drawer" id="resultDrawer">
+  <div class="drawer-header">
+    <div class="drawer-title" id="drawerTitle">客户详情</div>
+    <span class="drawer-close" onclick="closeDrawer()">×</span>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-footer" id="drawerFooter"></div>
+</div>
+
+<!-- 通用 Modal -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="/static/data/countries.js"></script>
+<script>
+const TASK_ID = new URLSearchParams(window.location.search).get('task_id');
+let CURRENT_TASK = null;
+let CURRENT_PAGE = 1;
+let PAGE_SIZE = 20;
+let SELECTED_IDS = new Set();
+let SEARCH_DEBOUNCE = null;
+let DETAIL_POLLING = null;
+
+const FAILURE_REASONS = {
+  'quota_exceeded': '今日 API 配额已用完,请明日再试',
+  'no_results': '该关键词未匹配到客户,请换个词试试',
+  'network_error': '网络连接失败,请稍后重试',
+  'config_missing': '系统配置缺失,请联系管理员',
+  'process_restart': '应用重启导致任务中断',
+  'timeout': '任务超过 30 分钟未完成',
+  'unknown': '执行异常,请联系管理员',
+};
+
+// ════════════════════════════════════════════════════════════
+// Toast / Modal
+// ════════════════════════════════════════════════════════════
+function showToast(msg, type) {
+  type = type || 'info';
+  const wrap = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(() => t.remove(), 2800);
+}
+
+function showConfirm(title, body, onConfirm) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerText = body;
+  const footer = document.getElementById('modalFooter');
+  footer.innerHTML = '';
+  const confirm = document.createElement('button');
+  confirm.className = 'btn btn-primary';
+  confirm.textContent = '确认';
+  const cancel = document.createElement('button');
+  cancel.className = 'btn';
+  cancel.textContent = '取消';
+  cancel.onclick = closeModal;
+  confirm.onclick = () => { closeModal(); onConfirm && onConfirm(); };
+  footer.appendChild(cancel);
+  footer.appendChild(confirm);
+  document.getElementById('modalMask').classList.add('show');
+}
+function showAlert(title, body) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerText = body;
+  const footer = document.getElementById('modalFooter');
+  footer.innerHTML = '';
+  const ok = document.createElement('button');
+  ok.className = 'btn btn-primary';
+  ok.textContent = '我知道了';
+  ok.onclick = closeModal;
+  footer.appendChild(ok);
+  document.getElementById('modalMask').classList.add('show');
+}
+function closeModal() { document.getElementById('modalMask').classList.remove('show'); }
+
+// ════════════════════════════════════════════════════════════
+// 加载任务详情 + 结果
+// ════════════════════════════════════════════════════════════
+async function loadTask() {
+  try {
+    const resp = await fetch(`/api/search/tasks/${TASK_ID}`);
+    const data = await resp.json();
+    if (!data.success) {
+      showAlert('错误', data.message || '任务不存在');
+      return;
+    }
+    CURRENT_TASK = data.task;
+    renderTaskHeader(data.task);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function renderTaskHeader(t) {
+  document.getElementById('taskName').textContent = t.task_name;
+
+  // 国家展示
+  const countryStr = (t.countries || []).map(code => {
+    const c = window.COUNTRY_BY_CODE[code];
+    return c ? `${c.flag} ${c.cn}` : code;
+  }).join(', ') || '🌐 全球';
+
+  let durationStr = '-';
+  if (t.started_at && t.completed_at) {
+    const ms = new Date(t.completed_at) - new Date(t.started_at);
+    if (ms > 0) {
+      const sec = Math.floor(ms / 1000);
+      durationStr = sec < 60 ? `${sec} 秒` : `${Math.floor(sec/60)} 分 ${sec%60} 秒`;
+    }
+  }
+
+  document.getElementById('taskMeta').innerHTML = `
+    <span><strong>关键词:</strong> ${escapeHtml(t.keyword)}</span>
+    <span><strong>国家:</strong> ${countryStr}</span>
+    <span><strong>上限:</strong> ${t.max_results} 条</span>
+    <span><strong>创建时间:</strong> ${t.created_at || '-'}</span>
+    ${t.completed_at ? `<span><strong>耗时:</strong> ${durationStr}</span>` : ''}
+    <span><strong>已获取:</strong> ${t.fetched_count || 0} 条</span>
+  `;
+
+  // 顶部 banner / 按钮可见性
+  const banner = document.getElementById('runningBanner');
+  if (t.status === 'running' || t.status === 'pending') {
+    banner.style.display = 'flex';
+    document.getElementById('bannerFetched').textContent = t.fetched_count || 0;
+    startPolling();
+  } else {
+    banner.style.display = 'none';
+    stopPolling();
+  }
+
+  document.getElementById('btnImportAll').style.display = (t.status === 'completed' && t.fetched_count > 0) ? '' : 'none';
+  document.getElementById('btnExtractUrls').style.display = (t.status === 'completed' && t.fetched_count > 0) ? '' : 'none';
+  document.getElementById('btnRetry').style.display = (t.status === 'failed') ? '' : 'none';
+
+  // 失败时弹框提示原因
+  if (t.status === 'failed' && !window._failureShown) {
+    window._failureShown = true;
+    const reason = FAILURE_REASONS[t.error_code] || t.error_message || '执行异常';
+    showAlert('任务失败', reason + (t.error_message && t.error_message !== reason ? '\n\n详情: ' + t.error_message : ''));
+  }
+}
+
+async function loadResults(page) {
+  if (page) CURRENT_PAGE = page;
+  const keyword = document.getElementById('searchInput').value.trim();
+  const filter = document.getElementById('filterSelect').value;
+
+  try {
+    const url = `/api/search/tasks/${TASK_ID}/results?page=${CURRENT_PAGE}&size=${PAGE_SIZE}&keyword=${encodeURIComponent(keyword)}&filter=${filter}`;
+    const resp = await fetch(url);
+    const data = await resp.json();
+    if (!data.success) return;
+
+    renderStats(data.stats);
+    renderResults(data.items || []);
+    renderPagination(data.total);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function renderStats(s) {
+  if (!s) return;
+  window._lastStats = s;   
+  const total = s.total || 0;
+  const pct = (n) => total > 0 ? `(${(n/total*100).toFixed(1)}%)` : '';
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statEmail').firstChild.textContent = s.has_email + ' ';
+  document.getElementById('pctEmail').textContent = pct(s.has_email);
+  document.getElementById('statPhone').firstChild.textContent = s.has_phone + ' ';
+  document.getElementById('pctPhone').textContent = pct(s.has_phone);
+  document.getElementById('statWebsite').firstChild.textContent = s.has_website + ' ';
+  document.getElementById('pctWebsite').textContent = pct(s.has_website);
+}
+
+function renderResults(items) {
+  const tbody = document.getElementById('resultsTbody');
+  if (!items || items.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="10" class="empty-state">没有匹配的客户,试试调整筛选条件</td></tr>';
+    return;
+  }
+  tbody.innerHTML = items.map(r => {
+    const country = r.country || '';
+    const importChip = r.imported
+      ? '<span class="import-chip imported">✓ 已导入</span>'
+      : '<span class="import-chip not-imported">未导入</span>';
+    const checkboxDisabled = r.imported ? 'disabled' : '';
+    const isChecked = SELECTED_IDS.has(r.id) ? 'checked' : '';
+    return `
+      <tr>
+        <td><input type="checkbox" data-id="${r.id}" ${checkboxDisabled} ${isChecked} onchange="toggleSelect(${r.id}, this)" /></td>
+        <td>${escapeHtml(r.company || '-')}</td>
+        <td>${escapeHtml(r.name || '-')}</td>
+        <td>${escapeHtml(r.email || '-')}</td>
+        <td>${escapeHtml(r.phone || '-')}</td>
+        <td>${escapeHtml(r.whatsapp || '-')}</td>
+        <td>${r.website ? `<a href="${escapeAttr(r.website)}" target="_blank" style="color:#6d28d9;">${escapeHtml(truncate(r.website, 30))}</a>` : '-'}</td>
+        <td>${escapeHtml(country)}</td>
+        <td>${importChip}</td>
+        <td>
+          <div class="row-actions">
+            ${r.imported
+              ? `<button class="btn" onclick="viewLead(${r.imported_lead_id})" style="padding:4px 10px;font-size:12px;">查看线索</button>`
+              : `<button class="btn btn-primary" onclick="importSingle(${r.id})" style="padding:4px 10px;font-size:12px;">导入</button>`}
+            <button class="btn" onclick="showResultDetail(${r.id})" style="padding:4px 10px;font-size:12px;">详情</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+  updateBatchBar();
+}
+
+function renderPagination(total) {
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  document.getElementById('paginationInfo').textContent = `共 ${total} 条`;
+  document.getElementById('pageDisplay').textContent = `${CURRENT_PAGE} / ${totalPages}`;
+  document.getElementById('prevBtn').disabled = CURRENT_PAGE <= 1;
+  document.getElementById('nextBtn').disabled = CURRENT_PAGE >= totalPages;
+}
+
+function prevPage() { if (CURRENT_PAGE > 1) loadResults(CURRENT_PAGE - 1); }
+function nextPage() { loadResults(CURRENT_PAGE + 1); }
+function changePageSize() {
+  PAGE_SIZE = parseInt(document.getElementById('pageSizeSelect').value);
+  loadResults(1);
+}
+
+function onSearchInput() {
+  if (SEARCH_DEBOUNCE) clearTimeout(SEARCH_DEBOUNCE);
+  SEARCH_DEBOUNCE = setTimeout(() => loadResults(1), 400);
+}
+
+// ════════════════════════════════════════════════════════════
+// 选择 / 批量
+// ════════════════════════════════════════════════════════════
+function toggleSelect(id, checkbox) {
+  if (checkbox.checked) SELECTED_IDS.add(id);
+  else SELECTED_IDS.delete(id);
+  updateBatchBar();
+}
+
+function toggleSelectAll(checkbox) {
+  document.querySelectorAll('#resultsTbody input[type=checkbox]').forEach(cb => {
+    if (cb.disabled) return;
+    cb.checked = checkbox.checked;
+    const id = parseInt(cb.dataset.id);
+    if (checkbox.checked) SELECTED_IDS.add(id);
+    else SELECTED_IDS.delete(id);
+  });
+  updateBatchBar();
+}
+
+function clearSelection() {
+  SELECTED_IDS.clear();
+  document.querySelectorAll('#resultsTbody input[type=checkbox]').forEach(cb => cb.checked = false);
+  document.getElementById('selectAllCheckbox').checked = false;
+  updateBatchBar();
+}
+
+function updateBatchBar() {
+  const bar = document.getElementById('batchBar');
+  document.getElementById('batchCount').textContent = SELECTED_IDS.size;
+  if (SELECTED_IDS.size > 0) bar.classList.add('show');
+  else bar.classList.remove('show');
+}
+
+// ════════════════════════════════════════════════════════════
+// 导入
+// ════════════════════════════════════════════════════════════
+async function importSingle(resultId) {
+  await doImport({ result_ids: [resultId] }, '导入成功');
+}
+
+async function onImportSelected() {
+  if (SELECTED_IDS.size === 0) return;
+  showConfirm(
+    '确认导入到线索池?',
+    `将导入 ${SELECTED_IDS.size} 条客户到线索池。\n邮箱已存在的会自动跳过。\n导入后会在「导入历史」中生成一条记录,搜索结果将永久保留。`,
+    async () => {
+      await doImport({ result_ids: Array.from(SELECTED_IDS) }, '');
+    }
+  );
+}
+
+async function onImportAll() {
+  showConfirm(
+    '确认全部导入到线索池?',
+    `将把所有未导入的客户导入到线索池。\n邮箱已存在的会自动跳过。\n导入后会在「导入历史」中生成一条记录,搜索结果将永久保留。`,
+    async () => {
+      await doImport({ all: true }, '');
+    }
+  );
+}
+
+async function onExtractUrls() {
+    const taskId = new URLSearchParams(location.search).get('task_id');
+    
+    try {
+        const resp = await fetch(`/api/search/tasks/${taskId}/no-email-urls`);
+        const data = await resp.json();
+        if (!data.success) {
+            showAlert('错误', data.message);
+            return;
+        }
+        if (!data.urls || data.urls.length === 0) {
+            showAlert('提示', '当前任务所有客户都已有邮箱,无需补抓');
+            return;
+        }
+        
+        showConfirm(
+            '批量补抓邮箱',
+            `当前任务有 ${data.count} 个客户没有邮箱。\n\n点击确认后会跳转到 URL 抓取页,\nURL 列表已自动填好,你可以检查/删除/添加后再创建任务。\n\n是否继续?`,
+            async () => {
+                // 用 sessionStorage 传递数据
+                sessionStorage.setItem('url_fetch_prefill', JSON.stringify({
+                    urls: data.urls,
+                    depth: 'deep',
+                    task_name: `从搜索任务"${data.search_task_name}"补抓邮箱`
+                }));
+                window.location.href = '/task-import-url.html?from=search';
+            }
+        );
+    } catch (e) {
+        showAlert('网络错误', e.message);
+    }
+}
+
+async function doImport(body, successHint) {
+  try {
+    const resp = await fetch(`/api/search/tasks/${TASK_ID}/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await resp.json();
+    if (!data.success) {
+      showToast(data.message || '导入失败', 'error');
+      return;
+    }
+    const msg = successHint || `成功导入 ${data.imported} 条,跳过 ${data.skipped} 条已存在`;
+    showToast('✓ ' + msg, 'success');
+    SELECTED_IDS.clear();
+    loadResults(CURRENT_PAGE);
+    loadTask();
+  } catch (e) {
+    showToast('网络错误: ' + e.message, 'error');
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// 详情抽屉
+// ════════════════════════════════════════════════════════════
+async function showResultDetail(resultId) {
+  // 从当前页找
+  let result = null;
+  try {
+    const resp = await fetch(`/api/search/tasks/${TASK_ID}/results?page=1&size=500&filter=all`);
+    const data = await resp.json();
+    result = (data.items || []).find(r => r.id === resultId);
+  } catch (e) {
+    showToast('加载详情失败', 'error');
+    return;
+  }
+  if (!result) return;
+
+  document.getElementById('drawerTitle').textContent = result.company || '客户详情';
+  document.getElementById('drawerBody').innerHTML = `
+    <div class="field-section-title">基本信息</div>
+    <div class="field-row"><div class="field-label">公司名</div><div class="field-value">${escapeHtml(result.company || '-')}</div></div>
+    <div class="field-row"><div class="field-label">联系人</div><div class="field-value">${escapeHtml(result.name || '-')}</div></div>
+    <div class="field-row"><div class="field-label">职位</div><div class="field-value">${escapeHtml(result.title || '-')}</div></div>
+    <div class="field-row"><div class="field-label">邮箱</div><div class="field-value">${escapeHtml(result.email || '-')}</div></div>
+    <div class="field-row"><div class="field-label">电话</div><div class="field-value">${escapeHtml(result.phone || '-')}</div></div>
+    <div class="field-row"><div class="field-label">WhatsApp</div><div class="field-value">${escapeHtml(result.whatsapp || '-')}</div></div>
+    <div class="field-row"><div class="field-label">网站</div><div class="field-value">${result.website ? `<a href="${escapeAttr(result.website)}" target="_blank" style="color:#6d28d9;">${escapeHtml(result.website)}</a>` : '-'}</div></div>
+    <div class="field-row"><div class="field-label">国家/地区</div><div class="field-value">${escapeHtml(result.country || '-')} ${escapeHtml(result.city || '')}</div></div>
+    <div class="field-row"><div class="field-label">地址</div><div class="field-value">${escapeHtml(result.address || '-')}</div></div>
+
+    <div class="field-section-title">来源信息</div>
+    <div class="field-row"><div class="field-label">来源URL</div><div class="field-value">${result.source_url ? `<a href="${escapeAttr(result.source_url)}" target="_blank" style="color:#6d28d9;">${escapeHtml(truncate(result.source_url, 60))}</a>` : '-'}</div></div>
+    <div class="field-row"><div class="field-label">原始片段</div><div class="field-value" style="font-size:12px;color:#6b7280;">${escapeHtml(result.source_snippet || '-')}</div></div>
+    <div class="field-row"><div class="field-label">抓取时间</div><div class="field-value">${result.created_at || '-'}</div></div>
+
+    ${result.imported ? `
+      <div class="field-section-title">导入信息</div>
+      <div class="field-row"><div class="field-label">导入时间</div><div class="field-value">${result.imported_at || '-'}</div></div>
+      <div class="field-row"><div class="field-label">批次号</div><div class="field-value" style="font-size:11px;font-family:monospace;color:#6b7280;">${escapeHtml(result.imported_batch_code || '-')}</div></div>
+    ` : ''}
+  `;
+
+  const footer = document.getElementById('drawerFooter');
+  if (result.imported) {
+    footer.innerHTML = `<button class="btn btn-primary" onclick="viewLead(${result.imported_lead_id})">✓ 已导入,查看线索 →</button>`;
+  } else {
+    footer.innerHTML = `<button class="btn btn-primary" onclick="importSingle(${result.id}); closeDrawer();">导入到线索池</button>`;
+  }
+
+  document.getElementById('drawerMask').classList.add('show');
+  document.getElementById('resultDrawer').classList.add('show');
+}
+
+function closeDrawer() {
+  document.getElementById('drawerMask').classList.remove('show');
+  document.getElementById('resultDrawer').classList.remove('show');
+}
+
+function viewLead(leadId) {
+  if (leadId) window.location.href = '/leads-pool.html?detail=' + leadId;
+}
+
+// ════════════════════════════════════════════════════════════
+// 重新搜索
+// ════════════════════════════════════════════════════════════
+async function onRetry() {
+  showConfirm('重新搜索?', '会用同样的参数创建一个新任务,跳转到新任务详情页。', async () => {
+    try {
+      const resp = await fetch(`/api/search/tasks/${TASK_ID}/retry`, { method: 'POST' });
+      const data = await resp.json();
+      if (data.success) {
+        window.location.href = '/search-task-detail.html?task_id=' + data.task.id;
+      } else {
+        showToast(data.message || '重试失败', 'error');
+      }
+    } catch (e) {
+      showToast('网络错误', 'error');
+    }
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+// 轮询
+// ════════════════════════════════════════════════════════════
+function startPolling() {
+  if (DETAIL_POLLING) return;
+  DETAIL_POLLING = setInterval(async () => {
+    await loadTask();
+    await loadResults(CURRENT_PAGE);
+    if (CURRENT_TASK && (CURRENT_TASK.status === 'completed' || CURRENT_TASK.status === 'failed')) {
+      stopPolling();
+    }
+  }, 5000);
+}
+function stopPolling() {
+  if (DETAIL_POLLING) {
+    clearInterval(DETAIL_POLLING);
+    DETAIL_POLLING = null;
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// Util
+// ════════════════════════════════════════════════════════════
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+function truncate(s, n) {
+  s = s || '';
+  return s.length > n ? s.slice(0, n) + '...' : s;
+}
+
+// ════════════════════════════════════════════════════════════
+// 启动
+// ════════════════════════════════════════════════════════════
+function init() {
+  if (!TASK_ID) {
+    showAlert('错误', '缺少任务ID');
+    return;
+  }
+  loadTask();
+  loadResults(1);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+</script>
+{% endblock %}

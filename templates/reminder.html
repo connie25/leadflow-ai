@@ -1,0 +1,755 @@
+<!-- templates/customer-list.html -->
+ {% extends "index.html" %}
+
+ {% block title %}智能客获系统 - 提醒中心{% endblock %}
+
+{% block head %}
+<!-- 页面特定的CSS -->
+ <style>
+    .stat-card { background: var(--bg-primary); border-radius: var(--radius-md); padding: 16px 20px; border: 1px solid var(--border-color); }
+    .stat-card[onclick]:hover { 
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        transform: translateY(-2px);
+    }
+    .stat-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+    .stat-value { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+    .stat-meta { font-size: 12px; color: var(--text-muted); }
+    
+    .tab-btn { padding: 8px 16px; border: none; background: transparent; cursor: pointer; font-size: 13px; border-radius: 6px; color: var(--text-secondary); }
+    .tab-btn.active { background: #fff; color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .tab-badge { background: #6366f1; color: #fff; padding: 1px 8px; border-radius: 10px; font-size: 11px; margin-left: 4px; }
+    .tab-badge:empty { display: none; }
+    
+    .filter-tab { padding: 6px 14px; border: 1px solid var(--border-color); border-radius: 16px; background: var(--bg-primary); cursor: pointer; font-size: 13px; }
+    .filter-tab.active { background: var(--primary-color); color: #fff; border-color: var(--primary-color); }
+    
+    .form-input { padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; }
+    .btn-primary { padding: 8px 16px; background: linear-gradient(135deg,#6366f1,#a855f7); color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    
+    .todos-list { display: flex; flex-direction: column; gap: 10px; }
+    .todo-item { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; }
+    .todo-item.done { opacity: 0.6; }
+    .todo-item.done .todo-title { text-decoration: line-through; }
+    .todo-checkbox { width: 18px; height: 18px; border: 2px solid var(--border-color); border-radius: 50%; cursor: pointer; flex-shrink: 0; margin-top: 2px; transition: all .15s; }
+    .todo-checkbox.checked { background: #10B981; border-color: #10B981; position: relative; }
+    .todo-checkbox.checked::after { content: '✓'; color: #fff; position: absolute; left: 3px; top: -3px; font-size: 14px; font-weight: 700; }
+    .todo-content { flex: 1; min-width: 0; }
+    .todo-title { font-weight: 600; margin-bottom: 4px; }
+    .priority-tag { display:inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; margin-left: 8px; }
+    .priority-tag.high { background: #FEE2E2; color: #B91C1C; }
+    .priority-tag.medium { background: #FEF3C7; color: #92400E; }
+    .priority-tag.low { background: #E0E7FF; color: #3730A3; }
+    .todo-desc { font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+    .todo-meta { font-size: 12px; color: var(--text-muted); display: flex; gap: 12px; }
+    .todo-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-mini { padding: 4px 10px; border: 1px solid var(--border-color); border-radius: 4px; background: #fff; cursor: pointer; font-size: 11px; }
+    
+    .reminder-item { display: flex; gap: 12px; padding: 14px 16px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; align-items: center; }
+    .reminder-icon { font-size: 20px; flex-shrink: 0; }
+    .reminder-content { flex: 1; min-width: 0; }
+    .reminder-title { font-weight: 600; margin-bottom: 4px; }
+    .reminder-desc { font-size: 13px; color: var(--text-secondary); }
+
+    /* === 自定义弹窗 + Toast === */
+    .custom-modal-mask {
+        position: fixed; inset: 0;
+        background: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(2px);
+        z-index: 9998;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        animation: fadeIn .15s;
+    }
+    .custom-modal-mask.show { display: flex; }
+    .custom-modal-box {
+        background: #fff;
+        border-radius: 14px;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.18);
+        padding: 28px 28px 22px;
+        width: 360px;
+        max-width: 90vw;
+        text-align: center;
+        animation: popIn .2s;
+    }
+    .custom-modal-icon {
+        width: 56px; height: 56px;
+        border-radius: 50%;
+        margin: 0 auto 16px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 28px;
+    }
+    .custom-modal-icon.warn { background: #FEF3C7; color: #D97706; }
+    .custom-modal-icon.danger { background: #FEE2E2; color: #DC2626; }
+    .custom-modal-icon.info { background: #DBEAFE; color: #2563EB; }
+    .custom-modal-title {
+        font-size: 17px; font-weight: 600;
+        color: #1e293b; margin-bottom: 8px;
+    }
+    .custom-modal-msg {
+        font-size: 14px; color: #64748b;
+        line-height: 1.55; margin-bottom: 22px;
+    }
+    .custom-modal-btns {
+        display: flex; gap: 10px; justify-content: center;
+    }
+    .custom-modal-btn {
+        padding: 9px 22px; border-radius: 8px;
+        font-size: 13px; cursor: pointer; border: none;
+        transition: all .15s;
+    }
+    .custom-modal-btn.cancel {
+        background: #f1f5f9; color: #475569;
+    }
+    .custom-modal-btn.cancel:hover { background: #e2e8f0; }
+    .custom-modal-btn.confirm {
+        background: linear-gradient(135deg, #6366f1, #a855f7);
+        color: #fff;
+    }
+    .custom-modal-btn.confirm:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(99,102,241,0.35);
+    }
+    .custom-modal-btn.confirm.danger {
+        background: linear-gradient(135deg, #f43f5e, #ef4444);
+    }
+    .custom-modal-btn.confirm.danger:hover {
+        box-shadow: 0 4px 12px rgba(239,68,68,0.35);
+    }
+
+    /* Toast */
+    .custom-toast {
+        position: fixed; top: 24px; left: 50%;
+        transform: translateX(-50%);
+        padding: 12px 18px; border-radius: 10px;
+        background: #fff;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+        font-size: 13px; color: #1e293b;
+        display: flex; align-items: center; gap: 10px;
+        z-index: 9999;
+        animation: slideInTop .2s;
+        border-left: 4px solid #10B981;
+        min-width: 200px;
+    }
+    .custom-toast.error { border-left-color: #EF4444; }
+    .custom-toast.warn { border-left-color: #F59E0B; }
+    .custom-toast.info { border-left-color: #3B82F6; }
+    .custom-toast.hide { animation: slideOutTop .2s forwards; }
+
+    @keyframes fadeIn { from {opacity:0} to {opacity:1} }
+    @keyframes popIn { from {opacity:0;transform:scale(.9)} to {opacity:1;transform:scale(1)} }
+    @keyframes slideInTop { from {opacity:0;transform:translate(-50%,-20px)} to {opacity:1;transform:translate(-50%,0)} }
+    @keyframes slideOutTop { from {opacity:1;transform:translate(-50%,0)} to {opacity:0;transform:translate(-50%,-20px)} }
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">提醒中心</h1>
+    <p class="page-subtitle">管理每日工作计划与客户跟进提醒,不遗漏每一个商机</p>
+</div>
+
+<!-- 顶部 4 张统计卡 -->
+<div class="stats-row" style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;">
+    <div class="stat-card" style="border-left:4px solid #3B82F6;cursor:pointer;" onclick="cardFilter('today')">
+        <div class="stat-label">今日待办</div>
+        <div class="stat-value" id="cntTodayPending">0</div>
+        <div class="stat-meta">今日任务</div>
+    </div>
+    <div class="stat-card" style="border-left:4px solid #EF4444;cursor:pointer;" onclick="cardFilter('high')">
+        <div class="stat-label">高优先级</div>
+        <div class="stat-value" id="cntHighPriority">0</div>
+        <div class="stat-meta">需优先处理</div>
+    </div>
+    <div class="stat-card" style="border-left:4px solid #10B981;cursor:pointer;" onclick="cardFilter('done_today')">
+        <div class="stat-label">今日已完成</div>
+        <div class="stat-value" id="cntTodayDone">0</div>
+        <div class="stat-meta">继续加油 💪</div>
+    </div>
+    <div class="stat-card" style="border-left:4px solid #A855F7;cursor:pointer;" onclick="cardFilter('system')">
+        <div class="stat-label">系统提醒</div>
+        <div class="stat-value" id="cntSystemReminders">0</div>
+        <div class="stat-meta">客户跟进 & 生日</div>
+    </div>
+</div>
+
+<!-- 三个 Tab -->
+<div class="tabs" style="display:flex;gap:4px;background:var(--bg-tertiary);padding:4px;border-radius:8px;width:fit-content;margin-bottom:20px;">
+    <button class="tab-btn active" data-tab="todos" onclick="switchTab('todos')">📋 每日待办 <span id="badgeTodos" class="tab-badge"></span></button>
+    <button class="tab-btn" data-tab="system" onclick="switchTab('system')">🔔 系统提醒 <span id="badgeSystem" class="tab-badge"></span></button>
+    <button class="tab-btn" data-tab="history" onclick="switchTab('history')">⏱ 历史记录</button>
+</div>
+
+<!-- Tab 1: 每日待办 -->
+<div id="tabTodos" class="tab-content">
+    <div class="filter-bar" style="display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+        <input type="date" id="todoDate" onchange="loadTodos()">
+        <button class="filter-tab" data-status="" onclick="setTodoStatus('')">全部</button>
+        <button class="filter-tab active" data-status="pending" onclick="setTodoStatus('pending')">未完成</button>
+        <button class="filter-tab" data-status="done" onclick="setTodoStatus('done')">已完成</button>
+        <select id="todoPriority" onchange="loadTodos()">
+            <option value="">全部优先级</option>
+            <option value="high">高优先级</option>
+            <option value="medium">中优先级</option>
+            <option value="low">低优先级</option>
+        </select>
+        <div style="margin-left:auto;">
+            <button class="btn-primary" onclick="openTodoModal()">+ 新建任务</button>
+        </div>
+    </div>
+    <div id="todosList" class="todos-list"></div>
+    <div id="todosFooter" style="margin-top:16px;font-size:13px;color:var(--text-muted);"></div>
+</div>
+
+<!-- Tab 2: 系统提醒 -->
+<div id="tabSystem" class="tab-content" style="display:none;">
+    <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#1E40AF;">
+        🎂 生日提醒:提前 7 天 &nbsp;&nbsp; ⏰ 待跟进客户:按距上次联系天数分组
+    </div>
+    <div id="systemList" class="todos-list"></div>
+</div>
+
+<!-- Tab 3: 历史记录 -->
+<div id="tabHistory" class="tab-content" style="display:none;">
+    <div id="historyList" class="todos-list"></div>
+</div>
+
+<!-- 新建任务 Modal -->
+<div id="todoModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:1000;align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:12px;padding:24px;width:480px;box-shadow:0 8px 32px rgba(0,0,0,0.12);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+            <h3 style="font-size:16px;font-weight:600;margin:0;" id="todoModalTitle">新建待办任务</h3>
+            <span style="cursor:pointer;font-size:20px;color:#94a3b8;" onclick="closeTodoModal()">×</span>
+        </div>
+        <input type="hidden" id="todoEditId">
+        <div style="margin-bottom:14px;">
+            <label style="font-size:13px;color:var(--text-secondary);">任务标题 *</label>
+            <input id="todoTitle" type="text" class="form-input" style="width:100%;margin-top:4px;" placeholder="例:跟进客户 TechVision 报价">
+        </div>
+        <div style="margin-bottom:14px;">
+            <label style="font-size:13px;color:var(--text-secondary);">任务描述(可选)</label>
+            <textarea id="todoDesc" class="form-input" rows="3" style="width:100%;margin-top:4px;" placeholder="具体备注,如要做什么、联系谁..."></textarea>
+        </div>
+        <div style="display:flex;gap:12px;margin-bottom:20px;">
+            <div style="flex:1;">
+                <label style="font-size:13px;color:var(--text-secondary);">优先级</label>
+                <select id="todoModalPriority" class="form-input" style="width:100%;margin-top:4px;">
+                    <option value="medium">● 中优先级</option>
+                    <option value="high">● 高优先级</option>
+                    <option value="low">● 低优先级</option>
+                </select>
+            </div>
+            <div style="flex:1;">
+                <label style="font-size:13px;color:var(--text-secondary);">截止日期</label>
+                <input id="todoModalDue" type="date" class="form-input" style="width:100%;margin-top:4px;">
+            </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+            <button onclick="saveTodo()" style="padding:9px 18px;border:none;border-radius:8px;background:linear-gradient(135deg,#6366f1,#a855f7);color:#fff;font-size:13px;cursor:pointer;">创建任务</button>
+            <button onclick="closeTodoModal()" style="padding:9px 18px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;font-size:13px;cursor:pointer;">取消</button>
+        </div>
+    </div>
+</div>
+
+<!-- 自定义 confirm 弹窗 -->
+<div id="customModal" class="custom-modal-mask">
+    <div class="custom-modal-box">
+        <div class="custom-modal-icon" id="customModalIcon">⚠️</div>
+        <div class="custom-modal-title" id="customModalTitle">确认操作</div>
+        <div class="custom-modal-msg" id="customModalMsg"></div>
+        <div class="custom-modal-btns" id="customModalBtns"></div>
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+let currentTab = 'todos';
+let currentTodoStatus = 'pending';
+
+function switchTab(name) {
+    currentTab = name;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+    document.getElementById('tab' + name.charAt(0).toUpperCase() + name.slice(1)).style.display = 'block';
+    
+    if (name === 'todos') loadTodos();
+    if (name === 'system') loadSystemReminders();
+    if (name === 'history') loadHistory();
+}
+
+function setTodoStatus(s) {
+    currentTodoStatus = s;
+    document.querySelectorAll('#tabTodos .filter-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.status === s);
+    });
+    loadTodos();
+}
+
+async function loadTodos() {
+    const dateVal = document.getElementById('todoDate').value;
+    const priority = document.getElementById('todoPriority').value;
+    const params = new URLSearchParams();
+    if (currentTodoStatus) params.set('status', currentTodoStatus);
+    if (dateVal) params.set('date', dateVal);
+    if (priority) params.set('priority', priority);
+    
+    try {
+        const res = await fetch('/api/todos?' + params.toString());
+        const data = await res.json();
+        if (!data.success) return;
+        
+        document.getElementById('cntTodayPending').textContent = data.stats.today_pending;
+        document.getElementById('cntHighPriority').textContent = data.stats.high_priority;
+        document.getElementById('cntTodayDone').textContent = data.stats.today_done;
+        document.getElementById('badgeTodos').textContent = data.stats.today_pending || '';
+        
+        renderTodos(data.items);
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function renderTodos(items) {
+    const container = document.getElementById('todosList');
+    if (items.length === 0) {
+        container.innerHTML = '<div style="text-align:center;padding:40px 0;color:#94a3b8;">这个分组里还没有任务</div>';
+        document.getElementById('todosFooter').textContent = '';
+        return;
+    }
+    const pending = items.filter(t => t.status === 'pending').length;
+    const done = items.filter(t => t.status === 'done').length;
+    document.getElementById('todosFooter').textContent = `${pending} 项未完成 · ${done} 项已完成 · 共 ${items.length} 项`;
+    
+    container.innerHTML = items.map(t => {
+        const pName = {high: '高优先级', medium: '中优先级', low: '低优先级'}[t.priority];
+        const dueText = t.due_date ? `📅 截止 ${t.due_date}` : '';
+        const completedText = t.completed_at ? `✓ 完成于 ${t.completed_at.slice(11, 16)}` : '';
+        const isDone = t.status === 'done';
+        return `
+            <div class="todo-item ${isDone ? 'done' : ''}">
+                <div class="todo-checkbox ${isDone ? 'checked' : ''}" onclick="toggleTodoStatus(${t.id}, '${isDone ? 'pending' : 'done'}')"></div>
+                <div class="todo-content">
+                    <div class="todo-title">
+                        ${escapeHtml(t.title)}
+                        <span class="priority-tag ${t.priority}">● ${pName}</span>
+                    </div>
+                    ${t.description ? `<div class="todo-desc">${escapeHtml(t.description)}</div>` : ''}
+                    <div class="todo-meta">
+                        <span>${dueText}</span>
+                        ${completedText ? `<span style="color:#10B981;">${completedText}</span>` : ''}
+                    </div>
+                </div>
+                <div class="todo-actions">
+                    <button class="btn-mini" onclick="editTodo(${t.id})">编辑</button>
+                    <button class="btn-mini" onclick="deleteTodo(${t.id})">删除</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+async function toggleTodoStatus(id, newStatus) {
+    try {
+        const res = await fetch(`/api/todos/${id}`, {
+            method: 'PUT',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({status: newStatus})
+        });
+        const data = await res.json();
+        if (data.success) {
+            showToast(newStatus === 'done' ? '已标记完成' : '已重置为未完成', 'success');
+            loadTodos();
+        } else {
+            showToast('操作失败', 'error');
+        }
+    } catch (e) { showToast('操作失败', 'error'); }
+}
+
+async function deleteTodo(id) {
+    const ok = await showConfirm('确定删除这条任务吗?删除后不可恢复', {
+        title: '删除任务',
+        type: 'danger',
+        okText: '删除'
+    });
+    if (!ok) return;
+    try {
+        const res = await fetch(`/api/todos/${id}`, {method: 'DELETE'});
+        const data = await res.json();
+        if (data.success) {
+            showToast('已删除', 'success');
+            loadTodos();
+        } else {
+            showToast(data.error || '删除失败', 'error');
+        }
+    } catch (e) { showToast('网络错误', 'error'); }
+}
+
+async function editTodo(id) {
+    try {
+        const res = await fetch('/api/todos?');
+        const data = await res.json();
+        const t = data.items.find(x => x.id === id);
+        if (!t) return;
+        document.getElementById('todoModalTitle').textContent = '编辑任务';
+        document.getElementById('todoEditId').value = id;
+        document.getElementById('todoTitle').value = t.title;
+        document.getElementById('todoDesc').value = t.description || '';
+        document.getElementById('todoModalPriority').value = t.priority;
+        document.getElementById('todoModalDue').value = t.due_date || '';
+        document.getElementById('todoModal').style.display = 'flex';
+    } catch (e) {}
+}
+
+function openTodoModal() {
+    document.getElementById('todoModalTitle').textContent = '新建待办任务';
+    document.getElementById('todoEditId').value = '';
+    document.getElementById('todoTitle').value = '';
+    document.getElementById('todoDesc').value = '';
+    document.getElementById('todoModalPriority').value = 'medium';
+    document.getElementById('todoModalDue').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('todoModal').style.display = 'flex';
+}
+
+function closeTodoModal() {
+    document.getElementById('todoModal').style.display = 'none';
+}
+
+async function saveTodo() {
+    const id = document.getElementById('todoEditId').value;
+    const title = document.getElementById('todoTitle').value.trim();
+    if (!title) { 
+        showToast('标题不能为空', 'warn');
+        return;
+    }
+    
+    const payload = {
+        title: title,
+        description: document.getElementById('todoDesc').value,
+        priority: document.getElementById('todoModalPriority').value,
+        due_date: document.getElementById('todoModalDue').value || null,
+    };
+    
+    try {
+        const url = id ? `/api/todos/${id}` : '/api/todos';
+        const method = id ? 'PUT' : 'POST';
+        const res = await fetch(url, {
+            method, 
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+            closeTodoModal();
+            showToast(id ? '保存成功' : '创建成功', 'success');
+            loadTodos();
+        } else {
+            showToast(data.error || '保存失败', 'error');
+        }
+    } catch (e) { showToast('网络错误', 'error'); }
+}
+
+async function loadSystemReminders() {
+    try {
+        const res = await fetch('/api/reminders/system');
+        const data = await res.json();
+        if (!data.success) return;
+        
+        window._lastReminders = data.items;  // 缓存供 dismiss 用
+        document.getElementById('cntSystemReminders').textContent = data.items.length;
+        document.getElementById('badgeSystem').textContent = data.items.length || '';
+        renderReminders(data.items);
+    } catch (e) {}
+}
+
+/// 邮件维度的桶定义
+const BUCKETS = [
+    { key: 'today',          label: '⏰ 今天到期',     color: '#EF4444' },
+    { key: 'overdue_short',  label: '🔥 逾期 1-3 天', color: '#F59E0B' },
+    { key: 'overdue_mid',    label: '⚠️ 逾期 4-7 天', color: '#A855F7' },
+    { key: 'overdue_long',   label: '💤 逾期 7 天以上', color: '#6B7280' },
+];
+
+function renderReminders(items) {
+    const container = document.getElementById('systemList');
+    if (items.length === 0) {
+        container.innerHTML = '<div style="text-align:center;padding:40px 0;color:#94a3b8;">暂无系统提醒</div>';
+        return;
+    }
+
+    // 1. 生日组
+    const birthdays = items.filter(r => r.type === 'birthday');
+    // 2. 待跟进邮件按 bucket 分
+    const emails = items.filter(r => r.type === 'followup_email');
+    const grouped = {};
+    BUCKETS.forEach(b => grouped[b.key] = []);
+    emails.forEach(r => {
+        if (grouped[r.bucket]) grouped[r.bucket].push(r);
+    });
+
+    let html = '';
+
+    if (birthdays.length > 0) {
+        html += `<div style="font-size:13px;font-weight:600;color:#EC4899;margin:12px 0 8px;">🎂 生日提醒 <span style="color:#94a3b8;font-weight:400;">(${birthdays.length})</span></div>`;
+        html += birthdays.map(r => renderReminderRow(r)).join('');
+    }
+
+    BUCKETS.forEach(b => {
+        const list = grouped[b.key];
+        if (list.length === 0) return;
+        html += `<div style="font-size:13px;font-weight:600;color:${b.color};margin:16px 0 8px;">${b.label} <span style="color:#94a3b8;font-weight:400;">(${list.length})</span></div>`;
+        html += list.map(r => renderReminderRow(r)).join('');
+    });
+
+    container.innerHTML = html;
+}
+
+function renderReminderRow(r) {
+    if (r.type === 'birthday') {
+        return `
+            <div class="reminder-item">
+                <div class="reminder-icon">🎂</div>
+                <div class="reminder-content">
+                    <div class="reminder-title">${escapeHtml(r.title)}</div>
+                    <div class="reminder-desc">${escapeHtml(r.description)}</div>
+                </div>
+                <div class="todo-actions">
+                    <button class="btn-mini" onclick="goContact(${r.contact_id})">查看客户</button>
+                    <button class="btn-mini" onclick="dismissReminder('${r.id}')">忽略</button>
+                </div>
+            </div>
+        `;
+    }
+    // followup_email
+    const overdueBadge = r.overdue_days > 0
+        ? `<span style="display:inline-block;padding:2px 8px;background:#FEE2E2;color:#B91C1C;border-radius:100px;font-size:11px;margin-left:6px;">逾期 ${r.overdue_days} 天</span>`
+        : `<span style="display:inline-block;padding:2px 8px;background:#FEF3C7;color:#A16207;border-radius:100px;font-size:11px;margin-left:6px;">今天到期</span>`;
+
+    return `
+        <div class="reminder-item">
+            <div class="reminder-icon">📧</div>
+            <div class="reminder-content">
+                <div class="reminder-title">${escapeHtml(r.title)}${overdueBadge}</div>
+                <div class="reminder-desc">${escapeHtml(r.description)}</div>
+            </div>
+            <div class="todo-actions">
+                ${r.contact_id ? `<button class="btn-mini" onclick="goContact(${r.contact_id})">查看客户</button>` : ''}
+                <button class="btn-mini" onclick="markEmailFollowed(${r.email_queue_id}, '${r.id}')">标记已跟进</button>
+                <button class="btn-mini" onclick="dismissReminder('${r.id}')">忽略</button>
+            </div>
+        </div>
+    `;
+}
+
+async function dismissReminder(id) {
+    // 找到这条提醒的完整信息
+    const allItems = window._lastReminders || [];
+    const item = allItems.find(r => r.id === id);
+    if (!item) return;
+    
+    try {
+        const res = await fetch('/api/reminders/dismiss', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+                reminder_id: item.id,
+                reminder_type: item.type,
+                contact_id: item.contact_id,
+                title: item.title,
+                description: item.description,
+            })
+        });
+        const data = await res.json();
+        if (data.success) {
+            showToast('已忽略,可在历史记录中查看', 'success');
+            loadSystemReminders();
+        } else {
+            showToast(data.error || '忽略失败', 'error');
+        }
+    } catch (e) {
+        showToast('网络错误', 'error');
+    }
+}
+
+function goContact(cid) {
+    window.location.href = '/contacts-list.html?detail=' + cid;
+}
+
+async function loadHistory() {
+    try {
+        // 同时拉两个接口
+        const [todoRes, dismissedRes] = await Promise.all([
+            fetch('/api/todos?status=done'),
+            fetch('/api/reminders/dismissed-history')
+        ]);
+        const todoData = await todoRes.json();
+        const dismissedData = await dismissedRes.json();
+        
+        renderHistory(
+            todoData.success ? todoData.items : [],
+            dismissedData.success ? dismissedData.items : []
+        );
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function renderHistory(todos, dismissed) {
+    const container = document.getElementById('historyList');
+    let html = '';
+    
+    // 已完成任务
+    if (todos.length > 0) {
+        html += '<h3 style="font-size:14px;color:var(--text-secondary);margin-bottom:10px;margin-top:16px;">✓ 已完成的待办任务 (' + todos.length + ')</h3>';
+        html += todos.map(t => `
+            <div class="todo-item done">
+                <div class="todo-checkbox checked"></div>
+                <div class="todo-content">
+                    <div class="todo-title">
+                        ${escapeHtml(t.title)}
+                        <span class="priority-tag ${t.priority}">● ${({high:'高',medium:'中',low:'低'}[t.priority]||'中')}优先级</span>
+                    </div>
+                    ${t.description ? `<div class="todo-desc">${escapeHtml(t.description)}</div>` : ''}
+                    <div class="todo-meta">
+                        ${t.due_date ? `<span>📅 截止 ${t.due_date}</span>` : ''}
+                        ${t.completed_at ? `<span style="color:#10B981;">✓ 完成于 ${t.completed_at}</span>` : ''}
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    // 已忽略的提醒
+    if (dismissed.length > 0) {
+        html += '<h3 style="font-size:14px;color:var(--text-secondary);margin-bottom:10px;margin-top:24px;">🔕 已忽略的系统提醒 (' + dismissed.length + ')</h3>';
+        html += dismissed.map(r => {
+            const icon = r.type === 'birthday' ? '🎂' : '⏰';
+            return `
+                <div class="reminder-item" style="opacity:.7;">
+                    <div class="reminder-icon">${icon}</div>
+                    <div class="reminder-content">
+                        <div class="reminder-title">${escapeHtml(r.title || '')}</div>
+                        <div class="reminder-desc">${escapeHtml(r.description || '')}</div>
+                        <div style="font-size:12px;color:#94a3b8;margin-top:4px;">忽略于 ${r.dismissed_at}</div>
+                    </div>
+                    ${r.contact_id ? `<button class="btn-mini" onclick="goContact(${r.contact_id})">查看客户</button>` : ''}
+                </div>
+            `;
+        }).join('');
+    }
+    
+    if (!html) {
+        html = '<div style="text-align:center;padding:40px 0;color:#94a3b8;">还没有任何历史记录</div>';
+    }
+    
+    container.innerHTML = html;
+}
+
+function escapeHtml(s) {
+    if (s == null) return '';
+    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+// === 自定义弹窗 ===
+function showConfirm(msg, opts = {}) {
+    return new Promise(resolve => {
+        const modal = document.getElementById('customModal');
+        const icon = document.getElementById('customModalIcon');
+        const title = document.getElementById('customModalTitle');
+        const msgEl = document.getElementById('customModalMsg');
+        const btns = document.getElementById('customModalBtns');
+        
+        const type = opts.type || 'warn';
+        icon.className = 'custom-modal-icon ' + type;
+        icon.textContent = type === 'danger' ? '⚠️' : type === 'info' ? 'ℹ️' : '⚠️';
+        title.textContent = opts.title || '确认操作';
+        msgEl.textContent = msg;
+        
+        const confirmClass = type === 'danger' ? 'confirm danger' : 'confirm';
+        btns.innerHTML = `
+            <button class="custom-modal-btn ${confirmClass}">${opts.okText || '确认'}</button>
+            <button class="custom-modal-btn cancel">${opts.cancelText || '取消'}</button>
+        `;
+        modal.classList.add('show');
+        
+        btns.querySelector('.cancel').onclick = () => { modal.classList.remove('show'); resolve(false); };
+        btns.querySelector('.confirm').onclick = () => { modal.classList.remove('show'); resolve(true); };
+    });
+}
+
+function showAlert(msg, opts = {}) {
+    return new Promise(resolve => {
+        const modal = document.getElementById('customModal');
+        const icon = document.getElementById('customModalIcon');
+        const title = document.getElementById('customModalTitle');
+        const msgEl = document.getElementById('customModalMsg');
+        const btns = document.getElementById('customModalBtns');
+        
+        const type = opts.type || 'info';
+        icon.className = 'custom-modal-icon ' + type;
+        icon.textContent = type === 'danger' ? '❌' : type === 'warn' ? '⚠️' : 'ℹ️';
+        title.textContent = opts.title || '提示';
+        msgEl.textContent = msg;
+        
+        btns.innerHTML = `<button class="custom-modal-btn confirm">${opts.okText || '知道了'}</button>`;
+        modal.classList.add('show');
+        
+        btns.querySelector('.confirm').onclick = () => { modal.classList.remove('show'); resolve(); };
+    });
+}
+
+function cardFilter(type) {
+    const today = new Date().toISOString().slice(0, 10);
+    
+    if (type === 'system') {
+        switchTab('system');
+        return;
+    }
+    
+    // 其他都是切到「每日待办」tab,然后改筛选条件
+    switchTab('todos');
+    
+    if (type === 'today') {
+        document.getElementById('todoDate').value = today;
+        document.getElementById('todoPriority').value = '';
+        setTodoStatus('pending');
+    } else if (type === 'high') {
+        document.getElementById('todoDate').value = '';
+        document.getElementById('todoPriority').value = 'high';
+        setTodoStatus('pending');
+    } else if (type === 'done_today') {
+        document.getElementById('todoDate').value = today;
+        document.getElementById('todoPriority').value = '';
+        setTodoStatus('done');
+    }
+    
+    // setTodoStatus 内部已经调了 loadTodos,所以不需要再调
+}
+
+function showToast(msg, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = 'custom-toast ' + (type === 'success' ? '' : type);
+    const icons = {success:'✅', error:'❌', warn:'⚠️', info:'ℹ️'};
+    toast.innerHTML = `<span>${icons[type] || ''}</span><span>${msg}</span>`;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+        toast.classList.add('hide');
+        setTimeout(() => toast.remove(), 200);
+    }, 2200);
+}
+
+// 页面初始化:进来时同时加载今日待办和系统提醒数据
+function initReminderPage() {
+    loadTodos();
+    loadSystemReminders();
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initReminderPage);
+} else {
+    initReminderPage();
+}
+</script>
+{% endblock %}

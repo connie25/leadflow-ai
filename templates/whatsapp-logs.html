@@ -1,0 +1,505 @@
+{% extends "index.html" %}
+
+{% block title %}智能客获系统 - WhatsApp 发送日志{% endblock %}
+
+{% block head %}
+<style>
+.main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+
+/* 头部 */
+.page-head { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom: 18px; flex-wrap:wrap; gap:12px; }
+.page-head .meta-line { font-size:13px; color: var(--text-muted); margin-top: 4px; }
+
+/* 视图切换 */
+.view-toggle { display:inline-flex; background:#fff; border:1px solid var(--border-color); border-radius:10px; padding:3px; }
+.view-toggle-btn { padding:7px 16px; font-size:13px; cursor:pointer; border-radius:8px; color: var(--text-muted); display:inline-flex; align-items:center; gap:6px; }
+.view-toggle-btn.active { background: linear-gradient(135deg, #10B981, #059669); color:#fff; }
+
+.btn { display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; border:none; }
+.btn-default { background:#fff; border:1px solid var(--border-color); color: var(--text-primary); }
+.btn-default:hover { border-color: var(--primary-color); color: var(--primary-color); }
+
+/* 顶部统计 — 5 张卡 */
+.stats-row { display:grid; grid-template-columns: repeat(5, 1fr); gap:12px; margin-bottom:18px; }
+.stat-card { background:#fff; border:1px solid var(--border-color); border-radius:10px; padding:14px 18px; }
+.stat-card.total { border-left:4px solid #6b7280; }
+.stat-card.sent { border-left:4px solid #3B82F6; }
+.stat-card.delivered { border-left:4px solid #10B981; }
+.stat-card.read { border-left:4px solid #06B6D4; }
+.stat-card.failed { border-left:4px solid #EF4444; }
+.stat-num { font-size:24px; font-weight:700; color: var(--text-primary); line-height:1; }
+.stat-label { font-size:12px; color: var(--text-muted); margin-top:6px; }
+
+/* 筛选条 */
+.filter-bar { display:flex; gap:8px; align-items:center; margin-bottom:14px; flex-wrap:wrap; background:#fff; border:1px solid var(--border-color); border-radius:10px; padding:10px 12px; }
+.filter-bar input.search { flex:1; min-width:220px; height:32px; padding:0 12px; border:1px solid var(--border-color); border-radius:6px; font-size:12px; outline:none; }
+.filter-bar select { height:32px; padding:0 10px; border:1px solid var(--border-color); border-radius:6px; font-size:12px; background:#fff; outline:none; }
+.filter-bar .right-info { font-size:12px; color: var(--text-muted); margin-left:auto; }
+
+/* 任务视图卡片 */
+.task-list { display:flex; flex-direction:column; gap:12px; }
+.task-card { background:#fff; border:1px solid var(--border-color); border-radius:12px; overflow:hidden; }
+.task-card-head { display:flex; align-items:center; gap:12px; padding:14px 18px; cursor:pointer; }
+.task-card-head:hover { background:#f9fafb; }
+.task-card-icon { width:38px; height:38px; border-radius:10px; background: linear-gradient(135deg, #10B981, #059669); color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; }
+.task-card-info { flex:1; min-width:0; }
+.task-card-title { font-size:14px; font-weight:600; color: var(--text-primary); }
+.task-card-sub { font-size:12px; color: var(--text-muted); margin-top:3px; }
+.task-card-stats { display:flex; gap:8px; align-items:center; flex-shrink:0; }
+.stat-chip { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:100px; font-size:11px; font-weight:500; }
+.stat-chip::before { content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background: currentColor; }
+.stat-chip.sent { background:#dbeafe; color:#1e40af; }
+.stat-chip.delivered { background:#d1fae5; color:#065f46; }
+.stat-chip.read { background:#cffafe; color:#0e7490; }
+.stat-chip.failed { background:#fee2e2; color:#991b1b; }
+.task-card-arrow { color: var(--text-muted); font-size:14px; transition: transform .2s; }
+.task-card.expanded .task-card-arrow { transform: rotate(180deg); }
+.task-card-progress { height:4px; background: linear-gradient(90deg, #10B981 var(--pct), #fee2e2 var(--pct)); }
+
+.task-card-body { display:none; padding:0; border-top:1px solid var(--border-color); background:#f9fafb; }
+.task-card.expanded .task-card-body { display:block; }
+.detail-table { width:100%; border-collapse: collapse; font-size:12px; }
+.detail-table th { padding:10px 14px; text-align:left; font-size:11px; color: var(--text-secondary); font-weight:500; background:#f3f4f6; border-bottom:1px solid var(--border-color); }
+.detail-table td { padding:10px 14px; color: var(--text-primary); border-bottom:1px solid var(--border-color); background:#fff; }
+.detail-table tr:last-child td { border-bottom:none; }
+.detail-table tr:hover td { background:#f9fafb; }
+
+/* 明细视图(单表) */
+.detail-card { background:#fff; border:1px solid var(--border-color); border-radius:12px; overflow:hidden; }
+.detail-card-table th { padding:12px 16px; text-align:left; font-size:12px; color: var(--text-secondary); font-weight:500; background:#f9fafb; border-bottom:1px solid var(--border-color); }
+.detail-card-table td { padding:12px 16px; font-size:13px; color: var(--text-primary); border-bottom:1px solid var(--border-color); }
+.detail-card-table tr:last-child td { border-bottom:none; }
+.detail-card-table tr:hover td { background:#fafbfc; }
+
+/* 状态徽章 */
+.log-status { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:100px; font-size:11px; font-weight:500; white-space:nowrap; }
+.log-status::before { content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background: currentColor; }
+.log-status.pending { background:#f3f4f6; color:#6b7280; }
+.log-status.sent { background:#dbeafe; color:#1e40af; }
+.log-status.delivered { background:#d1fae5; color:#059669; }
+.log-status.read { background:#cffafe; color:#0e7490; }
+.log-status.failed { background:#fee2e2; color:#991b1b; }
+
+.contact-cell { display:flex; align-items:center; gap:8px; }
+.contact-avatar-mini { width:28px; height:28px; border-radius:50%; background:#10B981; color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; flex-shrink:0; }
+.contact-text-name { font-size:12px; font-weight:500; color: var(--text-primary); }
+.contact-text-company { font-size:11px; color: var(--text-muted); margin-top:1px; }
+
+.msg-cell { max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color: var(--text-secondary); font-size:12px; cursor:default; }
+
+/* 分页 */
+.pagination { padding:12px; display:flex; justify-content:space-between; align-items:center; font-size:12px; color: var(--text-muted); background:#fff; border:1px solid var(--border-color); border-radius:10px; margin-top:14px; }
+.pagination-controls { display:flex; align-items:center; gap:8px; }
+.pagination button { padding:5px 12px; border:1px solid var(--border-color); background:#fff; border-radius:6px; cursor:pointer; font-size:12px; }
+.pagination button:disabled { opacity:.4; cursor:not-allowed; }
+.pagination select { height:28px; border:1px solid var(--border-color); border-radius:6px; font-size:12px; padding:0 6px; }
+
+/* 空状态 */
+.empty { text-align:center; padding:60px 20px; color: var(--text-muted); background:#fff; border:1px dashed var(--border-color); border-radius:12px; }
+
+/* Toast */
+.toast-wrap { position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:9999; pointer-events:none; }
+.toast { background:#1f2937; color:#fff; padding:10px 18px; border-radius:8px; font-size:13px; margin-bottom:8px; box-shadow:0 4px 16px rgba(0,0,0,.2); animation: slideInTop .25s ease-out; }
+.toast.error { background:#dc2626; }
+@keyframes slideInTop { from {transform:translateY(-12px); opacity:0;} to {transform:translateY(0); opacity:1;} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title" style="margin:0;font-size:22px;font-weight:700;">发送日志</h1>
+    <div class="meta-line">查看每条 WhatsApp 消息的发送状态与详情</div>
+  </div>
+  <div class="view-toggle">
+    <div class="view-toggle-btn active" data-view="task" onclick="switchView('task')">📊 任务视图</div>
+    <div class="view-toggle-btn" data-view="detail" onclick="switchView('detail')">📋 明细视图</div>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-card total"><div class="stat-num" id="stTotal">0</div><div class="stat-label">总记录</div></div>
+  <div class="stat-card sent"><div class="stat-num" id="stSent">0</div><div class="stat-label">已发送</div></div>
+  <div class="stat-card delivered"><div class="stat-num" id="stDelivered">0</div><div class="stat-label">已送达</div></div>
+  <div class="stat-card read"><div class="stat-num" id="stRead">0</div><div class="stat-label">已读</div></div>
+  <div class="stat-card failed"><div class="stat-num" id="stFailed">0</div><div class="stat-label">失败</div></div>
+</div>
+
+<!-- 筛选条 -->
+<div class="filter-bar">
+  <input type="text" class="search" id="searchInput" placeholder="🔍 搜索手机号或消息内容..." oninput="onFilterChange()" />
+  <select id="filterCampaign" onchange="onFilterChange()">
+    <option value="all">全部任务</option>
+  </select>
+  <select id="filterStatus" onchange="onFilterChange()">
+    <option value="all">全部状态</option>
+    <option value="pending">待发送</option>
+    <option value="sent">已发送</option>
+    <option value="delivered">已送达</option>
+    <option value="read">已读</option>
+    <option value="failed">失败</option>
+  </select>
+  <select id="filterDays" onchange="onFilterChange()">
+    <option value="7">近 7 天</option>
+    <option value="30" selected>近 30 天</option>
+    <option value="90">近 90 天</option>
+    <option value="365">近 1 年</option>
+  </select>
+  <span class="right-info" id="rightInfo"></span>
+</div>
+
+<!-- 任务视图 -->
+<div id="taskView">
+  <div class="task-list" id="taskList">
+    <div class="empty">加载中...</div>
+  </div>
+</div>
+
+<!-- 明细视图 -->
+<div id="detailView" style="display:none;">
+  <div class="detail-card">
+    <table class="detail-card-table" style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr>
+          <th>所属任务</th>
+          <th>联系人</th>
+          <th>手机号</th>
+          <th>消息内容</th>
+          <th>状态</th>
+          <th>发送时间</th>
+        </tr>
+      </thead>
+      <tbody id="detailTbody">
+        <tr><td colspan="6" style="text-align:center;padding:60px;color:var(--text-muted);">加载中...</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pagination">
+    <span id="paginationInfo">共 0 条</span>
+    <div class="pagination-controls">
+      每页 <select id="pageSizeSelect" onchange="changePageSize()">
+        <option value="20">20</option>
+        <option value="50" selected>50</option>
+        <option value="100">100</option>
+      </select>
+      <button id="prevBtn" onclick="prevPage()">上一页</button>
+      <span id="pageDisplay">1 / 1</span>
+      <button id="nextBtn" onclick="nextPage()">下一页</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+{% endblock %}
+
+{% block scripts %}
+{% raw %}
+<script>
+// ════════════════════════════════════════════════════════════
+// 状态
+// ════════════════════════════════════════════════════════════
+let CURRENT_VIEW = 'task';
+let CURRENT_PAGE = 1;
+let PAGE_SIZE = 50;
+let SEARCH_DEBOUNCE = null;
+let EXPANDED_TASK_ID = null;
+
+// 工具
+function showToast(msg, type) {
+  type = type || 'info';
+  const wrap = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(() => t.remove(), 2800);
+}
+function escapeHtml(s) { if (s == null) return ''; return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function initials(s) { if (!s) return '?'; return s.trim().slice(0,1).toUpperCase(); }
+
+// 视图切换
+function switchView(view) {
+  CURRENT_VIEW = view;
+  document.querySelectorAll('.view-toggle-btn').forEach(el => {
+    el.classList.toggle('active', el.dataset.view === view);
+  });
+  document.getElementById('taskView').style.display = (view === 'task') ? 'block' : 'none';
+  document.getElementById('detailView').style.display = (view === 'detail') ? 'block' : 'none';
+  loadCurrentView();
+}
+
+function onFilterChange() {
+  if (SEARCH_DEBOUNCE) clearTimeout(SEARCH_DEBOUNCE);
+  SEARCH_DEBOUNCE = setTimeout(() => {
+    CURRENT_PAGE = 1;
+    loadCurrentView();
+  }, 300);
+}
+
+function loadCurrentView() {
+  if (CURRENT_VIEW === 'task') loadTaskView();
+  else loadDetailView();
+}
+
+// ════════════════════════════════════════════════════════════
+// 任务视图(按 campaign 聚合)
+// ════════════════════════════════════════════════════════════
+async function loadTaskView() {
+  const days = document.getElementById('filterDays').value;
+  try {
+    const r = await fetch(`/api/whatsapp/logs/by-campaign?days=${days}`);
+    const d = await r.json();
+    if (!d.success) {
+      showToast(d.message || '加载失败', 'error');
+      return;
+    }
+    renderStats(d.stats || {});
+    renderTaskCards(d.items || []);
+    document.getElementById('rightInfo').textContent = `${d.items.length} 个任务`;
+  } catch (e) {
+    showToast('网络错误', 'error');
+  }
+}
+
+function renderStats(s) {
+  document.getElementById('stTotal').textContent = s.total || 0;
+  document.getElementById('stSent').textContent = s.sent || 0;
+  document.getElementById('stDelivered').textContent = s.delivered || 0;
+  document.getElementById('stRead').textContent = s.read || 0;
+  document.getElementById('stFailed').textContent = s.failed || 0;
+}
+
+function renderTaskCards(items) {
+  const list = document.getElementById('taskList');
+  if (items.length === 0) {
+    list.innerHTML = '<div class="empty">暂无发送记录</div>';
+    return;
+  }
+  list.innerHTML = items.map(t => {
+    const pct = t.total ? Math.round(t.delivered_count * 100 / t.total) : 0;
+    return `
+      <div class="task-card" data-cid="${t.campaign_id}" id="taskCard_${t.campaign_id}">
+        <div class="task-card-head" onclick="toggleTaskCard(${t.campaign_id})">
+          <div class="task-card-icon">📨</div>
+          <div class="task-card-info">
+            <div class="task-card-title">${escapeHtml(t.campaign_name)}
+              <span style="font-size:11px;font-weight:400;color:var(--text-muted);margin-left:8px;">${escapeHtml(t.account_name)}${t.account_display_name ? ' · ' + escapeHtml(t.account_display_name) : ''}</span>
+            </div>
+            <div class="task-card-sub">${escapeHtml(t.created_at)} &nbsp;·&nbsp; ${t.total} 条记录 &nbsp;·&nbsp; 送达率 <strong>${pct}%</strong></div>
+          </div>
+          <div class="task-card-stats">
+            <span class="stat-chip sent">${t.sent_count} 已发送</span>
+            <span class="stat-chip delivered">${t.delivered_count} 已送达</span>
+            <span class="stat-chip read">${t.read_count} 已读</span>
+            ${t.failed_count > 0 ? `<span class="stat-chip failed">${t.failed_count} 失败</span>` : ''}
+          </div>
+          <div class="task-card-arrow">▼</div>
+        </div>
+        <div class="task-card-progress" style="--pct:${pct}%;background:linear-gradient(90deg, #10B981 ${pct}%, #fee2e2 ${pct}%);"></div>
+        <div class="task-card-body" id="taskBody_${t.campaign_id}"></div>
+      </div>
+    `;
+  }).join('');
+
+  // 如果之前有展开的,重新展开
+  if (EXPANDED_TASK_ID) {
+    const card = document.getElementById('taskCard_' + EXPANDED_TASK_ID);
+    if (card) {
+      card.classList.add('expanded');
+      loadTaskDetail(EXPANDED_TASK_ID);
+    }
+  }
+}
+
+async function toggleTaskCard(cid) {
+  const card = document.getElementById('taskCard_' + cid);
+  if (!card) return;
+  if (card.classList.contains('expanded')) {
+    card.classList.remove('expanded');
+    EXPANDED_TASK_ID = null;
+  } else {
+    // 关掉其他展开的
+    document.querySelectorAll('.task-card.expanded').forEach(el => el.classList.remove('expanded'));
+    card.classList.add('expanded');
+    EXPANDED_TASK_ID = cid;
+    loadTaskDetail(cid);
+  }
+}
+
+async function loadTaskDetail(cid) {
+  const body = document.getElementById('taskBody_' + cid);
+  if (!body) return;
+  body.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);">加载中...</div>';
+  try {
+    const r = await fetch(`/api/whatsapp/logs/by-campaign/${cid}?page=1&size=50`);
+    const d = await r.json();
+    if (!d.success) {
+      body.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);">加载失败</div>';
+      return;
+    }
+    if ((d.items || []).length === 0) {
+      body.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);">无明细</div>';
+      return;
+    }
+    body.innerHTML = `
+      <table class="detail-table">
+        <thead>
+          <tr>
+            <th>联系人</th>
+            <th>手机号</th>
+            <th>消息内容</th>
+            <th>状态</th>
+            <th>发送时间</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${d.items.map(it => `
+            <tr>
+              <td>
+                <div class="contact-cell">
+                  <div class="contact-avatar-mini">${initials(it.contact_name || it.contact_company)}</div>
+                  <div>
+                    <div class="contact-text-name">${escapeHtml(it.contact_name || '(未填姓名)')}</div>
+                    <div class="contact-text-company">${escapeHtml(it.contact_company || '')}</div>
+                  </div>
+                </div>
+              </td>
+              <td>${escapeHtml(it.phone)}</td>
+              <td><div class="msg-cell" title="${escapeHtml(it.message)}">${escapeHtml(it.message)}</div></td>
+              <td><span class="log-status ${it.status}">${renderStatusText(it.status)}</span>${it.fail_reason ? `<div style="font-size:10px;color:#dc2626;margin-top:2px;">${escapeHtml(it.fail_reason)}</div>` : ''}</td>
+              <td>${escapeHtml(it.sent_at)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      ${d.total > 50 ? `<div style="padding:12px;text-align:center;font-size:12px;color:var(--text-muted);background:#fff;">仅显示前 50 条,共 ${d.total} 条 · <a style="color:var(--primary-color);cursor:pointer;" onclick="goDetailViewWithFilter(${cid})">切到明细视图查看全部 →</a></div>` : ''}
+    `;
+  } catch (e) {
+    body.innerHTML = '<div style="padding:20px;text-align:center;color:#dc2626;">网络错误</div>';
+  }
+}
+
+function renderStatusText(s) {
+  return ({pending:'待发送', sent:'已发送', delivered:'已送达', read:'已读', failed:'失败'})[s] || s;
+}
+
+function goDetailViewWithFilter(cid) {
+  switchView('detail');
+  document.getElementById('filterCampaign').value = cid;
+  CURRENT_PAGE = 1;
+  loadDetailView();
+}
+
+// ════════════════════════════════════════════════════════════
+// 明细视图(全部日志带筛选)
+// ════════════════════════════════════════════════════════════
+async function loadDetailView() {
+  const keyword = document.getElementById('searchInput').value.trim();
+  const cid = document.getElementById('filterCampaign').value;
+  const status = document.getElementById('filterStatus').value;
+  const days = document.getElementById('filterDays').value;
+
+  try {
+    const url = `/api/whatsapp/logs/details?page=${CURRENT_PAGE}&size=${PAGE_SIZE}&keyword=${encodeURIComponent(keyword)}&campaign_id=${cid}&status=${status}&days=${days}`;
+    const r = await fetch(url);
+    const d = await r.json();
+    if (!d.success) {
+      showToast(d.message || '加载失败', 'error');
+      return;
+    }
+    renderDetailTable(d.items || []);
+    renderPagination(d.total || 0);
+    populateCampaignFilter(d.campaigns || []);
+    document.getElementById('rightInfo').textContent = `共 ${d.total} 条记录`;
+
+    // 同时刷新顶部统计(基于当前 days)
+    refreshStats(days);
+  } catch (e) {
+    showToast('网络错误', 'error');
+  }
+}
+
+async function refreshStats(days) {
+  try {
+    const r = await fetch(`/api/whatsapp/logs/by-campaign?days=${days}`);
+    const d = await r.json();
+    if (d.success) renderStats(d.stats || {});
+  } catch (e) {}
+}
+
+function populateCampaignFilter(campaigns) {
+  const sel = document.getElementById('filterCampaign');
+  const current = sel.value;
+  // 只有第一次或选项不一致时才重建
+  if (sel.options.length === campaigns.length + 1) return;
+  const html = ['<option value="all">全部任务</option>']
+    .concat(campaigns.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`));
+  sel.innerHTML = html.join('');
+  sel.value = current || 'all';
+}
+
+function renderDetailTable(items) {
+  const tbody = document.getElementById('detailTbody');
+  if (items.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:60px;color:var(--text-muted);">没有匹配的记录</td></tr>';
+    return;
+  }
+  tbody.innerHTML = items.map(it => `
+    <tr>
+      <td><span style="display:inline-block;padding:3px 10px;background:#f3f4f6;border-radius:6px;font-size:11px;color:var(--text-secondary);">${escapeHtml(it.campaign_name)}</span></td>
+      <td>
+        <div class="contact-cell">
+          <div class="contact-avatar-mini">${initials(it.contact_name || it.contact_company)}</div>
+          <div>
+            <div class="contact-text-name">${escapeHtml(it.contact_name || '(未填姓名)')}</div>
+            <div class="contact-text-company">${escapeHtml(it.contact_company || '')}</div>
+          </div>
+        </div>
+      </td>
+      <td>${escapeHtml(it.phone)}</td>
+      <td><div class="msg-cell" title="${escapeHtml(it.message)}">${escapeHtml(it.message)}</div></td>
+      <td><span class="log-status ${it.status}">${renderStatusText(it.status)}</span>${it.fail_reason ? `<div style="font-size:10px;color:#dc2626;margin-top:2px;">${escapeHtml(it.fail_reason)}</div>` : ''}</td>
+      <td>${escapeHtml(it.sent_at)}</td>
+    </tr>
+  `).join('');
+}
+
+function renderPagination(total) {
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  document.getElementById('paginationInfo').textContent = `共 ${total} 条`;
+  document.getElementById('pageDisplay').textContent = `${CURRENT_PAGE} / ${totalPages}`;
+  document.getElementById('prevBtn').disabled = CURRENT_PAGE <= 1;
+  document.getElementById('nextBtn').disabled = CURRENT_PAGE >= totalPages;
+}
+
+function prevPage() { if (CURRENT_PAGE > 1) { CURRENT_PAGE--; loadDetailView(); } }
+function nextPage() { CURRENT_PAGE++; loadDetailView(); }
+function changePageSize() {
+  PAGE_SIZE = parseInt(document.getElementById('pageSizeSelect').value);
+  CURRENT_PAGE = 1;
+  loadDetailView();
+}
+
+// ════════════════════════════════════════════════════════════
+// 初始化
+// ════════════════════════════════════════════════════════════
+function init() {
+  // 检查 URL query 是否带 campaign_id (从详情抽屉跳过来)
+  const params = new URLSearchParams(location.search);
+  const cid = params.get('campaign_id');
+  if (cid) {
+    // 切到明细视图,筛选这个任务
+    switchView('detail');
+    setTimeout(() => {
+      document.getElementById('filterCampaign').value = cid;
+      loadDetailView();
+    }, 200);
+  } else {
+    loadCurrentView();
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+</script>
+{% endraw %}
+{% endblock %}

@@ -1,0 +1,1037 @@
+{% extends "index.html" %}
+
+{% block title %}智能客获系统 - WhatsApp 群发营销{% endblock %}
+
+{% block head %}
+<style>
+.main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+
+/* 头部 */
+.page-head { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom: 18px; flex-wrap:wrap; gap:12px; }
+.page-head .meta-line { font-size:13px; color: var(--text-muted); margin-top: 4px; }
+
+.btn { display:inline-flex; align-items:center; gap:6px; padding:9px 16px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; border:none; }
+.btn-primary { background:#10B981; color:#fff; }
+.btn-primary:hover { background:#059669; }
+.btn-purple { background: linear-gradient(135deg, #6366F1, #8B5CF6); color:#fff; }
+.btn-purple:hover { opacity:.9; }
+.btn-default { background:#fff; border:1px solid var(--border-color); color: var(--text-primary); }
+.btn-default:hover { border-color: var(--primary-color); color: var(--primary-color); }
+.btn-danger { background:#fff; border:1px solid #fecaca; color:#dc2626; }
+.btn-danger:hover { background:#fef2f2; }
+.btn-mini { padding:5px 10px; font-size:12px; border-radius:6px; }
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+
+/* 顶部统计卡 */
+.stats-row { display:grid; grid-template-columns: repeat(4, 1fr); gap:14px; margin-bottom:20px; }
+.stat-card { background:#fff; border:1px solid var(--border-color); border-radius:12px; padding:18px 20px; display:flex; align-items:center; gap:14px; }
+.stat-icon { width:46px; height:46px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.stat-icon.purple { background:#ede9fe; color:#8b5cf6; }
+.stat-icon.green { background:#d1fae5; color:#059669; }
+.stat-icon.cyan { background:#cffafe; color:#0891b2; }
+.stat-icon.orange { background:#fed7aa; color:#ea580c; }
+.stat-info-num { font-size:24px; font-weight:700; color: var(--text-primary); line-height:1; }
+.stat-info-label { font-size:12px; color: var(--text-muted); margin-top:6px; }
+
+/* 任务列表 */
+.list-card { background:#fff; border:1px solid var(--border-color); border-radius:12px; }
+.list-head { padding:16px 20px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); }
+.list-head-title { font-size:15px; font-weight:600; }
+.list-head-cnt { font-size:13px; color: var(--text-muted); }
+.task-table { width:100%; border-collapse: collapse; }
+.task-table th { background:#f9fafb; text-align:left; padding:12px 20px; font-size:12px; color: var(--text-secondary); font-weight:500; border-bottom:1px solid var(--border-color); }
+.task-table td { padding:14px 20px; font-size:13px; color: var(--text-primary); border-bottom:1px solid var(--border-color); }
+.task-table tr:last-child td { border-bottom:none; }
+.task-table tr:hover td { background:#f9fafb; }
+.task-name-link { color: var(--primary-color); cursor:pointer; font-weight:500; }
+.task-name-link:hover { text-decoration:underline; }
+.task-name-sub { font-size:11px; color: var(--text-muted); margin-top:2px; }
+
+.tpl-pill { display:inline-block; padding:4px 10px; background:#f3f4f6; border-radius:6px; font-size:12px; color: var(--text-secondary); }
+.contact-cnt { display:inline-flex; align-items:center; gap:4px; }
+.status-pill { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:100px; font-size:11px; font-weight:500; }
+.status-pill::before { content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background: currentColor; }
+.status-pill.completed { background:#d1fae5; color:#059669; }
+.status-pill.sending { background:#dbeafe; color:#2563eb; }
+.status-pill.pending { background:#fef3c7; color:#a16207; }
+.status-pill.draft { background:#f3f4f6; color:#6b7280; }
+.status-pill.cancelled { background:#fee2e2; color:#991b1b; }
+.progress-bar { width:100%; height:6px; background:#e5e7eb; border-radius:100px; overflow:hidden; margin-top:6px; }
+.progress-bar-fill { height:100%; background: linear-gradient(90deg, #10B981, #059669); transition: width .3s; }
+.progress-bar-fill.sending { background: linear-gradient(90deg, #3B82F6, #2563EB); animation: pulse 1.5s ease-in-out infinite; }
+@keyframes pulse { 0%,100% {opacity:1} 50% {opacity:.7} }
+.progress-text { font-size:11px; color: var(--text-muted); margin-top:4px; }
+
+.send-time-cell { display:flex; align-items:center; gap:4px; font-size:12px; }
+.send-time-now { color:#10B981; }
+.send-time-scheduled { color:#8B5CF6; }
+
+.empty-row { text-align:center; padding:60px 20px !important; color: var(--text-muted); }
+
+/* ─── 抽屉(创建任务/任务详情共用) ─── */
+.drawer-mask { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:1000; display:none; }
+.drawer-mask.show { display:block; }
+.drawer { position:fixed; top:0; right:0; width:1100px; max-width:95vw; height:100%; background:#fff; z-index:1001; transform:translateX(100%); transition: transform .25s ease-out; display:flex; flex-direction:column; box-shadow:-10px 0 30px rgba(0,0,0,.1); }
+.drawer.show { transform:translateX(0); }
+.drawer-head { padding:18px 24px; border-bottom:1px solid var(--border-color); display:flex; align-items:center; gap:12px; }
+.drawer-head-icon { width:42px; height:42px; border-radius:10px; background: linear-gradient(135deg, #10B981, #059669); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.drawer-title { font-size:18px; font-weight:700; flex:1; }
+.drawer-close { font-size:22px; color: var(--text-muted); cursor:pointer; background:none; border:none; line-height:1; }
+.drawer-body { flex:1; overflow-y:auto; padding:0; }
+.drawer-foot { padding:14px 24px; border-top:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; gap:8px; background:#fff; }
+
+/* 步骤指示器 */
+.steps { display:flex; align-items:center; padding:20px 24px; background:#f9fafb; border-bottom:1px solid var(--border-color); }
+.step { display:flex; flex-direction:column; align-items:center; gap:6px; flex:1; }
+.step-circle { width:32px; height:32px; border-radius:50%; background:#e5e7eb; color:#6b7280; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; }
+.step.active .step-circle { background: linear-gradient(135deg, #6366F1, #8B5CF6); color:#fff; box-shadow: 0 0 0 4px rgba(99,102,241,.15); }
+.step.done .step-circle { background:#10B981; color:#fff; }
+.step.done .step-circle::after { content:'✓'; }
+.step.done .step-circle .num { display:none; }
+.step-label { font-size:12px; color: var(--text-muted); }
+.step.active .step-label, .step.done .step-label { color: var(--text-primary); font-weight:500; }
+.step-line { flex:0 0 auto; width:60px; height:2px; background:#e5e7eb; margin:0 -8px; align-self:flex-start; margin-top:16px; }
+.step-line.done { background:#10B981; }
+
+/* 步骤内容 */
+.step-content { padding:24px; min-height:380px; }
+.step-content h3 { font-size:14px; color: var(--text-primary); margin:0 0 12px; }
+
+/* 表单字段(复用) */
+.field { margin-bottom:14px; }
+.field-label { display:block; font-size:13px; color: var(--text-primary); margin-bottom:6px; font-weight:500; }
+.field-label .req { color:#dc2626; }
+.field-input { width:100%; height:38px; padding:0 12px; border:1px solid var(--border-color); border-radius:8px; font-size:13px; outline:none; box-sizing:border-box; }
+.field-input:focus { border-color: var(--primary-color); }
+.field-input[type=datetime-local] { line-height:38px; }
+
+/* 步骤 1: 账号选择 */
+.account-list { display:flex; flex-direction:column; gap:10px; }
+.account-card { display:flex; align-items:center; gap:14px; padding:14px 16px; border:1.5px solid var(--border-color); border-radius:10px; cursor:pointer; transition:all .15s; }
+.account-card:hover { border-color: var(--primary-color); }
+.account-card.selected { border-color:#10B981; background:#f0fdf4; }
+.account-card.disabled { opacity:.5; cursor:not-allowed; }
+.account-avatar { width:44px; height:44px; border-radius:50%; background: linear-gradient(135deg, #10B981, #059669); color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:600; flex-shrink:0; }
+.account-info { flex:1; }
+.account-name { font-size:14px; font-weight:600; color: var(--text-primary); }
+.account-phone { font-size:12px; color: var(--text-muted); margin-top:3px; }
+.account-status { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:100px; font-size:11px; }
+.account-status.online { background:#d1fae5; color:#059669; }
+.account-status.offline { background:#f3f4f6; color:#6b7280; }
+.account-check { width:22px; height:22px; border-radius:50%; background:#10B981; color:#fff; display:none; align-items:center; justify-content:center; font-size:13px; }
+.account-card.selected .account-check { display:flex; }
+
+/* 步骤 2: 联系人选择 */
+.contacts-toolbar { display:flex; gap:8px; align-items:center; margin-bottom:12px; }
+.contacts-search { flex:1; height:36px; padding:0 12px; border:1px solid var(--border-color); border-radius:8px; font-size:13px; outline:none; }
+.contacts-stat-bar { padding:10px 14px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; font-size:13px; color:#1e40af; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; }
+.contacts-list { max-height:380px; overflow-y:auto; border:1px solid var(--border-color); border-radius:10px; }
+.contact-row { display:flex; align-items:center; gap:12px; padding:11px 14px; border-bottom:1px solid var(--border-color); cursor:pointer; transition: background .1s; }
+.contact-row:last-child { border-bottom:none; }
+.contact-row:hover { background:#f9fafb; }
+.contact-row.selected { background:#f0fdf4; }
+.contact-checkbox { width:18px; height:18px; flex-shrink:0; cursor:pointer; }
+.contact-avatar { width:36px; height:36px; border-radius:50%; background:#10B981; color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; flex-shrink:0; }
+.contact-info { flex:1; min-width:0; }
+.contact-name { font-size:13px; font-weight:500; color: var(--text-primary); }
+.contact-company { font-size:11px; color: var(--text-muted); margin-top:2px; }
+.contact-meta { text-align:right; flex-shrink:0; font-size:12px; color: var(--text-muted); }
+.contact-meta .phone { color: var(--text-primary); }
+
+/* 步骤 3: 模板选择 */
+.tpl-grid { display:grid; grid-template-columns: repeat(2, 1fr); gap:12px; max-height:300px; overflow-y:auto; }
+.tpl-pick { padding:14px; border:1.5px solid var(--border-color); border-radius:10px; cursor:pointer; transition:all .15s; position:relative; }
+.tpl-pick:hover { border-color: var(--primary-color); }
+.tpl-pick.selected { border-color:#10B981; background:#f0fdf4; }
+.tpl-pick-check { position:absolute; top:10px; right:10px; width:20px; height:20px; border-radius:50%; background:#10B981; color:#fff; display:none; align-items:center; justify-content:center; font-size:11px; }
+.tpl-pick.selected .tpl-pick-check { display:flex; }
+.tpl-pick-type { display:inline-block; padding:2px 8px; font-size:10px; border-radius:100px; font-weight:500; margin-bottom:6px; }
+.tpl-pick-type.marketing { background:#ede9fe; color:#5b21b6; }
+.tpl-pick-type.utility { background:#dbeafe; color:#1e40af; }
+.tpl-pick-type.authentication { background:#fef3c7; color:#a16207; }
+.tpl-pick-name { font-size:13px; font-weight:600; margin-bottom:4px; }
+.tpl-pick-content { font-size:11px; color: var(--text-muted); line-height:1.5; max-height:50px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
+
+.preview-section { margin-top:18px; padding:14px; background:#f9fafb; border:1px dashed var(--border-color); border-radius:10px; }
+.preview-title { font-size:12px; color: var(--text-muted); margin-bottom:8px; }
+.preview-bubble { background:#dcf8c6; padding:11px 14px; border-radius:14px 14px 14px 0; font-size:13px; color:#1f2937; line-height:1.6; max-width:90%; white-space:pre-wrap; }
+.var-mapping { margin-top:10px; font-size:11px; color: var(--text-muted); }
+.var-mapping .tpl-var { display:inline-block; padding:2px 6px; background:#dbeafe; color:#1e40af; border-radius:4px; font-family:monospace; font-size:10px; margin-right:4px; }
+
+/* 步骤 4: 发送设置 */
+.mode-cards { display:grid; grid-template-columns: repeat(2, 1fr); gap:12px; margin-bottom:18px; }
+.mode-card { padding:18px; border:1.5px solid var(--border-color); border-radius:10px; cursor:pointer; }
+.mode-card.selected { border-color: var(--primary-color); background: rgba(99,102,241,.05); }
+.mode-card-icon { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; margin-bottom:10px; }
+.mode-card-icon.now { background:#d1fae5; color:#059669; }
+.mode-card-icon.scheduled { background:#ede9fe; color:#8B5CF6; }
+.mode-card-title { font-size:14px; font-weight:600; margin-bottom:4px; }
+.mode-card-desc { font-size:12px; color: var(--text-muted); }
+.interval-slider { width:100%; height:6px; background:#e5e7eb; border-radius:100px; -webkit-appearance:none; appearance:none; outline:none; cursor:pointer; }
+.interval-slider::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:18px; height:18px; border-radius:50%; background:#3B82F6; cursor:pointer; }
+.interval-marks { display:flex; justify-content:space-between; font-size:11px; color: var(--text-muted); margin-top:6px; }
+.interval-tip { padding:10px 14px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; font-size:12px; color:#1e40af; margin-top:14px; }
+
+/* 步骤 5: 确认 */
+.summary-card { border:1px solid var(--border-color); border-radius:12px; overflow:hidden; }
+.summary-head { padding:12px 16px; background: linear-gradient(135deg, #10B981, #059669); color:#fff; font-size:14px; font-weight:600; }
+.summary-row { display:flex; align-items:center; padding:11px 16px; border-bottom:1px solid var(--border-color); font-size:13px; }
+.summary-row:last-child { border-bottom:none; }
+.summary-label { width:90px; color: var(--text-muted); flex-shrink:0; }
+.summary-value { color: var(--text-primary); flex:1; }
+.summary-warn { padding:12px 14px; background:#fef3c7; border:1px solid #fde68a; border-radius:8px; font-size:12px; color:#92400e; margin-top:14px; display:flex; gap:8px; }
+
+/* 详情抽屉 - 任务进度 */
+.detail-section { padding:18px 24px; border-bottom:1px solid var(--border-color); }
+.detail-section:last-child { border-bottom:none; }
+.detail-section-title { font-size:13px; color: var(--text-muted); margin-bottom:10px; }
+.detail-stat-grid { display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; }
+.detail-stat { background:#fff; border:1px solid var(--border-color); border-radius:8px; padding:14px; text-align:center; }
+.detail-stat-num { font-size:22px; font-weight:700; color: var(--text-primary); }
+.detail-stat-num.success { color:#059669; }
+.detail-stat-num.failed { color:#dc2626; }
+.detail-stat-num.read { color:#3B82F6; }
+.detail-stat-label { font-size:11px; color: var(--text-muted); margin-top:4px; }
+.detail-progress { padding:14px; background:#f9fafb; border-radius:10px; }
+.detail-progress-num { font-size:22px; font-weight:700; }
+
+/* Modal(确认弹窗) */
+.modal-mask { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:2000; display:none; align-items:center; justify-content:center; }
+.modal-mask.show { display:flex; }
+.modal { background:#fff; border-radius:14px; width:420px; max-width:92vw; }
+.modal-head { padding:16px 22px; border-bottom:1px solid var(--border-color); display:flex; align-items:center; gap:10px; }
+.modal-head-icon { width:36px; height:36px; border-radius:10px; background:#fef3c7; color:#a16207; display:flex; align-items:center; justify-content:center; font-size:15px; }
+.modal-title { font-size:15px; font-weight:700; flex:1; }
+.modal-close { font-size:22px; color: var(--text-muted); cursor:pointer; background:none; border:none; }
+.modal-body { padding:18px 22px; font-size:13px; color: var(--text-secondary); line-height:1.7; white-space:pre-wrap; }
+.modal-foot { padding:14px 22px; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:8px; }
+
+/* Toast */
+.toast-wrap { position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:9999; pointer-events:none; }
+.toast { background:#1f2937; color:#fff; padding:10px 18px; border-radius:8px; font-size:13px; margin-bottom:8px; box-shadow:0 4px 16px rgba(0,0,0,.2); animation: slideInTop .25s ease-out; }
+.toast.success { background:#059669; }
+.toast.error { background:#dc2626; }
+.toast.warning { background:#d97706; }
+@keyframes slideInTop { from {transform:translateY(-12px); opacity:0;} to {transform:translateY(0); opacity:1;} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title" style="margin:0;font-size:22px;font-weight:700;">群发营销</h1>
+    <div class="meta-line">创建和管理 WhatsApp 批量消息发送任务</div>
+  </div>
+  <button class="btn btn-purple" onclick="openCreateDrawer()">+ 新建任务</button>
+</div>
+
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-icon purple">🎯</div>
+    <div><div class="stat-info-num" id="stTotal">0</div><div class="stat-info-label">总任务数</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">▶</div>
+    <div><div class="stat-info-num" id="stSending">0</div><div class="stat-info-label">进行中</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon cyan">✓</div>
+    <div><div class="stat-info-num" id="stCompleted">0</div><div class="stat-info-label">已完成</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon orange">📊</div>
+    <div><div class="stat-info-num" id="stRate">0%</div><div class="stat-info-label">送达率</div></div>
+  </div>
+</div>
+
+<div class="list-card">
+  <div class="list-head">
+    <div class="list-head-title">任务列表</div>
+    <div class="list-head-cnt" id="listTotal">0 个任务</div>
+  </div>
+  <table class="task-table">
+    <thead>
+      <tr>
+        <th>任务名称 / 账号</th>
+        <th>模板</th>
+        <th>联系人</th>
+        <th>状态</th>
+        <th>发送进度</th>
+        <th>发送时间</th>
+        <th>创建时间</th>
+        <th style="width:120px;">操作</th>
+      </tr>
+    </thead>
+    <tbody id="tasksTbody">
+      <tr><td colspan="8" class="empty-row">加载中...</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 抽屉(创建任务 + 详情共用同一容器,不会同时出现) -->
+<div class="drawer-mask" id="drawerMask" onclick="closeDrawer()"></div>
+
+<!-- 创建任务抽屉 -->
+<div class="drawer" id="createDrawer" style="width:1100px;max-width:95vw;">
+  <div class="drawer-head"> 
+    <div class="drawer-head-icon">📤</div>
+    <div class="drawer-title">新建群发任务</div>
+    <button class="drawer-close" onclick="closeDrawer()">×</button>
+  </div>
+  <div class="drawer-body">
+    <!-- 步骤指示 -->
+    <div class="steps" id="stepsBar">
+      <div class="step active" data-step="1"><div class="step-circle"><span class="num">1</span></div><div class="step-label">基本信息</div></div>
+      <div class="step-line"></div>
+      <div class="step" data-step="2"><div class="step-circle"><span class="num">2</span></div><div class="step-label">选择联系人</div></div>
+      <div class="step-line"></div>
+      <div class="step" data-step="3"><div class="step-circle"><span class="num">3</span></div><div class="step-label">选择模板</div></div>
+      <div class="step-line"></div>
+      <div class="step" data-step="4"><div class="step-circle"><span class="num">4</span></div><div class="step-label">发送设置</div></div>
+      <div class="step-line"></div>
+      <div class="step" data-step="5"><div class="step-circle"><span class="num">5</span></div><div class="step-label">确认发送</div></div>
+    </div>
+
+    <!-- 步骤 1: 基本信息 -->
+    <div class="step-content" id="stepContent1">
+      <h3>① 任务名称与发送账号</h3>
+      <div class="field">
+        <label class="field-label">任务名称 <span class="req">*</span></label>
+        <input type="text" class="field-input" id="fName" maxlength="200" placeholder="e.g. 五一节日问候 - 全球客户" />
+      </div>
+      <div class="field">
+        <label class="field-label">选择 WhatsApp 账号 <span class="req">*</span></label>
+        <div class="account-list" id="accountList">加载中...</div>
+      </div>
+    </div>
+
+    <!-- 步骤 2: 选择联系人 -->
+    <div class="step-content" id="stepContent2" style="display:none;">
+      <h3>② 选择目标联系人</h3>
+      <div class="contacts-toolbar">
+        <input type="text" class="contacts-search" id="contactSearch" placeholder="🔍 搜索联系人或公司..." oninput="onContactSearch()" />
+        <select id="filterCountry" onchange="onContactFilterChange()" style="height:36px;padding:0 10px;border:1px solid var(--border-color);border-radius:6px;font-size:12px;background:#fff;outline:none;min-width:110px;">
+          <option value="">全部国家</option>
+        </select>
+        <select id="filterIndustry" onchange="onContactFilterChange()" style="height:36px;padding:0 10px;border:1px solid var(--border-color);border-radius:6px;font-size:12px;background:#fff;outline:none;min-width:110px;">
+          <option value="">全部行业</option>
+        </select>
+        <button class="btn btn-default btn-mini" id="btnSelectAll" onclick="selectAllContacts()">全选</button>
+      </div>
+      <div class="contacts-stat-bar">
+        <div>已选 <strong id="selectedCount">0</strong> 位联系人 (共 <strong id="totalContacts">0</strong> 位有 WhatsApp 号码)</div>
+        <a style="color:#dc2626;cursor:pointer;" onclick="clearContacts()">清空选择</a>
+      </div>
+      <div class="contacts-list" id="contactsList">加载中...</div>
+    </div>
+
+    <!-- 步骤 3: 选择模板 -->
+    <div class="step-content" id="stepContent3" style="display:none;">
+      <h3>③ 选择消息模板 (已通过审核)</h3>
+      <div class="tpl-grid" id="tplGrid">加载中...</div>
+      <div class="preview-section" id="previewSection" style="display:none;">
+        <div class="preview-title">📱 消息预览(以第一个联系人数据填充):</div>
+        <div class="preview-bubble" id="previewBubble"></div>
+        <div class="var-mapping" id="varMapping"></div>
+      </div>
+    </div>
+
+    <!-- 步骤 4: 发送设置 -->
+    <div class="step-content" id="stepContent4" style="display:none;">
+      <h3>④ 发送方式与节奏</h3>
+      <div class="mode-cards">
+        <div class="mode-card selected" data-mode="now" onclick="selectSendMode('now')">
+          <div class="mode-card-icon now">⚡</div>
+          <div class="mode-card-title">立即发送</div>
+          <div class="mode-card-desc">任务创建后立即开始发送</div>
+        </div>
+        <div class="mode-card" data-mode="scheduled" onclick="selectSendMode('scheduled')">
+          <div class="mode-card-icon scheduled">📅</div>
+          <div class="mode-card-title">定时发送</div>
+          <div class="mode-card-desc">设置指定时间自动发送</div>
+        </div>
+      </div>
+      <div class="field" id="scheduledTimeField" style="display:none;">
+        <label class="field-label">发送时间 <span class="req">*</span></label>
+        <input type="datetime-local" class="field-input" id="fSendTime" />
+      </div>
+      <div class="field">
+        <label class="field-label">发送间隔(防封号) <span style="float:right;color:#3B82F6;font-weight:700;"><span id="intervalLabel">5</span> 秒/条</span></label>
+        <input type="range" id="intervalSlider" class="interval-slider" min="2" max="30" value="5" oninput="onIntervalChange()" />
+        <div class="interval-marks">
+          <span>2 秒(较快)</span>
+          <span>16 秒</span>
+          <span>30 秒(安全)</span>
+        </div>
+      </div>
+      <div class="interval-tip" id="intervalTip">⏱ 预计发送 <strong>0</strong> 条,间隔 <strong>5</strong> 秒,约需 <strong>0</strong> 分钟</div>
+    </div>
+
+    <!-- 步骤 5: 确认 -->
+    <div class="step-content" id="stepContent5" style="display:none;">
+      <h3>⑤ 任务汇总</h3>
+      <div class="summary-card">
+        <div class="summary-head">📋 发送任务汇总</div>
+        <div class="summary-row"><div class="summary-label">任务名称</div><div class="summary-value" id="sumName">-</div></div>
+        <div class="summary-row"><div class="summary-label">发送账号</div><div class="summary-value" id="sumAccount">-</div></div>
+        <div class="summary-row"><div class="summary-label">消息模板</div><div class="summary-value" id="sumTemplate">-</div></div>
+        <div class="summary-row"><div class="summary-label">联系人数</div><div class="summary-value" id="sumContacts">-</div></div>
+        <div class="summary-row"><div class="summary-label">发送方式</div><div class="summary-value" id="sumMode">-</div></div>
+        <div class="summary-row"><div class="summary-label">发送间隔</div><div class="summary-value" id="sumInterval">-</div></div>
+        <div class="summary-row"><div class="summary-label">预计耗时</div><div class="summary-value" id="sumDuration">-</div></div>
+      </div>
+      <div class="summary-warn">⚠️ 任务一旦确认发送,无法中途撤回。请在发送前仔细核对联系人名单与模板内容。</div>
+    </div>
+  </div>
+  <div class="drawer-foot">
+    <button class="btn btn-default" onclick="prevStep()" id="btnPrev">← 上一步</button>
+    <div style="flex:1;"></div>
+    <button class="btn btn-purple" onclick="nextStep()" id="btnNext">下一步 →</button>
+    <button class="btn btn-default" onclick="closeDrawer()">取消</button>
+    <button class="btn btn-primary" onclick="confirmSend()" id="btnSubmit" style="display:none;">📤 确认发送任务</button>
+  </div>
+</div>
+
+<!-- 详情抽屉 -->
+<div class="drawer" id="detailDrawer">
+  <div class="drawer-head">
+    <div class="drawer-head-icon" style="background: linear-gradient(135deg, #6366F1, #8B5CF6);">📊</div>
+    <div class="drawer-title" id="detailTitle">任务详情</div>
+    <button class="drawer-close" onclick="closeDrawer()">×</button>
+  </div>
+  <div class="drawer-body">
+    <div class="detail-section">
+      <div class="detail-section-title">任务信息</div>
+      <div class="summary-card">
+        <div class="summary-row"><div class="summary-label">任务名称</div><div class="summary-value" id="dName">-</div></div>
+        <div class="summary-row"><div class="summary-label">发送账号</div><div class="summary-value" id="dAccount">-</div></div>
+        <div class="summary-row"><div class="summary-label">消息模板</div><div class="summary-value" id="dTemplate">-</div></div>
+        <div class="summary-row"><div class="summary-label">联系人数</div><div class="summary-value" id="dContacts">-</div></div>
+        <div class="summary-row"><div class="summary-label">状态</div><div class="summary-value" id="dStatus">-</div></div>
+        <div class="summary-row"><div class="summary-label">创建时间</div><div class="summary-value" id="dCreated">-</div></div>
+      </div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">发送进度</div>
+      <div class="detail-progress">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <div class="detail-progress-num"><span id="dSent">0</span> <span style="color:var(--text-muted);font-size:14px;">/ <span id="dTotal">0</span></span></div>
+          <div style="font-size:13px;color:var(--text-muted);"><span id="dPct">0</span>%</div>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-bar-fill" id="dProgressBar" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">发送统计</div>
+      <div class="detail-stat-grid">
+        <div class="detail-stat"><div class="detail-stat-num success" id="dSuccess">0</div><div class="detail-stat-label">成功</div></div>
+        <div class="detail-stat"><div class="detail-stat-num failed" id="dFailed">0</div><div class="detail-stat-label">失败</div></div>
+        <div class="detail-stat"><div class="detail-stat-num" id="dPending">0</div><div class="detail-stat-label">待发送</div></div>
+        <div class="detail-stat"><div class="detail-stat-num" id="dRate">0%</div><div class="detail-stat-label">成功率</div></div>
+      </div>
+    </div>
+    <div class="detail-section" style="text-align:center;">
+      <button class="btn btn-default" onclick="goLogs()">📋 查看发送日志详情 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- 通用确认 Modal -->
+<div class="modal-mask" id="confirmModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-head-icon">⚠️</div>
+      <div class="modal-title" id="confirmTitle">确认</div>
+      <button class="modal-close" onclick="closeConfirm()">×</button>
+    </div>
+    <div class="modal-body" id="confirmBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" id="confirmOk">确定</button>
+      <button class="btn btn-default" onclick="closeConfirm()">取消</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+{% endblock %}
+
+{% block scripts %}
+{% raw %}
+<script>
+// ════════════════════════════════════════════════════════════
+// 状态
+// ════════════════════════════════════════════════════════════
+let CURRENT_STEP = 1;
+let SELECTED_ACCOUNT_ID = null;
+let SELECTED_CONTACT_IDS = new Set();
+let CONTACTS_CACHE = [];     // 全部联系人
+let SELECTED_TEMPLATE_ID = null;
+let TEMPLATES_CACHE = [];    // 全部已审核模板
+let SEND_MODE = 'now';
+let SEND_INTERVAL = 5;
+let CURRENT_DETAIL_TASK = null;
+let LIST_POLLING = null;
+let DETAIL_POLLING = null;
+let CONTACT_SEARCH_DEBOUNCE = null;
+
+// ════════════════════════════════════════════════════════════
+// Toast / Confirm
+// ════════════════════════════════════════════════════════════
+function showToast(msg, type) {
+  type = type || 'info';
+  const wrap = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(() => t.remove(), 2800);
+}
+function showConfirm(title, body, onOk) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmBody').textContent = body;
+  const ok = document.getElementById('confirmOk');
+  ok.onclick = () => { closeConfirm(); onOk && onOk(); };
+  document.getElementById('confirmModal').classList.add('show');
+}
+function closeConfirm() { document.getElementById('confirmModal').classList.remove('show'); }
+function escapeHtml(s) { if (s == null) return ''; return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function initials(s) { if (!s) return '?'; return s.trim().slice(0,1).toUpperCase(); }
+
+// ════════════════════════════════════════════════════════════
+// 主任务列表
+// ════════════════════════════════════════════════════════════
+async function loadTasks() {
+  try {
+    const resp = await fetch('/api/whatsapp/campaigns?page=1&size=50');
+    const data = await resp.json();
+    if (!data.success) return;
+
+    const stats = data.stats || {};
+    document.getElementById('stTotal').textContent = stats.total || 0;
+    document.getElementById('stSending').textContent = stats.sending || 0;
+    document.getElementById('stCompleted').textContent = stats.completed || 0;
+    document.getElementById('stRate').textContent = (stats.delivery_rate || 0) + '%';
+    document.getElementById('listTotal').textContent = `${data.total} 个任务`;
+    renderTasks(data.items || []);
+    const hasRunning = (data.items || []).some(t => t.status === 'sending' || t.status === 'pending');
+    setupListPolling(hasRunning);
+  } catch (e) { console.error(e); }
+}
+
+function renderTasks(items) {
+  const tbody = document.getElementById('tasksTbody');
+  if (items.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty-row">还没有任何群发任务,点击右上角 [+ 新建任务] 创建</td></tr>';
+    return;
+  }
+  tbody.innerHTML = items.map(t => {
+    const statusText = ({completed:'已完成', sending:'发送中', pending:'待发送', draft:'草稿', cancelled:'已取消'})[t.status] || t.status;
+
+    // 进度
+    let progressHtml;
+    if (t.status === 'completed' || t.status === 'sending') {
+      const pct = t.contact_count ? Math.round((t.sent_count || 0) * 100 / t.contact_count) : 0;
+      progressHtml = `
+        <div>${pct}%</div>
+        <div class="progress-bar"><div class="progress-bar-fill ${t.status === 'sending' ? 'sending' : ''}" style="width:${pct}%"></div></div>
+        <div class="progress-text">${t.sent_count || 0}/${t.contact_count}</div>
+      `;
+    } else if (t.status === 'pending') {
+      progressHtml = '<div style="color:#a16207;font-size:12px;">即将发送...</div>';
+    } else {
+      progressHtml = `<div style="color:var(--text-muted);font-size:12px;">${0}/${t.contact_count}</div>`;
+    }
+
+    // 发送时间
+    let timeHtml;
+    if (t.send_time) timeHtml = `<span class="send-time-cell send-time-scheduled">📅 ${t.send_time}</span>`;
+    else timeHtml = '<span class="send-time-cell send-time-now">⚡ 立即发送</span>';
+
+    // 操作
+    let actions = '';
+    if (t.status === 'sending' || t.status === 'pending') {
+      actions = `<button class="btn btn-mini btn-default" onclick="cancelCampaign(${t.id}, event)">取消</button>`;
+    } else {
+      actions = `<button class="btn btn-mini btn-danger" onclick="deleteCampaign(${t.id}, event)">删除</button>`;
+    }
+
+    return `
+      <tr>
+        <td>
+          <div class="task-name-link" onclick="openDetailDrawer(${t.id})">${escapeHtml(t.name)}</div>
+          <div class="task-name-sub">${escapeHtml(t.account_name)}${t.account_display_name ? ' · ' + escapeHtml(t.account_display_name) : ''}</div>
+        </td>
+        <td><span class="tpl-pill">${escapeHtml(t.template_name)}</span></td>
+        <td><span class="contact-cnt">👥 ${t.contact_count} 人</span></td>
+        <td><span class="status-pill ${t.status}">${statusText}</span></td>
+        <td>${progressHtml}</td>
+        <td>${timeHtml}</td>
+        <td>${t.created_at || '-'}</td>
+        <td>${actions}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function setupListPolling(hasRunning) {
+  if (LIST_POLLING) { clearInterval(LIST_POLLING); LIST_POLLING = null; }
+  if (hasRunning) LIST_POLLING = setInterval(loadTasks, 5000);
+}
+
+function cancelCampaign(id, ev) {
+  ev && ev.stopPropagation();
+  showConfirm('取消任务', '该任务将被取消,已发送的不会撤回。确定吗?', async () => {
+    try {
+      const r = await fetch(`/api/whatsapp/campaigns/${id}/cancel`, {method:'POST'});
+      const d = await r.json();
+      if (d.success) { showToast('已取消', 'success'); loadTasks(); }
+      else showToast(d.message || '操作失败', 'error');
+    } catch (e) { showToast('网络错误', 'error'); }
+  });
+}
+
+function deleteCampaign(id, ev) {
+  ev && ev.stopPropagation();
+  showConfirm('删除任务', '删除后任务及所有发送记录都会移除,无法恢复。确定吗?', async () => {
+    try {
+      const r = await fetch(`/api/whatsapp/campaigns/${id}`, {method:'DELETE'});
+      const d = await r.json();
+      if (d.success) { showToast('已删除', 'success'); loadTasks(); }
+      else showToast(d.message || '删除失败', 'error');
+    } catch (e) { showToast('网络错误', 'error'); }
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+// 抽屉切换(创建 OR 详情,只显示一个)
+// ════════════════════════════════════════════════════════════
+function openCreateDrawer() {
+  resetCreateForm();
+  document.getElementById('detailDrawer').classList.remove('show');
+  document.getElementById('createDrawer').classList.add('show');
+  document.getElementById('drawerMask').classList.add('show');
+}
+
+function openDetailDrawer(taskId) {
+  CURRENT_DETAIL_TASK = taskId;
+  document.getElementById('createDrawer').classList.remove('show');
+  document.getElementById('detailDrawer').classList.add('show');
+  document.getElementById('drawerMask').classList.add('show');
+  loadDetail();
+}
+
+function closeDrawer() {
+  document.getElementById('createDrawer').classList.remove('show');
+  document.getElementById('detailDrawer').classList.remove('show');
+  document.getElementById('drawerMask').classList.remove('show');
+  stopDetailPolling();
+  CURRENT_DETAIL_TASK = null;
+}
+
+// ════════════════════════════════════════════════════════════
+// 创建任务 - 步骤管理
+// ════════════════════════════════════════════════════════════
+function resetCreateForm() {
+  CURRENT_STEP = 1;
+  SELECTED_ACCOUNT_ID = null;
+  SELECTED_CONTACT_IDS = new Set();
+  SELECTED_TEMPLATE_ID = null;
+  SEND_MODE = 'now';
+  SEND_INTERVAL = 5;
+  document.getElementById('fName').value = '';
+  document.getElementById('contactSearch').value = '';
+  document.getElementById('intervalSlider').value = 5;
+  document.getElementById('intervalLabel').textContent = '5';
+  document.getElementById('fSendTime').value = '';
+  document.getElementById('scheduledTimeField').style.display = 'none';
+  selectSendMode('now');
+  showStep(1);
+  loadAccounts();
+}
+
+function showStep(n) {
+  CURRENT_STEP = n;
+  // 步骤指示
+  document.querySelectorAll('#stepsBar .step').forEach(el => {
+    const s = parseInt(el.dataset.step);
+    el.classList.remove('active', 'done');
+    if (s < n) el.classList.add('done');
+    else if (s === n) el.classList.add('active');
+  });
+  document.querySelectorAll('#stepsBar .step-line').forEach((el, idx) => {
+    if (idx + 1 < n) el.classList.add('done');
+    else el.classList.remove('done');
+  });
+  // 内容区
+  for (let i = 1; i <= 5; i++) {
+    document.getElementById('stepContent' + i).style.display = (i === n) ? 'block' : 'none';
+  }
+  // 按钮
+  document.getElementById('btnPrev').style.display = (n === 1) ? 'none' : '';
+  document.getElementById('btnNext').style.display = (n === 5) ? 'none' : '';
+  document.getElementById('btnSubmit').style.display = (n === 5) ? '' : 'none';
+
+  // 进入步骤时的初始化
+  if (n === 2) loadContacts();
+  if (n === 3) loadTemplatesForPick();
+  if (n === 4) updateIntervalTip();
+  if (n === 5) renderSummary();
+}
+
+function nextStep() {
+  // 各步校验
+  if (CURRENT_STEP === 1) {
+    if (!document.getElementById('fName').value.trim()) { showToast('请输入任务名称', 'warning'); return; }
+    if (!SELECTED_ACCOUNT_ID) { showToast('请选择 WhatsApp 账号', 'warning'); return; }
+  } else if (CURRENT_STEP === 2) {
+    if (SELECTED_CONTACT_IDS.size === 0) { showToast('请至少选择一个联系人', 'warning'); return; }
+  } else if (CURRENT_STEP === 3) {
+    if (!SELECTED_TEMPLATE_ID) { showToast('请选择一个模板', 'warning'); return; }
+  } else if (CURRENT_STEP === 4) {
+    if (SEND_MODE === 'scheduled' && !document.getElementById('fSendTime').value) {
+      showToast('定时发送请选择时间', 'warning'); return;
+    }
+  }
+  if (CURRENT_STEP < 5) showStep(CURRENT_STEP + 1);
+}
+function prevStep() { if (CURRENT_STEP > 1) showStep(CURRENT_STEP - 1); }
+
+// ════════════════════════════════════════════════════════════
+// 步骤 1: 账号选择
+// ════════════════════════════════════════════════════════════
+async function loadAccounts() {
+  try {
+    const r = await fetch('/api/whatsapp/accounts');
+    const d = await r.json();
+    if (!d.success) return;
+    renderAccounts(d.items || []);
+  } catch (e) { console.error(e); }
+}
+function renderAccounts(items) {
+  const list = document.getElementById('accountList');
+  if (items.length === 0) {
+    list.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:30px;">还没有 WhatsApp 账号配置</div>';
+    return;
+  }
+  list.innerHTML = items.map(a => {
+    const disabled = a.status !== 'online';
+    const sel = (a.id === SELECTED_ACCOUNT_ID) ? 'selected' : '';
+    return `
+      <div class="account-card ${sel} ${disabled ? 'disabled' : ''}" onclick="${disabled ? '' : `selectAccount(${a.id})`}">
+        <div class="account-avatar">${initials(a.name)}</div>
+        <div class="account-info">
+          <div class="account-name">${escapeHtml(a.name)}${a.display_name ? ' · ' + escapeHtml(a.display_name) : ''}</div>
+          <div class="account-phone">${escapeHtml(a.phone)}</div>
+        </div>
+        <div class="account-status ${a.status}">${a.status === 'online' ? '在线' : '离线'}</div>
+        <div class="account-check">✓</div>
+      </div>
+    `;
+  }).join('');
+}
+function selectAccount(id) { SELECTED_ACCOUNT_ID = id; renderAccounts(window._accountsCache || []); loadAccounts(); }
+
+// ════════════════════════════════════════════════════════════
+// 步骤 2: 联系人选择
+// ════════════════════════════════════════════════════════════
+async function loadContacts() {
+  const keyword = document.getElementById('contactSearch').value.trim();
+  const country = document.getElementById('filterCountry').value;
+  const industry = document.getElementById('filterIndustry').value;
+  try {
+    const url = `/api/whatsapp/contacts?keyword=${encodeURIComponent(keyword)}&country=${encodeURIComponent(country)}&industry=${encodeURIComponent(industry)}`;
+    const r = await fetch(url);
+    const d = await r.json();
+    if (!d.success) return;
+    CONTACTS_CACHE = d.items || [];
+    document.getElementById('totalContacts').textContent = d.total || 0;
+    populateFilterOptions(d.all_countries || [], d.all_industries || []);
+    renderContacts(CONTACTS_CACHE);
+    updateSelectedCount();
+    updateSelectAllButton();
+  } catch (e) { console.error(e); }
+}
+
+function populateFilterOptions(countries, industries) {
+  const cSel = document.getElementById('filterCountry');
+  const iSel = document.getElementById('filterIndustry');
+  // 已经填过就不重复填
+  if (cSel.options.length === countries.length + 1 && iSel.options.length === industries.length + 1) return;
+  
+  const cur_c = cSel.value;
+  const cur_i = iSel.value;
+  
+  cSel.innerHTML = '<option value="">全部国家</option>' + countries.map(c => `<option value="${c}">${c}</option>`).join('');
+  iSel.innerHTML = '<option value="">全部行业</option>' + industries.map(i => `<option value="${i}">${i}</option>`).join('');
+  
+  cSel.value = cur_c;
+  iSel.value = cur_i;
+}
+
+function onContactFilterChange() { loadContacts(); }
+
+function updateSelectAllButton() {
+  const btn = document.getElementById('btnSelectAll');
+  if (!btn) return;
+  if (CONTACTS_CACHE.length > 0 && CONTACTS_CACHE.every(c => SELECTED_CONTACT_IDS.has(c.id))) {
+    btn.textContent = '取消全选';
+  } else {
+    btn.textContent = '全选';
+  }
+}
+function onContactSearch() {
+  if (CONTACT_SEARCH_DEBOUNCE) clearTimeout(CONTACT_SEARCH_DEBOUNCE);
+  CONTACT_SEARCH_DEBOUNCE = setTimeout(loadContacts, 300);
+}
+function renderContacts(items) {
+  const list = document.getElementById('contactsList');
+  if (items.length === 0) {
+    list.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:30px;">没有匹配的联系人</div>';
+    return;
+  }
+  list.innerHTML = items.map(c => {
+    const checked = SELECTED_CONTACT_IDS.has(c.id);
+    return `
+      <div class="contact-row ${checked ? 'selected' : ''}" onclick="toggleContact(${c.id})">
+        <input type="checkbox" class="contact-checkbox" ${checked ? 'checked' : ''} data-id="${c.id}" onclick="event.stopPropagation();toggleContact(${c.id})" />
+        <div class="contact-avatar">${initials(c.name || c.company)}</div>
+        <div class="contact-info">
+          <div class="contact-name">${escapeHtml(c.name || '(未填姓名)')}</div>
+          <div class="contact-company">${escapeHtml(c.company || '')}</div>
+        </div>
+        <div class="contact-meta">
+          <div class="phone">${escapeHtml(c.whatsapp)}</div>
+          <div>${escapeHtml(c.country || '')}${c.industry ? ' · ' + escapeHtml(c.industry) : ''}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+function toggleContact(id) {
+  if (SELECTED_CONTACT_IDS.has(id)) SELECTED_CONTACT_IDS.delete(id);
+  else SELECTED_CONTACT_IDS.add(id);
+  renderContacts(CONTACTS_CACHE);
+  updateSelectedCount();
+}
+function selectAllContacts() {
+  if (CONTACTS_CACHE.every(c => SELECTED_CONTACT_IDS.has(c.id))) {
+    // 全部已选 → 取消
+    CONTACTS_CACHE.forEach(c => SELECTED_CONTACT_IDS.delete(c.id));
+  } else {
+    CONTACTS_CACHE.forEach(c => SELECTED_CONTACT_IDS.add(c.id));
+  }
+  renderContacts(CONTACTS_CACHE);
+  updateSelectedCount();
+  updateSelectAllButton(); 
+}
+function clearContacts() {
+  SELECTED_CONTACT_IDS.clear();
+  renderContacts(CONTACTS_CACHE);
+  updateSelectedCount();
+  updateSelectAllButton(); 
+}
+function updateSelectedCount() {
+  document.getElementById('selectedCount').textContent = SELECTED_CONTACT_IDS.size;
+}
+
+// ════════════════════════════════════════════════════════════
+// 步骤 3: 模板选择
+// ════════════════════════════════════════════════════════════
+async function loadTemplatesForPick() {
+  try {
+    const r = await fetch('/api/whatsapp/templates?status=approved');
+    const d = await r.json();
+    if (!d.success) return;
+    TEMPLATES_CACHE = d.items || [];
+    renderTplPick(TEMPLATES_CACHE);
+    if (SELECTED_TEMPLATE_ID) updatePreview();
+  } catch (e) { console.error(e); }
+}
+function renderTplPick(items) {
+  const grid = document.getElementById('tplGrid');
+  if (items.length === 0) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:30px;">暂无已通过审核的模板,请先去 [消息模板] 页创建并通过审核</div>';
+    document.getElementById('previewSection').style.display = 'none';
+    return;
+  }
+  grid.innerHTML = items.map(t => {
+    const sel = (t.id === SELECTED_TEMPLATE_ID) ? 'selected' : '';
+    const typeText = ({marketing:'营销', utility:'通知', authentication:'客服'})[t.template_type] || '';
+    return `
+      <div class="tpl-pick ${sel}" onclick="selectTemplate(${t.id})">
+        <div class="tpl-pick-check">✓</div>
+        <span class="tpl-pick-type ${t.template_type}">${typeText}</span>
+        <div class="tpl-pick-name">${escapeHtml(t.name)}</div>
+        <div class="tpl-pick-content">${escapeHtml(t.content)}</div>
+      </div>
+    `;
+  }).join('');
+}
+function selectTemplate(id) {
+  SELECTED_TEMPLATE_ID = id;
+  renderTplPick(TEMPLATES_CACHE);
+  updatePreview();
+}
+function updatePreview() {
+  const t = TEMPLATES_CACHE.find(x => x.id === SELECTED_TEMPLATE_ID);
+  const sec = document.getElementById('previewSection');
+  if (!t) { sec.style.display = 'none'; return; }
+  // 用第一个选中的联系人渲染
+  const firstId = SELECTED_CONTACT_IDS.values().next().value;
+  const c = CONTACTS_CACHE.find(x => x.id === firstId) || { name:'张三', company:'示例公司', phone:'+86 13800138000', country:'中国' };
+  let preview = t.content || '';
+  preview = preview.replace(/\{\{name\}\}/g, c.name || '');
+  preview = preview.replace(/\{\{company\}\}/g, c.company || '');
+  preview = preview.replace(/\{\{phone\}\}/g, c.phone || c.whatsapp || '');
+  preview = preview.replace(/\{\{country\}\}/g, c.country || '');
+  document.getElementById('previewBubble').textContent = preview;
+  // 变量映射说明
+  const vars = (t.variables || []);
+  if (vars.length > 0) {
+    const map = {name:'contact.name', company:'contact.company', phone:'contact.phone', country:'contact.country'};
+    document.getElementById('varMapping').innerHTML = '🔗 自动映射: ' + vars.map(v =>
+      `<span class="tpl-var">{{${escapeHtml(v)}}}</span>→ ${map[v] || '(未支持)'}`
+    ).join(' · ');
+  } else {
+    document.getElementById('varMapping').innerHTML = '';
+  }
+  sec.style.display = 'block';
+}
+
+// ════════════════════════════════════════════════════════════
+// 步骤 4: 发送设置
+// ════════════════════════════════════════════════════════════
+function selectSendMode(mode) {
+  SEND_MODE = mode;
+  document.querySelectorAll('.mode-card').forEach(el => {
+    el.classList.toggle('selected', el.dataset.mode === mode);
+  });
+  document.getElementById('scheduledTimeField').style.display = (mode === 'scheduled') ? 'block' : 'none';
+}
+function onIntervalChange() {
+  SEND_INTERVAL = parseInt(document.getElementById('intervalSlider').value);
+  document.getElementById('intervalLabel').textContent = SEND_INTERVAL;
+  updateIntervalTip();
+}
+function updateIntervalTip() {
+  const cnt = SELECTED_CONTACT_IDS.size;
+  const totalSec = cnt * SEND_INTERVAL;
+  const min = Math.ceil(totalSec / 60);
+  document.getElementById('intervalTip').innerHTML =
+    `⏱ 预计发送 <strong>${cnt}</strong> 条,间隔 <strong>${SEND_INTERVAL}</strong> 秒,约需 <strong>${min}</strong> 分钟`;
+}
+
+// ════════════════════════════════════════════════════════════
+// 步骤 5: 汇总
+// ════════════════════════════════════════════════════════════
+function renderSummary() {
+  document.getElementById('sumName').textContent = document.getElementById('fName').value.trim();
+
+  const acc = (window._accountsCache || []).find(a => a.id === SELECTED_ACCOUNT_ID);
+  const accAll = document.querySelectorAll('#accountList .account-card.selected .account-info');
+  document.getElementById('sumAccount').textContent = accAll[0] ? accAll[0].querySelector('.account-name').textContent : '-';
+
+  const tpl = TEMPLATES_CACHE.find(x => x.id === SELECTED_TEMPLATE_ID);
+  document.getElementById('sumTemplate').textContent = tpl ? tpl.name : '-';
+
+  document.getElementById('sumContacts').textContent = `${SELECTED_CONTACT_IDS.size} 位`;
+
+  if (SEND_MODE === 'now') document.getElementById('sumMode').textContent = '⚡ 立即发送';
+  else document.getElementById('sumMode').textContent = '📅 定时发送 · ' + (document.getElementById('fSendTime').value || '未设置');
+
+  document.getElementById('sumInterval').textContent = `${SEND_INTERVAL} 秒/条`;
+  const totalSec = SELECTED_CONTACT_IDS.size * SEND_INTERVAL;
+  document.getElementById('sumDuration').textContent = `约 ${Math.ceil(totalSec / 60)} 分钟`;
+}
+
+async function confirmSend() {
+  const payload = {
+    name: document.getElementById('fName').value.trim(),
+    account_id: SELECTED_ACCOUNT_ID,
+    template_id: SELECTED_TEMPLATE_ID,
+    contact_ids: Array.from(SELECTED_CONTACT_IDS),
+    send_mode: SEND_MODE,
+    send_time: SEND_MODE === 'scheduled' ? document.getElementById('fSendTime').value : null,
+    send_interval: SEND_INTERVAL,
+  };
+  try {
+    const r = await fetch('/api/whatsapp/campaigns', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json();
+    if (!d.success) { showToast(d.message || '创建失败', 'error'); return; }
+    showToast('✓ ' + (d.message || '任务已创建'), 'success');
+    closeDrawer();
+    loadTasks();
+  } catch (e) { showToast('网络错误: ' + e.message, 'error'); }
+}
+
+// ════════════════════════════════════════════════════════════
+// 详情抽屉
+// ════════════════════════════════════════════════════════════
+async function loadDetail() {
+  if (!CURRENT_DETAIL_TASK) return;
+  try {
+    const r = await fetch(`/api/whatsapp/campaigns/${CURRENT_DETAIL_TASK}`);
+    const d = await r.json();
+    if (!d.success) { showToast(d.message || '加载失败', 'error'); return; }
+    renderDetail(d.task);
+    if (d.task.status === 'sending' || d.task.status === 'pending') {
+      if (!DETAIL_POLLING) DETAIL_POLLING = setInterval(loadDetail, 4000);
+    } else {
+      stopDetailPolling();
+    }
+  } catch (e) { console.error(e); }
+}
+
+function renderDetail(t) {
+  document.getElementById('detailTitle').textContent = t.name || '任务详情';
+  document.getElementById('dName').textContent = t.name || '-';
+  document.getElementById('dAccount').textContent = t.account_name + (t.account_display_name ? ' · ' + t.account_display_name : '');
+  document.getElementById('dTemplate').textContent = t.template_name;
+  document.getElementById('dContacts').textContent = (t.contact_count || 0) + ' 位';
+  const statusText = ({completed:'✓ 已完成', sending:'▶ 发送中', pending:'⏱ 待发送', draft:'草稿', cancelled:'✗ 已取消'})[t.status] || t.status;
+  document.getElementById('dStatus').innerHTML = `<span class="status-pill ${t.status}">${statusText}</span>`;
+  document.getElementById('dCreated').textContent = t.created_at || '-';
+
+  // 进度
+  const sent = t.sent_count || 0;
+  const total = t.contact_count || 0;
+  const pct = total ? Math.round(sent * 100 / total) : 0;
+  document.getElementById('dSent').textContent = sent;
+  document.getElementById('dTotal').textContent = total;
+  document.getElementById('dPct').textContent = pct;
+  const bar = document.getElementById('dProgressBar');
+  bar.style.width = pct + '%';
+  bar.classList.toggle('sending', t.status === 'sending');
+
+  // 统计
+  document.getElementById('dSuccess').textContent = t.success_count || 0;
+  document.getElementById('dFailed').textContent = t.fail_count || 0;
+  document.getElementById('dPending').textContent = (total - sent);
+  document.getElementById('dRate').textContent = sent ? Math.round((t.success_count || 0) * 100 / sent) + '%' : '0%';
+}
+
+function stopDetailPolling() {
+  if (DETAIL_POLLING) { clearInterval(DETAIL_POLLING); DETAIL_POLLING = null; }
+}
+
+function goLogs() {
+  if (CURRENT_DETAIL_TASK) {
+    window.location.href = '/whatsapp-logs.html?campaign_id=' + CURRENT_DETAIL_TASK;
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// 初始化
+// ════════════════════════════════════════════════════════════
+function init() { loadTasks(); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+</script>
+{% endraw %}
+{% endblock %}

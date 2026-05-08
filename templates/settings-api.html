@@ -1,0 +1,280 @@
+ <!-- templates/data-statistics.html -->
+  {% extends "index.html" %}
+
+{% block title %}智能客获系统 - 工作台{% endblock %}
+
+{% block head %}
+<!-- 页面特定的CSS -->
+<style>
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+    .page-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .page-subtitle { font-size: 14px; color: var(--text-secondary); }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-primary { background: var(--primary-gradient); color: white; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn svg { width: 16px; height: 16px; }
+    
+    /* 内容卡片 */
+    .content-card { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); }
+    
+    /* 表格 */
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th, .data-table td { padding: 16px 24px; text-align: left; font-size: 13px; }
+    .data-table th { background: var(--bg-tertiary); color: var(--text-secondary); font-weight: 500; border-bottom: 1px solid var(--border-color); }
+    .data-table td { border-bottom: 1px solid var(--border-color); }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: var(--bg-secondary); }
+    
+    /* API名称 */
+    /* .api-name { font-weight: 600; font-size: 14px; } */
+    .api-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block;}
+    
+    /* 服务商标签 */
+    .provider-badge { display: inline-block; padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: 500; background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color); }
+    
+    /* API Key显示 ,API secret显示*/
+    .api-key-cell,.api-secret-cell { display: flex; align-items: center; gap: 8px; font-family: monospace; font-size: 13px; color: var(--text-secondary); }
+    .api-key-toggle { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: none; background: transparent; cursor: pointer; color: var(--text-muted); border-radius: var(--radius-sm); }
+    .api-key-toggle:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+    .api-key-toggle svg { width: 16px; height: 16px; }
+
+    /*API secret显示*/
+    .form-input { width: 100%; padding: 16px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-secondary); color: var(--text-primary); font-size: 13px; outline: none; box-sizing: border-box; }
+    .form-input:focus { border-color: var(--primary-color); }
+
+    
+    /* 备注 */
+    .api-note { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block;}
+    
+    /* 操作按钮 */
+    .action-btns { display: flex; gap: 8px; }
+    .action-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: none; background: transparent; cursor: pointer; color: var(--text-muted); border-radius: var(--radius-sm); }
+    .action-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+    .action-btn.danger:hover { color: var(--danger-color); }
+    .action-btn svg { width: 16px; height: 16px; }
+</style>
+{% endblock %}
+
+
+
+{% block content %}
+<!-- 主内容区 -->
+<div class="page-header">
+    <div>
+        <h1 class="page-title">API 配置</h1>
+        <p class="page-subtitle">管理第三方服务的API密钥</p>
+    </div>
+    <button class="btn btn-primary" onclick="showModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        新增API配置
+    </button>
+</div>  
+
+<!-- Modal -->
+<div class="content-card">
+    <table class="data-table" style="table-layout:fixed;word-break:break-all;">
+        <thead>
+            <tr>
+                <th style="width:200px">配置项名称</th>
+                <th style="width:80px">服务商</th>
+                <th style="width:180px">API Key</th>
+                <th style="width:180px">API Secret（选填）</th>
+                <th style="width:120px">到期日期</th>
+                <th style="width:130px">备注</th>
+                <th style="width:120px">操作</th>
+            </tr>
+        </thead>
+        <tbody id="apiConfigList"></tbody>
+    </table>
+</div>
+<!-- Modal -->
+<div id="configModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:1000;align-items:center;justify-content:center;">
+    <div style="background:var(--bg-primary);border-radius:var(--radius-md);padding:40px;width:720px;max-width:90vw;border:1px solid var(--border-color);">
+    <h3 style="margin:0 0 20px;font-size:16px;" id="modalTitle">新增API配置</h3>
+    <input type="hidden" id="editId">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div><label style="font-size:13px;color:var(--text-secondary)">配置项名称</label><input id="fName" class="form-input" style="width:100%;margin-top:4px;" placeholder="如：OpenAI主账号"></div>
+      <div><label style="font-size:13px;color:var(--text-secondary)">服务商</label><input id="fProvider" class="form-input" style="width:100%;margin-top:4px;" placeholder="如：OpenAI / Anthropic"></div>
+      <div><label style="font-size:13px;color:var(--text-secondary)">API Key</label><input id="fApiKey" class="form-input" style="width:100%;margin-top:4px;" placeholder="sk-..."></div>
+      <div><label style="font-size:13px;color:var(--text-secondary)">API Secret（选填）</label><input id="fApiSecret" class="form-input" style="width:100%;margin-top:4px;"></div>
+      <div><label style="font-size:13px;color:var(--text-secondary)">到期日期</label><input id="fExpiresAt" type="date" class="form-input" style="width:100%;margin-top:4px;"></div>
+      <div><label style="font-size:13px;color:var(--text-secondary)">备注</label><input id="fNote" class="form-input" style="width:100%;margin-top:4px;"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:24px;">
+      <button class="btn btn-primary" onclick="saveConfig()">保存</button>
+      <button class="btn" style="background:var(--bg-tertiary)" onclick="closeModal()">取消</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let apiConfigs = [];
+
+    async function loadApiConfigs() {
+        const res = await fetch('/api/settings/api-configs');
+        const data = await res.json();
+        if (data.success) {
+            apiConfigs = data.configs;
+            renderApiConfigs(data.configs);
+        }
+    }
+
+    function renderApiConfigs(configs) {
+        const tbody = document.getElementById('apiConfigList');
+        if (!configs.length) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:40px">暂无配置</td></tr>';
+            return;
+        }
+        tbody.innerHTML = configs.map(c => `
+            <tr>
+                <td><span class="api-name">${c.name}</span></td>
+                <td><span class="provider-badge">${c.provider || '-'}</span></td>
+                <td>
+                    <div class="api-key-cell">
+                        <span data-masked="${c.api_key_masked}" data-revealed="false">${c.api_key_masked || '-'}</span>
+                        ${c.api_key_masked ? `<button class="api-key-toggle" onclick="toggleApiKey(${c.id}, this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>` : ''}
+                    </div>
+                </td>
+                <td>
+                    <div class="api-key-cell">
+                        <span data-masked="${c.api_secret_masked}" data-revealed="false">${c.api_secret_masked || '-'}</span>
+                        ${c.api_secret_masked ? `<button class="api-key-toggle" onclick="toggleApiSecret(${c.id}, this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>` : ''}
+                    </div>
+                </td>
+                <td>${c.expires_at || '-'}</td>
+                <td><span class="api-note" title="${c.note || ''}">${c.note || '-'}</span></td>
+                <td>
+                    <div class="action-btns">
+                        <button class="action-btn" onclick="editConfig(${c.id})">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </button>
+                        <button class="action-btn danger" onclick="deleteConfig(${c.id})">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function deleteConfig(id) {
+        showConfirm('确定删除该API配置？', async () => {
+            const res = await fetch(`/api/settings/api-configs/${id}`, {method: 'DELETE'});
+            const data = await res.json();
+            if (data.success) { loadApiConfigs(); showToast('删除成功'); }
+            else showToast(data.error, 'error');
+        });
+    }
+
+    function editConfig(id) {
+        const config = apiConfigs.find(c => c.id === id);
+        if (config) showModal(config);
+    }
+
+    document.addEventListener('DOMContentLoaded', loadApiConfigs);
+
+
+    async function toggleApiKey(id, btn) {
+        const span = btn.previousElementSibling;
+        if (span.dataset.revealed === 'true') {
+            span.textContent = span.dataset.masked;
+            span.dataset.revealed = 'false';
+            return;
+        }
+        const res = await fetch(`/api/settings/api-configs/${id}/reveal`);
+        const data = await res.json();
+        if (data.success) {
+            span.dataset.masked = span.textContent;
+            span.textContent = data.api_key;
+            span.dataset.revealed = 'true';
+        }
+    }
+
+    async function toggleApiSecret(id, btn) {
+        const span = btn.previousElementSibling;
+        if (span.dataset.revealed === 'true') {
+            span.textContent = span.dataset.masked;
+            span.dataset.revealed = 'false';
+            return;
+        }
+        const res = await fetch(`/api/settings/api-configs/${id}/reveal`);
+        const data = await res.json();
+        if (data.success) {
+            span.textContent = data.api_secret || '';
+            span.dataset.revealed = 'true';
+        }
+    }
+
+    function showModal(config = null) {
+        document.getElementById('configModal').style.display = 'flex';
+        document.getElementById('modalTitle').textContent = config ? '编辑配置' : '新增配置';
+        document.getElementById('editId').value = config ? config.id : '';
+        document.getElementById('fName').value = config ? config.name : '';
+        document.getElementById('fProvider').value = config ? config.provider : '';
+        document.getElementById('fApiKey').value = '';   // 编辑时不回填明文
+        document.getElementById('fApiSecret').value = '';// 编辑时不回填明文
+        document.getElementById('fExpiresAt').value = config ? (config.expires_at || '') : '';
+        document.getElementById('fNote').value = config ? config.note : '';
+    }
+
+    function closeModal() {
+        document.getElementById('configModal').style.display = 'none';
+    }
+
+    async function saveConfig() {
+        const id = document.getElementById('editId').value;
+        const body = {
+            name:       document.getElementById('fName').value,
+            provider:   document.getElementById('fProvider').value,
+            api_key:    document.getElementById('fApiKey').value,
+            api_secret: document.getElementById('fApiSecret').value,
+            expires_at: document.getElementById('fExpiresAt').value,
+            note:       document.getElementById('fNote').value,
+        };
+        const url = id ? `/api/settings/api-configs/${id}` : '/api/settings/api-configs';
+        const method = id ? 'PUT' : 'POST';
+        const res = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.success) {
+            closeModal();
+            loadApiConfigs();
+            showToast(id ? '更新成功' : '添加成功');
+        } else {
+            showToast(data.error, 'error');
+        }
+    }
+
+    function showToast(msg, type = 'success') {
+        const toast = document.createElement('div');
+        toast.textContent = msg;
+        toast.style.cssText = `position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:8px;font-size:14px;color:white;z-index:9999;background:${type === 'error' ? '#dc2626' : '#16a34a'};box-shadow:0 4px 12px rgba(0,0,0,0.15);`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 5000);
+    }
+
+    function showConfirm(msg, onConfirm) {
+        const mask = document.createElement('div');
+        mask.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:2000;display:flex;align-items:center;justify-content:center;';
+        mask.innerHTML = `
+            <div style="background:var(--bg-primary);border-radius:12px;padding:28px 32px;width:320px;border:1px solid var(--border-color);box-shadow:0 8px 32px rgba(0,0,0,0.15);">
+                <p style="margin:0 0 24px;font-size:14px;color:var(--text-primary);">${msg}</p>
+                <div style="display:flex;justify-content:flex-end;gap:10px;">
+                    <button id="confirmOk" class="btn btn-primary" style="background:#dc2626;">确定</button>
+                    <button id="confirmCancel" class="btn" style="background:var(--bg-tertiary);color:var(--text-primary);">取消</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(mask);
+        mask.querySelector('#confirmCancel').onclick = () => mask.remove();
+        mask.querySelector('#confirmOk').onclick = () => { mask.remove(); onConfirm(); };
+        }
+
+</script>
+{% endblock %}

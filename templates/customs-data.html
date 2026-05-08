@@ -1,0 +1,514 @@
+<!-- templates/workbench.html -->
+ {% extends "index.html" %}
+
+{% block title %}智能客获系统 - 任务导入{% endblock %}
+
+{% block head %}
+<!-- 页面特定的CSS -->
+<style>
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+    
+    .steps { display: flex; align-items: center; gap: 8px; margin-bottom: 32px; }
+    .step { display: flex; align-items: center; gap: 8px; }
+    .step-number { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; background: var(--bg-tertiary); color: var(--text-muted); }
+    .step.active .step-number { background: var(--primary-gradient); color: white; }
+    .step.done .step-number { background: var(--success-color); color: white; }
+    .step-label { font-size: 13px; color: var(--text-muted); }
+    .step.active .step-label { color: var(--text-primary); font-weight: 500; }
+    .step.done .step-label { color: var(--success-color); }
+    .step-arrow { color: var(--text-muted); }
+    .step-arrow svg { width: 16px; height: 16px; }
+    
+    .upload-zone { border: 2px dashed var(--border-color); border-radius: var(--radius-md); padding: 60px 40px; text-align: center; cursor: pointer; transition: all 0.2s; }
+    .upload-zone:hover { border-color: var(--primary-color); background: rgba(99, 102, 241, 0.02); }
+    .upload-zone.dragover { border-color: var(--primary-color); background: rgba(99, 102, 241, 0.05); }
+    .upload-icon { width: 64px; height: 64px; margin: 0 auto 16px; background: rgba(99, 102, 241, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .upload-icon svg { width: 28px; height: 28px; color: var(--primary-color); }
+    .upload-title { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+    .upload-desc { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+    .upload-formats { font-size: 12px; color: var(--text-muted); }
+    
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-primary { background: var(--primary-gradient); color: white; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-primary); }
+    .btn-outline:hover { background: var(--bg-tertiary); }
+    .btn svg { width: 18px; height: 18px; }
+    
+    .file-list { margin-top: 24px; }
+    .file-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg-tertiary); border-radius: var(--radius-sm); margin-bottom: 8px; }
+    .file-icon { width: 40px; height: 40px; background: var(--success-color); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; }
+    .file-icon svg { width: 20px; height: 20px; color: white; }
+    .file-info { flex: 1; }
+    .file-name { font-size: 14px; font-weight: 500; }
+    .file-meta { font-size: 12px; color: var(--text-muted); }
+    .file-remove { width: 32px; height: 32px; border: none; background: transparent; cursor: pointer; color: var(--text-muted); border-radius: var(--radius-sm); }
+    .file-remove:hover { background: var(--danger-color); color: white; }
+    
+    .mapping-section { margin-bottom: 24px; }
+    .mapping-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; padding: 10px 16px; background: var(--bg-tertiary); border-radius: var(--radius-sm); }
+    .mapping-table { width: 100%; border-collapse: collapse; }
+    .mapping-table th, .mapping-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border-color); }
+    .mapping-table th { font-size: 12px; color: var(--text-muted); font-weight: 500; background: var(--bg-secondary); }
+    .mapping-table td { font-size: 13px; }
+    .mapping-select { width: 100%; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 13px; }
+    .mapping-preview { font-size: 12px; color: var(--text-muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    
+    .preview-stats {display: flex;gap: 16px;margin-bottom: 20px;padding: 16px;background: var(--bg-tertiary);border-radius: var(--radius-sm);justify-content: flex-start;  /* 加上这行 */}
+    .stat-item { display: flex; align-items: center;  gap: 8px; }
+    .stat-value { font-size: 18px; font-weight: 700; }
+    .stat-label { font-size: 12px; color: var(--text-muted); }
+    .stat-item.warning .stat-value { color: var(--warning-color); }
+    .stat-item.danger .stat-value { color: var(--danger-color); }
+    .stat-item.success .stat-value { color: var(--success-color); }
+    
+    .preview-table-wrapper { overflow-x: auto; max-height: 400px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
+    .preview-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .preview-table th, .preview-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+    .preview-table th { background: var(--bg-tertiary); position: sticky; top: 0; font-weight: 500; color: var(--text-secondary); }
+    .preview-table tr:hover td { background: var(--bg-secondary); }
+    .preview-table .issue { color: var(--danger-color); }
+    .preview-table .dup { color: var(--warning-color); }
+    
+    .options-section { margin-bottom: 24px; }
+    .option-card { padding: 16px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); margin-bottom: 12px; cursor: pointer; }
+    .option-card:hover { border-color: var(--primary-color); }
+    .option-card.selected { border-color: var(--primary-color); background: rgba(99, 102, 241, 0.05); }
+    .option-header { display: flex; align-items: center; gap: 12px; }
+    .option-radio { width: 20px; height: 20px; border: 2px solid var(--border-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .option-card.selected .option-radio { border-color: var(--primary-color); }
+    .option-card.selected .option-radio::after { content: ''; width: 10px; height: 10px; background: var(--primary-color); border-radius: 50%; }
+    .option-title { font-size: 14px; font-weight: 600; }
+    .option-desc { font-size: 13px; color: var(--text-muted); margin-top: 8px; padding-left: 32px; }
+    
+    .result-section { text-align: center; padding: 20px 40px; }
+    .result-icon { width: 80px; height: 80px; margin: -6px auto 20px; background: rgba(16, 185, 129, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .result-icon svg { width: 60px; height: 60px; color: var(--success-color); }
+    .result-title { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+    .result-desc { font-size: 18px; color: var(--text-secondary); margin-bottom: 24px; }
+    .result-stats { display: flex; justify-content: center; gap: 40px; margin-bottom: 32px; }
+    .result-stat { text-align: center; }
+    .result-stat-value { font-size: 32px; font-weight: 700; color: var(--primary-color); }
+    .result-stat-label { font-size: 13px; color: var(--text-muted); }
+    
+    .log-table { width: 100%; border-collapse: collapse; margin-top: 24px; }
+    .log-table th, .log-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border-color); font-size: 13px; }
+    .log-table th { background: var(--bg-tertiary); font-weight: 500; color: var(--text-secondary); }
+    
+    .action-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border-color); }
+    .action-bar-left { display: flex; gap: 12px; }
+    .action-bar-right { display: flex; gap: 12px; }
+    
+    .hidden { display: none; }
+    .loading { display: flex; align-items: center; justify-content: center; padding: 40px; }
+    .spinner { width: 32px; height: 32px; border: 3px solid var(--border-color); border-top-color: var(--primary-color); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .side-modal { position: fixed; top: 0; right: -1200px; width: 1200px; height: 100vh; background: var(--bg-primary); box-shadow: -4px 0 20px rgba(0,0,0,0.15); z-index: 1000; transition: right 0.3s; }
+    .side-modal.open { right: 0; }
+    .side-modal-content { height: 100%; display: flex; flex-direction: column; }
+    .side-modal-header { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; border-bottom: 1px solid var(--border-color); }
+    .side-modal-header h3 { font-size: 18px; font-weight: 600; }
+    .close-btn { width: 32px; height: 32px; border: none; background: var(--bg-tertiary); border-radius: 50%; font-size: 20px; cursor: pointer; }
+    .close-btn:hover { background: var(--border-color); }
+    .side-modal-body { flex: 1; padding: 20px 24px; overflow-y: auto; }
+    .batch-stats { display: flex; gap: 16px; margin-bottom: 20px; }
+    .batch-stats .stat-item { flex: 1; padding: 16px; background: var(--bg-secondary); border-radius: 8px; text-align: center; }
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.3); z-index: 999; display: none; }
+    .modal-overlay.open { display: block; }
+
+    .step-content {display: block;}
+    .step-content.hidden {display: none;}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- 主内容区 -->
+<div class="page-header">
+    <h1 class="page-title">任务导入</h1>
+    <p class="page-subtitle">选择数据来源方式，创建导入任务</p>
+</div>
+<div class="tab-nav">
+    <div class="tab-item" onclick="location.href='task-import.html'">
+        <div class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <div class="tab-info"><div class="tab-title">Excel 批量导入</div><div class="tab-desc">文件驱动</div></div>
+    </div>
+    <div class="tab-item" onclick="location.href='task-import-social.html'">
+        <div class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
+        <div class="tab-info"><div class="tab-title">社交截图解析</div><div class="tab-desc">图片驱动</div></div>
+    </div>
+    <div class="tab-item" onclick="location.href='task-import-search.html'">
+        <div class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+        <div class="tab-info"><div class="tab-title">全网精准搜索</div><div class="tab-desc">关键词驱动</div></div>
+    </div>
+    <div class="tab-item" onclick="location.href='task-import-url.html'">
+        <div class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
+        <div class="tab-info"><div class="tab-title">链接快速抓取</div><div class="tab-desc">URL驱动</div></div>
+    </div>
+    <div class="tab-item active" onclick="location.href='/customs-data.html'">
+        <div class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+        <div class="tab-info"><div class="tab-title">海关数据导入</div><div class="tab-desc">Excel 导入</div></div>
+    </div>
+</div>
+
+<div class="content-card">
+    <div class="card-header">
+        <h1 class="card-title">海关数据导入</h1>
+        <p class="card-subtitle">Excel 导入，批量导入线索池</p>
+    </div>
+
+    <div class="steps">
+        <div class="step active" data-step="1"><div class="step-number">1</div><span class="step-label">上传文件 </span></div>
+        <div class="step-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+        <div class="step" data-step="2"><div class="step-number">2</div><span class="step-label">字段映射</span></div>
+        <div class="step-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+        <div class="step" data-step="3"><div class="step-number">3</div><span class="step-label">数据预览</span></div>
+        <div class="step-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+        <div class="step" data-step="4"><div class="step-number">4</div><span class="step-label">导入完成</span></div>
+    </div>
+
+    <div id="loading" class="hidden">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+        </div>
+    </div>
+
+    <!-- Step 1 -->
+    <div id="step1" class="step-content">
+        <div class="upload-zone" id="uploadZone">
+            <div class="upload-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+            <div class="upload-title">上传 Excel / CSV 文件</div>
+            <div class="upload-desc">拖拽文件到此处，或点击按钮选择文件</div>
+            <div class="upload-formats">支持 .xlsx / .xls / .csv 格式</div>
+            <input type="file" id="fileInput" multiple accept=".xlsx,.xls,.csv" style="display:none">
+            <button class="btn btn-primary" style="margin-top: 20px" onclick="document.getElementById('fileInput').click()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>选择文件
+            </button>
+        </div>
+        <div class="file-list" id="fileList"></div>
+            <div class="action-bar" style="display: flex; justify-content: flex-end; margin-top: 20px;">
+        <button class="btn btn-primary" id="btnStep1Next" disabled onclick="goToStep(2)">下一步</button>
+        </div>
+    </div>
+    <!-- Step 2 -->
+    <div id="step2" class="step-content hidden">
+        <div id="mappingContainer"></div>
+        <div class="action-bar">
+            <div class="action-bar-left"><button class="btn btn-outline" onclick="goToStep(1)">上一步</button></div>
+            <div class="action-bar-right"><button class="btn btn-primary" onclick="doPreview()">开始预清洗</button></div>
+        </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div id="step3" class="step-content hidden">
+        <div class="preview-stats" id="previewStats"></div>
+        <div class="preview-table-wrapper"><table class="preview-table" id="previewTable"><thead></thead><tbody></tbody></table></div>
+        <div class="pagination" id="pagination"></div>
+        <div class="action-bar"><div class="action-bar-left"><button class="btn btn-outline" onclick="goToStep(2)">上一步</button></div><div class="action-bar-right"><button class="btn btn-primary" onclick="goToStep(4)">下一步</button></div></div>
+    </div>
+
+    <!-- Step 4 -->
+    <div id="step4" class="step-content hidden">
+        <div class="option-card" data-mode="new_only" onclick="selectMode(this)">
+            <div class="option-title">仅新数据</div>
+            <div class="option-desc">跳过重复数据（数据库+批次内），但允许邮箱为空或格式错误</div>
+        </div>
+        <div class="option-card" data-mode="all" onclick="selectMode(this)">
+            <div class="option-title">全部导入</div>
+            <div class="option-desc">导入所有数据，不做任何校验</div>
+        </div>
+        </div>  <!-- 关闭 options-section -->
+        <div class="action-bar"><div class="action-bar-left"><button class="btn btn-outline" onclick="goToStep(3)">上一步</button></div><div class="action-bar-right"><button class="btn btn-primary" onclick="doImport()">确认导入</button></div></div>
+    </div>
+
+    <!-- Step 5 -->
+    <div id="step5" class="step-content hidden">
+        <div class="result-section">
+            <div class="result-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+            <div class="result-title">导入完成！</div>
+            <div class="result-desc">数据已成功导入到线索池</div>
+            <div class="result-stats" id="resultStats"></div>
+            <div style="display: flex; gap: 16px; justify-content: center;">
+                <button class="btn btn-primary" onclick="location.href='leads-pool.html'">前往线索池</button>
+                <button class="btn btn-outline" onclick="resetAll()">继续导入</button>
+                <button class="btn btn-outline" onclick="location.href='clean-history.html'">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                    </svg>
+                    查看清洗历史
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+    
+{% block scripts %}
+<!-- 页面特定的JavaScript -->
+ <!-- 引入 Chart.js -->
+<script>
+    
+    const API_BASE = '';
+    let currentStep = 1, sessionId = null, uploadedFiles = [], standardFields = [];
+    let previewData = { records: [], total: 0, issues: {} }, currentPage = 1, selectedMode = 'standard';
+
+    function goToStep(step) {
+        currentStep = step;
+        document.querySelectorAll('.step').forEach(el => {
+            const s = parseInt(el.dataset.step);
+            el.classList.remove('active', 'done');
+            if (s < step) el.classList.add('done');
+            if (s === step) el.classList.add('active');
+        });
+        for (let i = 1; i <= 5; i++) {
+            const stepEl = document.getElementById(`step${i}`);
+            if (i === step) {
+                stepEl.classList.remove('hidden');
+                stepEl.style.display = 'block';
+            } else {
+                stepEl.classList.add('hidden');
+                stepEl.style.display = 'none';
+            }
+        }
+        if (step === 2) renderMappingUI();
+
+    }
+
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+    uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+    uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+    fileInput.addEventListener('change', e => handleFiles(e.target.files));
+
+    async function handleFiles(files) {
+        if (!files.length) return;
+        showLoading(true);
+        const formData = new FormData();
+        for (const file of files) formData.append('files', file);
+        try {
+            const res = await fetch(`/api/cleaner/upload`, { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.success) {
+                sessionId = data.session_id;
+                uploadedFiles = data.files;
+                standardFields = data.standard_fields;
+                renderFileList();
+                document.getElementById('btnStep1Next').disabled = false;
+            } else alert(data.error || '上传失败');
+        } catch (err) { alert('上传失败: ' + err.message); }
+        showLoading(false);
+    }
+
+
+    // 页面加载时调用
+    loadStep1Logs(1);;
+
+    function renderFileList() {
+        document.getElementById('fileList').innerHTML = uploadedFiles.map((file, idx) => {
+            const totalRows = file.sheets.reduce((sum, s) => sum + (s.total_rows || 0), 0);
+            return `<div class="file-item"><div class="file-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div class="file-info"><div class="file-name">${file.name}</div><div class="file-meta">${file.sheets.length} 个工作表 · ${totalRows} 行数据</div></div><button class="file-remove" onclick="removeFile(${idx})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>`;
+        }).join('');
+    }
+
+    function removeFile(idx) { uploadedFiles.splice(idx, 1); renderFileList(); if (!uploadedFiles.length) document.getElementById('btnStep1Next').disabled = true; }
+
+    function renderMappingUI() {
+        console.log('renderMappingUI called');
+        console.log('uploadedFiles:', uploadedFiles);
+        console.log('standardFields:', standardFields);
+        const container = document.getElementById('mappingContainer');
+        console.log('container:', container);
+        container.innerHTML = '';
+        uploadedFiles.forEach(file => {
+            file.sheets.forEach(sheet => {
+                if (sheet.error || !sheet.headers.length) return;
+                const mapKey = `${file.name}|${sheet.sheet_name}`;
+                const section = document.createElement('div');
+                section.className = 'mapping-section';
+                // 过滤掉空列（以"列"开头的自动命名列）
+                const validHeaders = sheet.headers.filter(h => !h.match(/^列\d+$/));
+                section.innerHTML = `<div class="mapping-title">${file.name} - ${sheet.sheet_name} (${sheet.total_rows} 行)</div><table class="mapping-table"><thead><tr><th>原始列名</th><th>映射到</th><th>数据预览</th></tr></thead><tbody>${validHeaders.map((header, idx) => {
+                    const preview = sheet.preview[0] ? (sheet.preview[0][header] || '') : '';
+                    const autoMatch = autoMatchField(header);
+                    return `<tr><td>${header}</td><td><select class="mapping-select" data-mapkey="${mapKey}" data-header="${header}"><option value="">-- 不导入 --</option>${standardFields.map(f => `<option value="${f.key}" ${autoMatch === f.key ? 'selected' : ''}>${f.label}</option>`).join('')}</select></td><td><span class="mapping-preview">${preview}</span></td></tr>`;
+                }).join('')}</tbody></table>`;
+                container.appendChild(section);
+            });
+        });
+}
+
+    function autoMatchField(header) {
+        const h = header.toLowerCase();
+        const mapping = {
+            // 公司
+            '公司': 'company', 'company': 'company', '公司名': 'company', '公司名称': 'company',
+            // 姓名
+            '姓名': 'name', 'name': 'name', '联系人': 'name', '联系人姓名': 'name', 
+            'customer name': 'name', 'contact': 'name', 'contact name': 'name',
+            //昵称
+            '昵称':'nickname','nickname':'nickname',
+            //传真
+            '传真':'fax', 'fax': 'fax', '传真号码': 'fax',
+            // 职务
+            '职务': 'title', 'title': 'title', '职位': 'title',
+            // 邮箱
+            '邮箱': 'email', 'email': 'email', '邮件': 'email',
+            // 电话
+            '电话': 'phone', 'phone': 'phone', 'tel': 'phone', 'telephone': 'phone',
+            // 手机
+            '手机': 'mobile', 'mobile': 'mobile',
+            // 网站
+            '网站': 'website', 'website': 'website', '网址': 'website', 'websit': 'website', 'web': 'website',
+            // 国家
+            '国家': 'country', 'country': 'country',
+            // 城市
+            '城市': 'city', 'city': 'city',
+            // 地址
+            '地址': 'address', 'address': 'address',
+            // 行业
+            '行业': 'industry', 'industry': 'industry',
+            // 渠道
+            '渠道': 'channel', 'channel': 'channel', '来源': 'channel', 'source': 'channel',
+            // 标签
+            '标签': 'tags', 'tags': 'tags',
+            // 产品
+            '产品': 'product', 'product': 'product',
+            // 备注
+            '备注': 'notes', 'notes': 'notes', '说明': 'notes', 'remark': 'notes', 'remarks': 'notes'
+        };
+        return mapping[h] || '';
+    }
+
+    function getMappings() {
+        const mappings = {};
+        document.querySelectorAll('.mapping-select').forEach(select => {
+            if (!select.value) return;
+            const mapKey = select.dataset.mapkey;
+            if (!mappings[mapKey]) mappings[mapKey] = {};
+            mappings[mapKey][select.value] = select.dataset.header;
+        });
+        return mappings;
+    }
+
+    async function doPreview(page = 1) {
+        showLoading(true);
+        currentPage = page;
+        try {
+            const res = await fetch(`/api/cleaner/preview`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: sessionId, mappings: getMappings(), page, page_size: 50 }) });
+            const data = await res.json();
+            if (data.success) { previewData = data; renderPreviewStats(); renderPreviewTable(); renderPagination(); goToStep(3); }
+            else alert(data.error || '预清洗失败');
+        } catch (err) { alert('预清洗失败: ' + err.message); }
+        showLoading(false);
+    }
+
+    function renderPreviewStats() {
+        const { total, issues } = previewData;
+        const valid = total - (issues.email_invalid || 0) - (issues.no_email || 0) - (issues.dup_batch || 0);
+        document.getElementById('previewStats').innerHTML = `<div class="stat-item success"><div class="stat-value">${total}</div><div class="stat-label">总记录</div></div><div class="stat-item success"><div class="stat-value">${valid}</div><div class="stat-label">有效数据</div></div><div class="stat-item danger"><div class="stat-value">${issues.email_invalid || 0}</div><div class="stat-label">邮箱无效</div></div><div class="stat-item warning"><div class="stat-value">${issues.no_email || 0}</div><div class="stat-label">缺少邮箱</div></div><div class="stat-item warning"><div class="stat-value">${issues.dup_batch || 0}</div><div class="stat-label">批次重复</div></div>`;
+    }
+
+    function renderPreviewTable() {
+        const thead = document.querySelector('#previewTable thead');
+        const tbody = document.querySelector('#previewTable tbody');
+        
+        // 动态获取映射的字段
+        const mappedFields = [];
+        const mappedLabels = [];
+        document.querySelectorAll('.mapping-select').forEach(select => {
+            if (select.value) {
+                const field = select.value;
+                if (!mappedFields.includes(field)) {
+                    mappedFields.push(field);
+                    // 找到对应的中文标签
+                    const label = standardFields.find(f => f.key === field)?.label || field;
+                    mappedLabels.push(label);
+                }
+            }
+        });
+        
+        // 添加问题列
+        mappedFields.push('data_quality');
+        mappedLabels.push('问题');
+        
+        thead.innerHTML = `<tr>${mappedLabels.map(l => `<th>${l}</th>`).join('')}</tr>`;
+        tbody.innerHTML = previewData.records.map(rec => {
+            const rowClass = rec._batch_dup ? 'dup' : (!rec.email_valid ? 'issue' : '');
+            return `<tr class="${rowClass}">${mappedFields.map(f => `<td>${rec[f] || ''}</td>`).join('')}</tr>`;
+        }).join('');
+    }
+
+    function renderPagination() {
+        const { page, total_pages } = previewData;
+        if (total_pages <= 1) { document.getElementById('pagination').innerHTML = ''; return; }
+        document.getElementById('pagination').innerHTML = `<button class="page-btn" ${page <= 1 ? 'disabled' : ''} onclick="doPreview(${page - 1})">上一页</button><span class="page-info">第 ${page} / ${total_pages} 页</span><button class="page-btn" ${page >= total_pages ? 'disabled' : ''} onclick="doPreview(${page + 1})">下一页</button>`;
+    }
+
+    function selectMode(el) { document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected')); el.classList.add('selected'); selectedMode = el.dataset.mode; }
+
+    function updateConfirmStats() {
+        const { total, issues } = previewData;
+        let toImport = total;
+        if (selectedMode === 'new_only') toImport = total - (issues.email_invalid || 0) - (issues.no_email || 0) - (issues.dup_batch || 0);
+        document.getElementById('confirmStats').innerHTML = `<div class="stat-item"><div class="stat-value">${total}</div><div class="stat-label">总记录</div></div><div class="stat-item success"><div class="stat-value">${toImport}</div><div class="stat-label">预计导入</div></div><div class="stat-item"><div class="stat-value">${total - toImport}</div><div class="stat-label">预计跳过</div></div>`;
+    }
+
+    async function doImport() {
+        showLoading(true);
+        try {
+            const res = await fetch(`/api/cleaner/import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: sessionId, mode: selectedMode, decisions: {} }) });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('resultStats').innerHTML = `
+                    <div style="display:flex;gap:20px;justify-content:center;margin:24px 0">
+                        <div style="background:linear-gradient(135deg,#10b981,#34d399);border-radius:12px;padding:24px 40px;text-align:center;min-width:120px;box-shadow:0 4px 12px rgba(16,185,129,0.3)">
+                            <div style="color:white;font-size:36px;font-weight:700">${data.imported}</div>
+                            <div style="color:rgba(255,255,255,0.9);font-size:14px;margin-top:8px">成功导入</div>
+                        </div>
+                        <div style="background:linear-gradient(135deg,#f59e0b,#fbbf24);border-radius:12px;padding:24px 40px;text-align:center;min-width:120px;box-shadow:0 4px 12px rgba(245,158,11,0.3)">
+                            <div style="color:white;font-size:36px;font-weight:700">${data.duplicated || 0}</div>
+                            <div style="color:rgba(255,255,255,0.9);font-size:14px;margin-top:8px">重复跳过</div>
+                        </div>
+                        <div style="background:linear-gradient(135deg,#ef4444,#f87171);border-radius:12px;padding:24px 40px;text-align:center;min-width:120px;box-shadow:0 4px 12px rgba(239,68,68,0.3)">
+                            <div style="color:white;font-size:36px;font-weight:700">${data.skipped_invalid || 0}</div>
+                            <div style="color:rgba(255,255,255,0.9);font-size:14px;margin-top:8px">无效跳过</div>
+                        </div>
+                    </div>
+                `;
+                goToStep(5);
+            } else alert(data.error || '导入失败');
+        } catch (err) { alert('导入失败: ' + err.message); }
+        showLoading(false);
+    }
+
+
+    function showLoading(show) { document.getElementById('loading').classList.toggle('hidden', !show); }
+
+    function resetAll() {
+        currentStep = 1;
+        sessionId = null;
+        uploadedFiles = [];
+        standardFields = [];
+        previewData = { records: [], total: 0, issues: {} };
+        currentPage = 1;
+        selectedMode = 'standard';
+        document.getElementById('fileList').innerHTML = '';
+        document.getElementById('btnStep1Next').disabled = true;
+        document.getElementById('mappingContainer').innerHTML = '';
+        document.getElementById('resultStats').innerHTML = '';
+        document.getElementById('fileInput').value = '';  // 加这行，清空文件选择器
+        document.querySelectorAll('.option-card').forEach((c, i) => c.classList.toggle('selected', i === 0));
+        goToStep(1);
+    }
+
+</script>
+{% endblock %}
+
+
+

@@ -1,0 +1,873 @@
+<!-- templates/history.html -->
+{% extends "index.html" %}
+
+{% block title %}智能客获系统 - 历史记录{% endblock %}
+
+{% block head %}
+<style>
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+    .page-title { font-size: 24px; font-weight: 700; }
+    .page-subtitle { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+
+    /* Tab 栏 */
+    .history-tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 2px solid var(--border-color); }
+    .htab { padding: 12px 24px; border: none; background: transparent; color: var(--text-secondary); font-size: 15px; font-weight: 500; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+    .htab:hover { color: var(--text-primary); }
+    .htab.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+
+    .htab-panel { display: none; }
+    .htab-panel.active { display: block; }
+
+    /* 工具栏 */
+    .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 16px; background: var(--bg-primary); border-radius: var(--radius-lg); }
+    .search-box { flex: 1; max-width: 320px; position: relative; }
+    .search-box input { width: 100%; height: 40px; padding: 0 14px 0 40px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 14px; }
+    .search-box svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-muted); }
+    .filter-select { padding: 9px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 14px; background: var(--bg-primary); cursor: pointer; }
+
+    /* 表格 */
+    .history-table { width: 100%; background: var(--bg-primary); border-radius: var(--radius-lg); overflow: hidden; border-collapse: collapse; table-layout: fixed; }
+    /* .history-table th, .history-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border-color); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 0; } */
+    .history-table th { background: var(--bg-tertiary); font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+    .history-table tr:hover td { background: var(--bg-secondary); }
+    .history-table td.no-ellipsis { overflow: visible; white-space: nowrap; text-overflow: clip; }
+    .history-table td:first-child { white-space: normal; }
+    .history-table th, .history-table td { 
+        padding: 12px 14px; 
+        text-align: left; 
+        border-bottom: 1px solid var(--border-color); 
+        font-size: 13px; 
+        overflow: hidden; 
+        text-overflow: ellipsis; 
+        white-space: nowrap; 
+    }
+    .history-table td { 
+        max-width: 0;  /* 只给 td，不给 th */
+    }
+
+    /* 操作类型徽章 */
+    .op-badge { padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 500; display: inline-block; }
+    .op-badge.create { background: rgba(16,185,129,0.1); color: #10b981; }
+    .op-badge.update { background: rgba(59,130,246,0.1); color: var(--info-color); }
+    .op-badge.delete { background: rgba(239,68,68,0.1); color: #ef4444; }
+    .entity-badge { padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 500; display: inline-block; background: var(--bg-tertiary); color: var(--text-secondary); }
+    .history-table td .op-badge,
+    .history-table td .entity-badge {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* changes 展开 */
+    .changes-cell { white-space: normal !important; overflow: visible !important; }
+    .changes-cell .change-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .change-item { font-size: 12px; line-height: 1.5; }
+    .change-item .field { color: var(--text-muted); }
+    .change-item .old { color: #ef4444; text-decoration: line-through; margin: 0 4px; }
+    .change-item .new { color: #10b981; margin-left: 4px; }
+    .change-item .arrow { color: var(--text-muted); margin: 0 2px; }
+
+    /* clean-history 字段徽章 */
+    .field-badge { padding:2px 8px; border-radius:10px; font-size:12px; background:var(--bg-tertiary); color:var(--text-secondary); display:inline-block; }
+    .type-badge { padding:2px 8px; border-radius:10px; font-size:12px; display:inline-block; }
+    .type-badge.verify { background:rgba(59,130,246,0.1); color:var(--info-color); }
+    .type-badge.repair { background:rgba(245,158,11,0.1); color:#f59e0b; }
+    .type-badge.remove { background:rgba(239,68,68,0.1); color:#ef4444; }
+
+    .result-badge { padding:2px 8px; border-radius:10px; font-size:12px; display:inline-block; }
+    .result-badge.valid, .result-badge.success { background:rgba(16,185,129,0.1); color:#10b981; }
+    .result-badge.invalid, .result-badge.failed { background:rgba(239,68,68,0.1); color:#ef4444; }
+    .result-badge.skipped { background:rgba(156,163,175,0.1); color:var(--text-muted); }
+    .result-badge.repaired { background:rgba(245,158,11,0.1); color:#f59e0b; }
+
+    /* import-history 状态徽章 */
+    .imp-status { padding:2px 8px; border-radius:10px; font-size:12px; display:inline-block; }
+    .imp-status.imported { background:rgba(16,185,129,0.1); color:#10b981; }
+    .imp-status.skipped { background:rgba(156,163,175,0.1); color:var(--text-muted); }
+    .imp-status.failed, .imp-status.error { background:rgba(239,68,68,0.1); color:#ef4444; }
+    .imp-status.imported, .imp-status.new, .imp-status.success { background:rgba(16,185,129,0.1); color:#10b981; }
+    .imp-status.duplicate, .imp-status.skipped { background:rgba(245,158,11,0.1); color:#f59e0b; }
+    .imp-status.failed, .imp-status.error { background:rgba(239,68,68,0.1); color:#ef4444; }
+    .imp-status.updated { background:rgba(59,130,246,0.1); color:var(--info-color); }
+
+    /* 旧值→新值 单元格 */
+    .diff-cell { white-space: normal !important; }
+    .diff-cell .old { color:#ef4444; text-decoration:line-through; }
+    .diff-cell .new { color:#10b981; }
+    .diff-cell .arrow { color:var(--text-muted); margin:0 6px; }
+
+    /* 导入历史来源筛选 tab */
+    .imp-filter-tabs { display:flex; gap:8px; }
+    .imp-ftab { padding:6px 16px; border:1px solid var(--border-color); border-radius:20px; background:var(--bg-primary); font-size:13px; cursor:pointer; color:var(--text-secondary); }
+    .imp-ftab:hover { border-color:var(--primary-color); color:var(--primary-color); }
+    .imp-ftab.active { background:var(--primary-gradient); color:#fff; border-color:transparent; }
+
+    /* 批次卡片 */
+    .imp-card-list { display:flex; flex-direction:column; gap:12px; }
+    .imp-card { background:var(--bg-primary); border-radius:var(--radius-lg); padding:20px; display:flex; align-items:center; gap:20px; box-shadow:0 1px 3px rgba(0,0,0,0.05); transition:all 0.2s; }
+    .imp-card:hover { box-shadow:0 4px 12px rgba(0,0,0,0.08); }
+    .imp-card-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:22px; }
+    .imp-card-icon.customs   { background:#dbeafe; color:#2563eb; }   /* 蓝色 - 海关 */
+    .imp-card-icon.excel     { background:#dcfce7; color:#10b981; }   /* 绿色 - Excel */
+    .imp-card-icon.instagram { background:#fce7f3; color:#db2777; }   /* 粉色 - 社媒 */
+    .imp-card-icon.manual    { background:#ede9fe; color:#7c3aed; }   /* 紫色 - 手动 */
+    .imp-card-icon.other     { background:#f3f4f6; color:#6b7280; }   /* 灰色 - 其他 */
+    .imp-card-icon svg { width:24px; height:24px; }
+    .imp-card-body { flex:1; min-width:0; }
+    .imp-card-head { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+    .imp-card-title { font-size:15px; font-weight:600; color:var(--text-primary); }
+    .imp-card-file { font-size:13px; color:var(--text-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:400px; }
+    .imp-card-meta { display:flex; align-items:center; gap:12px; font-size:13px; color:var(--text-muted); flex-wrap:wrap; }
+    .imp-card-meta .meta-time { display:inline-flex; align-items:center; gap:4px; }
+    .imp-card-meta .badge-new { padding:2px 8px; border-radius:10px; background:rgba(16,185,129,0.1); color:#10b981; font-size:12px; }
+    .imp-card-meta .badge-dup { padding:2px 8px; border-radius:10px; background:rgba(245,158,11,0.1); color:#f59e0b; font-size:12px; }
+    .imp-card-meta .badge-err { padding:2px 8px; border-radius:10px; background:rgba(239,68,68,0.1); color:#ef4444; font-size:12px; }
+
+    /* 进度条 */
+    .imp-progress-wrap { flex:1.2; min-width:160px; display:flex; align-items:center; gap:12px; margin-left:38px; }
+    .imp-progress { flex:1; height:8px; background:#f1f5f9; border-radius:4px; overflow:hidden; display:flex; }
+    .imp-progress .bar-dup { background:#f59e0b; height:100%; }   /* 琥珀色，和"重复"徽章一致 */
+    .imp-progress .bar-error { background:#ef4444; height:100%; } /* error 从橙色改成红色，区分度更高 */
+    .imp-progress .bar-success { background:#10b981; height:100%; }
+    .imp-progress-text { font-size:13px; color:var(--text-secondary); font-weight:500; white-space:nowrap; }
+
+    .imp-card-actions { display:flex; gap:6px; flex-shrink:0; }
+    .imp-card-actions button { width:36px; height:36px; border:1px solid var(--border-color); background:var(--bg-primary); border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--text-muted); }
+    .imp-card-actions button:hover { background:var(--bg-tertiary); color:var(--primary-color); }
+    .imp-card-actions svg { width:16px; height:16px; }
+
+    /* 分页 */
+    .pagination { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 20px; padding: 16px; }
+    .page-btn { padding: 7px 14px; border: 1px solid var(--border-color); background: var(--bg-primary); border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; }
+    .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .pagination select, .pagination input { padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 6px; margin: 0 4px; }
+
+    .imp-status-cards { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px; }
+    .imp-status-card { background:var(--bg-primary); border:2px solid var(--border-color); border-radius:var(--radius-md); padding:14px; text-align:center; cursor:pointer; transition:all 0.2s; }
+    .imp-status-card:hover { border-color:var(--primary-color); }
+    .imp-status-card.active { border-color:var(--primary-color); background:rgba(99,102,241,0.05); }
+    .imp-sc-value { font-size:24px; font-weight:700; color:var(--text-primary); }
+    .imp-sc-label { font-size:12px; color:var(--text-secondary); margin-top:4px; }
+
+    /* ===== 抽屉基础样式 ===== */
+    .drawer-overlay {
+        display: none;
+        position: fixed; inset: 0;
+        background: rgba(0,0,0,0.45);
+        z-index: 1500;
+    }
+    .drawer-overlay.show { display: block; }
+
+    .drawer {
+        position: fixed; top: 0; right: -1120px;
+        width: 1100px; max-width: 95vw;
+        height: 100vh; background: var(--bg-primary);
+        z-index: 1600; display: flex; flex-direction: column;
+        box-shadow: -4px 0 24px rgba(0,0,0,0.1);
+        transition: right 0.3s ease;
+    }
+    .drawer.open { right: 0; }
+
+    .drawer-header {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 16px 24px; border-bottom: 1px solid var(--border-color);
+    }
+    .drawer-header h3 { font-size: 18px; font-weight: 600; margin: 0; }
+    .drawer-close { font-size: 24px; cursor: pointer; color: var(--text-muted); padding: 4px 12px; user-select: none; }
+    .drawer-close:hover { color: var(--text-primary); }
+
+    .drawer-body { flex: 1; padding: 20px 24px; overflow-y: auto; }
+    .drawer-footer {
+        padding: 16px 24px; border-top: 1px solid var(--border-color);
+        display: flex; justify-content: flex-end; gap: 8px;
+    }
+
+    .op-badge.enable { background: rgba(16,185,129,0.1); color: #10b981; }
+    .op-badge.disable { background: rgba(107,114,128,0.1); color: #6b7280; }
+    .op-badge.set_default { background: rgba(245,158,11,0.1); color: #f59e0b; }
+
+    .empty-tip { text-align: center; padding: 60px 20px; color: var(--text-muted); background: var(--bg-primary); border-radius: var(--radius-lg); }
+    .loading-tip { text-align: center; padding: 40px; color: var(--text-muted); }
+    #toast { display:none;position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:14px 26px;border-radius:10px;color:white;font-size:14px;z-index:9999;box-shadow:0 8px 32px rgba(0,0,0,0.2); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">历史记录</h1>
+        <p class="page-subtitle">查看所有录入、导入、清洗、转化的历史记录</p>
+    </div>
+</div>
+
+<div class="history-tabs">
+    <button class="htab active" data-tab="op" onclick="switchHistoryTab('op')">操作日志</button>
+    <button class="htab" data-tab="import" onclick="switchHistoryTab('import')">导入历史</button>
+    <button class="htab" data-tab="clean" onclick="switchHistoryTab('clean')">清洗历史</button>
+    <button class="htab" data-tab="convert" onclick="switchHistoryTab('convert')">转化历史</button>
+</div>
+
+<!-- Tab 1: 录入历史（操作日志） -->
+<div class="htab-panel active" id="tab-op">
+    <div class="toolbar">
+        <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="opSearch" placeholder="搜索公司名或操作人..." onkeyup="if(event.key==='Enter')loadOpLogs(1)">
+        </div>
+        <select class="filter-select" id="opEntityType" onchange="loadOpLogs(1)">
+            <option value="">全部类型</option>
+            <option value="lead">线索</option>
+            <option value="contact">客户</option>
+            <option value="email_template">模板</option>
+            <option value="template_category">分类</option>  <!-- 新增 -->
+        </select>
+        <select class="filter-select" id="opOperation" onchange="loadOpLogs(1)">
+            <option value="">全部操作</option>
+            <option value="create">新增</option>
+            <option value="update">编辑</option>
+            <option value="delete">删除</option>
+            <option value="enable">启用</option>          <!-- 新增 -->
+            <option value="disable">禁用</option>         <!-- 新增 -->
+            <option value="set_default">设为默认</option>  <!-- 新增 -->
+        </select>
+        <select class="filter-select" id="opSource" onchange="loadOpLogs(1)">
+            <option value="">全部来源</option>
+            <option value="leads_pool">线索池-单条</option>
+            <option value="leads_pool_bulk">线索池-批量</option>
+            <option value="contact_list">客户列表</option>
+            <option value="template_manage">模板管理</option>  <!-- 新增 -->
+        </select>
+        <select class="filter-select" id="opOperator" onchange="loadOpLogs(1)">
+            <option value="">全部操作人</option>
+        </select>
+        <span style="margin-left:auto;font-size:13px;color:var(--text-muted);">共 <strong id="opTotal" style="color:var(--primary-color);">0</strong> 条</span>
+    </div>
+    <table class="history-table">
+        <thead><tr>
+            <th style="width:150px;">时间</th>
+            <th style="width:70px;" class="no-ellipsis">类型</th>
+            <th style="width:70px;" class="no-ellipsis">操作</th>
+            <th style="width:180px;">对象</th>
+            <th>变更内容</th>
+            <th style="width:100px;">操作人</th>
+            <th style="width:140px;">来源</th>
+        </tr></thead>
+        <tbody id="opTableBody"></tbody>
+    </table>
+    <div id="opEmpty" class="empty-tip" style="display:none;">暂无记录</div>
+    <div class="pagination" id="opPagination"></div>
+</div>
+
+<!-- Tab 2/3/4 占位：后面 part 再填 -->
+<div class="htab-panel" id="tab-import">
+    <!-- 来源筛选 -->
+    <div class="toolbar" style="flex-wrap:wrap;">
+        <span style="font-size:13px;color:var(--text-secondary);margin-right:8px;">🔽 筛选来源：</span>
+        <div class="imp-filter-tabs" id="impFilterTabs">
+            <button class="imp-ftab active" data-source="" onclick="filterImportSource('')">全部</button>
+            <button class="imp-ftab" data-source="excel" onclick="filterImportSource('excel')">Excel</button>
+            <button class="imp-ftab" data-source="instagram" onclick="filterImportSource('instagram')">社媒图片</button>
+            <button class="imp-ftab" data-source="customs" onclick="filterImportSource('customs')">海关数据</button>
+        </div>
+        <span style="margin-left:auto;font-size:13px;color:var(--text-muted);">共 <strong id="impTotal" style="color:var(--primary-color);">0</strong> 批</span>
+    </div>
+
+    <!-- 批次卡片列表 -->
+    <div id="impCardList" class="imp-card-list"></div>
+    <div id="impEmpty" class="empty-tip" style="display:none;">暂无记录</div>
+    <div class="pagination" id="impPagination"></div>
+</div>
+<div class="htab-panel" id="tab-clean">
+    <div class="toolbar">
+        <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="cleanSearch" placeholder="搜索姓名、公司、邮箱..." onkeyup="if(event.key==='Enter')loadCleanLogs(1)">
+        </div>
+        <select class="filter-select" id="cleanField" onchange="loadCleanLogs(1)">
+            <option value="">全部字段</option>
+            <option value="email">邮箱</option>
+            <option value="phone">电话</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="company">公司</option>
+            <option value="name">姓名</option>
+        </select>
+        <select class="filter-select" id="cleanType" onchange="loadCleanLogs(1)">
+            <option value="">全部类型</option>
+            <option value="verify">验证</option>
+            <option value="repair">修复</option>
+            <option value="remove">移除</option>
+        </select>
+        <select class="filter-select" id="cleanResult" onchange="loadCleanLogs(1)">
+            <option value="">全部结果</option>
+            <option value="valid">有效</option>
+            <option value="invalid">无效</option>
+            <option value="repaired">已修复</option>
+            <option value="skipped">跳过</option>
+        </select>
+        <select class="filter-select" id="cleanOperator" onchange="loadCleanLogs(1)">
+            <option value="">全部操作人</option>
+        </select>
+        <span style="margin-left:auto;font-size:13px;color:var(--text-muted);">共 <strong id="cleanTotal" style="color:var(--primary-color);">0</strong> 条</span>
+    </div>
+    <table class="history-table">
+        <thead><tr>
+            <th style="width:160px;">时间</th>
+            <th style="width:120px;">线索姓名</th>
+            <th style="width:200px;">公司</th>
+            <th style="width:90px;">字段</th>
+            <th>旧值 → 新值</th>
+            <th style="width:80px;" class="no-ellipsis">类型</th>
+            <th style="width:80px;" class="no-ellipsis">结果</th>
+            <th style="width:100px;">操作员</th>
+            <th style="width:80px;">错误信息</th>
+        </tr></thead>
+        <tbody id="cleanTableBody"></tbody>
+    </table>
+    <div id="cleanEmpty" class="empty-tip" style="display:none;">暂无记录</div>
+    <div class="pagination" id="cleanPagination"></div>
+</div>
+<div class="htab-panel" id="tab-convert">
+    <div class="toolbar">
+        <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="convSearch" placeholder="搜索姓名、公司、邮箱..." onkeyup="if(event.key==='Enter')loadConvertLogs(1)">
+        </div>
+        <select class="filter-select" id="convResult" onchange="loadConvertLogs(1)">
+            <option value="">全部结果</option>
+            <option value="success">成功</option>
+            <option value="skipped">跳过</option>
+            <option value="failed">失败</option>
+        </select>
+        <select class="filter-select" id="convOperator" onchange="loadConvertLogs(1)">
+            <option value="">全部操作人</option>
+        </select>
+        <span style="margin-left:auto;font-size:13px;color:var(--text-muted);">共 <strong id="convTotal" style="color:var(--primary-color);">0</strong> 条</span>
+    </div>
+    <table class="history-table">
+        <thead><tr>
+            <th style="width:160px;">时间</th>
+            <th style="width:200px;">姓名</th>
+            <th style="width:350px;">公司</th>
+            <th style="width:350px;">邮箱</th>
+            <th style="width:120px;" class="no-ellipsis">结果</th>
+            <th style="width:100px;">操作员</th>
+            <th>错误信息</th>
+        </tr></thead>
+        <tbody id="convTableBody"></tbody>
+    </table>
+    <div id="convEmpty" class="empty-tip" style="display:none;">暂无记录</div>
+    <div class="pagination" id="convPagination"></div>
+</div>
+
+<!-- ===== 导入批次详情抽屉 ===== -->
+<div class="drawer-overlay" id="impDrawerOverlay" onclick="closeImpDrawer()"></div>
+<div class="drawer" id="impDrawer" style="width:1100px;max-width:95vw;">
+    <div class="drawer-header">
+        <h3 id="impDrawerTitle">批次详情</h3>
+        <span class="drawer-close" onclick="closeImpDrawer()">×</span>
+    </div>
+    <div class="drawer-body">
+        <div class="imp-sub" id="impDrawerSub" style="color:var(--text-secondary);font-size:13px;margin-bottom:16px;"></div>
+
+        <!-- 状态筛选卡片 -->
+        <div class="imp-status-cards">
+            <div class="imp-status-card active" data-status="all" onclick="filterImpDetailByStatus('all')">
+                <div class="imp-sc-value" id="impCountAll">0</div><div class="imp-sc-label">全部</div>
+            </div>
+            <div class="imp-status-card" data-status="imported" onclick="filterImpDetailByStatus('imported')">
+                <div class="imp-sc-value" id="impCountImported" style="color:#10b981;">0</div><div class="imp-sc-label">已导入</div>
+            </div>
+            <div class="imp-status-card" data-status="duplicate" onclick="filterImpDetailByStatus('duplicate')">
+                <div class="imp-sc-value" id="impCountDuplicate" style="color:#f59e0b;">0</div><div class="imp-sc-label">重复/跳过</div>
+            </div>
+            <div class="imp-status-card" data-status="error" onclick="filterImpDetailByStatus('error')">
+                <div class="imp-sc-value" id="impCountError" style="color:#ef4444;">0</div><div class="imp-sc-label">错误</div>
+            </div>
+        </div>
+
+        <div style="margin-bottom:8px;font-size:14px;color:var(--text-secondary);">行详情 (<span id="impRowCount">0</span> 条)</div>
+        <div style="overflow-x:auto;border:1px solid var(--border-color);border-radius:var(--radius-sm);">
+            <table class="history-table" style="margin:0;min-width:100%;">
+                <thead id="impDetailHead"></thead>
+                <tbody id="impDetailBody"></tbody>
+            </table>
+        </div>
+    </div>
+    <div class="drawer-footer">
+        <button class="btn btn-outline" onclick="closeImpDrawer()">关闭</button>
+        <button class="btn btn-primary" id="impExportBtn">📥 导出报告</button>
+    </div>
+</div>
+
+<div id="toast"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ==================== Tab 切换 ====================
+let currentTab = 'op';
+
+function switchHistoryTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.htab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.htab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
+    // 首次进入该 tab 时才发请求
+    if (tab === 'op' && !window._opLoaded) { loadOpLogs(1); window._opLoaded = true; }
+    if (tab === 'import' && !window._impLoaded) { loadImportLogs(1); window._impLoaded = true; }
+    if (tab === 'clean' && !window._cleanLoaded) { loadCleanLogs(1); window._cleanLoaded = true; }
+    if (tab === 'convert' && !window._convLoaded) { loadConvertLogs(1); window._convLoaded = true; }
+}
+
+// ==================== 录入历史（操作日志） ====================
+let opPage = 1;
+let opPageSize = 20;
+
+async function loadOpLogs(page) {
+    if (typeof page !== 'number') page = 1;
+    opPage = page;
+    const search = document.getElementById('opSearch').value.trim();
+    const entityType = document.getElementById('opEntityType').value;
+    const operation = document.getElementById('opOperation').value;
+    const source = document.getElementById('opSource')?.value || '';
+    const operatorId = document.getElementById('opOperator')?.value || '';
+    let url = `/api/operation-logs?page=${page}&page_size=${opPageSize}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    if (entityType) url += `&entity_type=${entityType}`;
+    if (operation) url += `&operation=${operation}`;
+    if (source) url += `&source=${encodeURIComponent(source)}`;
+    if (operatorId) url += `&operator_id=${encodeURIComponent(operatorId)}`;
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.success) { showToast(data.error || '加载失败', 'error'); return; }
+        document.getElementById('opTotal').textContent = data.total;
+        renderOpTable(data.data);
+        renderPagination('op', data.total, data.page, data.page_size, loadOpLogs, 'setOpPageSize');
+    } catch (e) { showToast('网络错误', 'error'); }
+}
+
+function renderOpTable(rows) {
+    const tbody = document.getElementById('opTableBody');
+    const empty = document.getElementById('opEmpty');
+    if (!rows || rows.length === 0) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+    empty.style.display = 'none';
+    const opLabels = { create: '新增', update: '编辑', delete: '删除', enable: '启用', disable: '禁用', set_default: '设为默认' };
+    const entityLabels = { lead: '线索', contact: '客户', email_template: '模板', template_category: '分类' };
+    tbody.innerHTML = rows.map(r => `
+        <tr>
+            <td title="${esc(r.created_at)}">${esc(r.created_at)}</td>
+            <td class="no-ellipsis"><span class="entity-badge">${entityLabels[r.entity_type] || r.entity_type}</span></td>
+            <td class="no-ellipsis"><span class="op-badge ${r.operation}">${opLabels[r.operation] || r.operation}</span></td>
+            <td title="${esc(r.entity_company)}">${esc(r.entity_company) || '-'}</td>
+            <td class="changes-cell">${renderChanges(r)}</td>
+            <td title="${esc(r.operator_name)}">${esc(r.operator_name) || '-'}</td>
+            <td title="${esc(r.source)}">${esc(r.source) || '-'}</td>
+        </tr>
+    `).join('');
+}
+
+// ==================== 导入历史 ====================
+let impPage = 1, impPageSize = 20;
+let impSourceFilter = '';
+
+function filterImportSource(source) {
+    impSourceFilter = source;
+    document.querySelectorAll('.imp-ftab').forEach(b => b.classList.toggle('active', b.dataset.source === source));
+    loadImportLogs(1);
+}
+
+async function loadImportLogs(page) {
+    if (typeof page !== 'number') page = 1;
+    impPage = page;
+    const operatorId = document.getElementById('impOperator')?.value || '';
+    let url = `/api/cleaner/import-logs?page=${page}&page_size=${impPageSize}`;
+    if (impSourceFilter) url += `&source_type=${encodeURIComponent(impSourceFilter)}`;
+    if (operatorId) url += `&operator_id=${encodeURIComponent(operatorId)}`;
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.success) { showToast(data.error || '加载失败', 'error'); return; }
+        document.getElementById('impTotal').textContent = data.total || 0;
+        renderImportCards(data.logs || []);
+        renderPagination('imp', data.total || 0, data.page || 1, data.page_size || impPageSize, loadImportLogs, 'setImpPageSize');
+    } catch (e) { showToast('网络错误', 'error'); }
+}
+
+function renderImportCards(rows) {
+    const el = document.getElementById('impCardList');
+    const empty = document.getElementById('impEmpty');
+    if (!rows.length) { el.innerHTML = ''; empty.style.display = ''; return; }
+    empty.style.display = 'none';
+    const sourceMeta = {
+        customs:    { label:'海关数据导入', icon:'📊' },
+        excel:      { label:'Excel 导入',   icon:'📑' },
+        instagram:  { label:'社媒图片导入', icon:'📸' },
+        manual:     { label:'手动录入',     icon:'✏️' },
+    };
+    el.innerHTML = rows.map(r => {
+        const meta = sourceMeta[r.source_type] || { label: r.source_type || '其他', icon:'📦' };
+        const total = r.total_count || 0;
+        const success = r.success_count || 0;
+        const errors = r.error_count || 0;
+        const dup = r.duplicate_count || 0;
+        const newCnt = r.new_count || 0;
+        const rate = total > 0 ? Math.round(success * 100 / total) : 0;
+        const successPct = total > 0 ? (success * 100 / total) : 0;
+        const errorPct = total > 0 ? (errors * 100 / total) : 0;
+        const dupPct = total > 0 ? (dup * 100 / total) : 0; 
+        return `
+            <div class="imp-card">
+                <div class="imp-card-icon ${esc(r.source_type) || 'other'}">${meta.icon}</div>
+                <div class="imp-card-body">
+                    <div class="imp-card-head">
+                        <span class="imp-card-title">${esc(meta.label)}</span>
+                        <span class="imp-card-file" title="${esc(r.filename)}">${esc(r.filename) || '-'}</span>
+                    </div>
+                    <div class="imp-card-meta">
+                        <span class="meta-time">📅 ${esc(r.created_at)}</span>
+                        <span>👤 ${esc(r.operator_name) || '-'}</span>
+                        <span>共 <strong>${total}</strong> 条</span>
+                        ${newCnt ? `<span class="badge-new">+${newCnt} 新增</span>` : ''}
+                        ${dup ? `<span class="badge-dup">${dup} 重复</span>` : ''}
+                        ${errors ? `<span class="badge-err">${errors} 错误</span>` : ''}
+                    </div>
+                </div>
+                <div class="imp-progress-wrap">
+                    <div class="imp-progress">
+                        <div class="bar-success" style="width:${successPct}%;"></div>
+                        <div class="bar-dup" style="width:${dupPct}%;"></div>
+                        <div class="bar-error" style="width:${errorPct}%;"></div>
+                    </div>
+                    <div class="imp-progress-text">${rate}%成功</div>
+                </div>
+                <div class="imp-card-actions">
+                    <button title="查看详情" onclick="viewImportBatchDetail('${esc(r.batch_code)}')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                    <button title="下载" onclick="exportImportBatch('${esc(String(r.id))}')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// ==================== 批次详情抽屉 ====================
+let _impDetailRows = [];
+let _impDetailSourceType = '';
+let _impDetailFilter = 'all';
+let _impDetailBatchCode = '';
+
+async function viewImportBatchDetail(batchCode) {
+    _impDetailBatchCode = batchCode;
+    // 找到这条批次的原始数据（为了显示标题、文件名）
+    const rows = document.querySelectorAll('#impCardList .imp-card');
+    // 简单点：直接从接口拉完整数据
+    document.getElementById('impDrawerTitle').textContent = '批次详情';
+    document.getElementById('impDrawerSub').textContent = `批次号：${batchCode}`;
+    document.getElementById('impDetailHead').innerHTML = '<tr><th>加载中...</th></tr>';
+    document.getElementById('impDetailBody').innerHTML = '';
+    document.getElementById('impDrawerOverlay').classList.add('show');
+    document.getElementById('impDrawer').classList.add('open');
+    document.body.style.overflow = 'hidden';
+
+    try {
+        const res = await fetch(`/api/cleaner/import-logs/${encodeURIComponent(batchCode)}/details`);
+        const data = await res.json();
+        if (!data.success) { showToast(data.error || '加载失败', 'error'); return; }
+        _impDetailRows = data.rows || [];
+        _impDetailSourceType = data.source_type || 'excel';
+        _impDetailFilter = 'all';
+        document.querySelectorAll('#impDrawer .imp-status-card').forEach(c => c.classList.toggle('active', c.dataset.status === 'all'));
+        updateImpStatusCounts(_impDetailRows);
+        renderImpDetailTable(_impDetailRows, _impDetailSourceType);
+        document.getElementById('impExportBtn').onclick = () => {
+            window.location.href = `/api/cleaner/import-logs/${encodeURIComponent(batchCode)}/export`;
+        };
+    } catch (e) { showToast('网络错误', 'error'); }
+}
+
+function closeImpDrawer() {
+    document.getElementById('impDrawerOverlay').classList.remove('show');
+    document.getElementById('impDrawer').classList.remove('open');
+    document.body.style.overflow = '';
+}
+
+function updateImpStatusCounts(rows) {
+    const c = { all: rows.length, imported: 0, duplicate: 0, error: 0 };
+    rows.forEach(r => {
+        const s = r.status;
+        if (s === 'success' || s === 'imported' || s === 'new') c.imported++;
+        else if (s === 'duplicate' || s === 'skipped') c.duplicate++;
+        else if (s === 'error') c.error++;
+    });
+    document.getElementById('impCountAll').textContent = c.all;
+    document.getElementById('impCountImported').textContent = c.imported;
+    document.getElementById('impCountDuplicate').textContent = c.duplicate;
+    document.getElementById('impCountError').textContent = c.error;
+}
+
+function filterImpDetailByStatus(status) {
+    _impDetailFilter = status;
+    document.querySelectorAll('#impDrawer .imp-status-card').forEach(c => c.classList.toggle('active', c.dataset.status === status));
+    let rows = _impDetailRows;
+    if (status === 'imported') rows = _impDetailRows.filter(r => ['success','imported','new'].includes(r.status));
+    else if (status === 'duplicate') rows = _impDetailRows.filter(r => ['duplicate','skipped'].includes(r.status));
+    else if (status === 'error') rows = _impDetailRows.filter(r => r.status === 'error');
+    renderImpDetailTable(rows, _impDetailSourceType);
+}
+
+function renderImpDetailTable(rows, sourceType) {
+    const thead = document.getElementById('impDetailHead');
+    const tbody = document.getElementById('impDetailBody');
+    document.getElementById('impRowCount').textContent = rows.length;
+
+    if (!rows.length) {
+        thead.innerHTML = '<tr><th>状态</th><th>信息</th></tr>';
+        tbody.innerHTML = '<tr><td colspan="2" style="text-align:center;padding:40px;color:var(--text-muted);">暂无数据</td></tr>';
+        return;
+    }
+
+    const fieldLabels = {
+        row_num:'行号', status:'状态', name:'姓名', nickname:'姓名', company:'公司', title:'职位',
+        email:'邮箱', phone:'电话', mobile:'手机', whatsapp:'WhatsApp', website:'网站',
+        address:'地址', country:'国家', city:'城市', birthday:'生日',
+        linkedin:'LinkedIn', facebook:'Facebook', twitter:'Twitter', instagram:'Instagram',
+        channel:'渠道', industry:'行业', tags:'标签', product:'产品', notes:'备注', fax:'传真',
+        trade_date:'日期', hs_code:'HS编码', supplier:'供应商', origin_country:'原产国',
+        export_country:'销售国', trade_type:'贸易类型', quantity:'数量', amount:'金额',
+        weight:'重量', detail_info:'详单信息'
+    };
+
+    let activeFields;
+    if (sourceType === 'social' || sourceType === 'instagram') {
+        activeFields = ['row_num','status','nickname','company','title','email','phone','whatsapp','website','address','country','city','linkedin','facebook','twitter','instagram'];
+    } else if (sourceType === 'customs') {
+        activeFields = ['row_num','status','trade_date','country','company','export_country','supplier','origin_country','hs_code','product','trade_type','quantity','amount','weight'];
+    } else {
+        activeFields = ['row_num','status','name','company','email','phone','mobile','website','address','country','city','industry','tags','product','notes'];
+    }
+
+    thead.innerHTML = '<tr>' + activeFields.map(f => `<th style="white-space:nowrap;">${esc(fieldLabels[f] || f)}</th>`).join('') + '</tr>';
+
+    const statusClass = { imported:'imported', new:'new', success:'success', updated:'updated', duplicate:'duplicate', skipped:'skipped', error:'error' };
+    const statusLabel = { imported:'已导入', new:'已导入', success:'已导入', updated:'已更新', duplicate:'重复', skipped:'跳过', error:'错误' };
+
+    tbody.innerHTML = rows.map(r => {
+        return '<tr>' + activeFields.map(f => {
+            if (f === 'status') {
+                const s = r.status || 'imported';
+                return `<td class="no-ellipsis"><span class="imp-status ${statusClass[s]||''}">${esc(statusLabel[s]||s)}</span></td>`;
+            }
+            const val = r[f] || '-';
+            return `<td title="${esc(val)}">${esc(val)}</td>`;
+        }).join('') + '</tr>';
+    }).join('');
+}
+
+function exportImportBatch(logId) {
+    window.location.href = `/api/cleaner/import-logs/${logId}/export`;
+}
+
+// ==================== 清洗历史 ====================
+let cleanPage = 1, cleanPageSize = 20;
+async function loadCleanLogs(page) {
+    if (typeof page !== 'number') page = 1;
+    cleanPage = page;
+    const search = document.getElementById('cleanSearch').value.trim();
+    const field = document.getElementById('cleanField')?.value || '';
+    const type = document.getElementById('cleanType')?.value || '';
+    const result = document.getElementById('cleanResult')?.value || '';
+    const operatorId = document.getElementById('cleanOperator')?.value || '';
+    let url = `/api/clean-history?page=${page}&page_size=${cleanPageSize}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    if (field) url += `&field=${encodeURIComponent(field)}`;
+    if (type) url += `&type=${encodeURIComponent(type)}`;
+    if (result) url += `&result=${encodeURIComponent(result)}`;
+    if (operatorId) url += `&operator_id=${encodeURIComponent(operatorId)}`;
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.success) { showToast(data.error || '加载失败', 'error'); return; }
+        document.getElementById('cleanTotal').textContent = data.total || 0;
+        renderCleanTable(data.data || []);
+        renderPagination('clean', data.total || 0, data.page || 1, data.page_size || cleanPageSize, loadCleanLogs, 'setCleanPageSize');
+    } catch (e) { showToast('网络错误', 'error'); }
+}
+
+function renderCleanTable(rows) {
+    const tbody = document.getElementById('cleanTableBody');
+    const empty = document.getElementById('cleanEmpty');
+    if (!rows.length) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+    empty.style.display = 'none';
+    const typeLabels = { verify:'验证', repair:'修复', remove:'移除' };
+    const resultLabels = { valid:'有效', invalid:'无效', repaired:'已修复', skipped:'跳过', success:'成功', failed:'失败' };
+    tbody.innerHTML = rows.map(r => `
+        <tr>
+            <td title="${esc(r.created_at)}">${esc(r.created_at) || '-'}</td>
+            <td title="${esc(r.lead_name)}">${esc(r.lead_name) || '-'}</td>
+            <td title="${esc(r.lead_company)}">${esc(r.lead_company) || '-'}</td>
+            <td class="no-ellipsis"><span class="field-badge">${esc(fieldLabel(r.field_name))}</span></td>
+            <td class="diff-cell">
+                <span class="old">${esc(r.old_value) || '（空）'}</span>
+                <span class="arrow">→</span>
+                <span class="new">${esc(r.new_value) || '（空）'}</span>
+            </td>
+            <td class="no-ellipsis"><span class="type-badge ${esc(r.clean_type)}">${typeLabels[r.clean_type] || r.clean_type || '-'}</span></td>
+            <td class="no-ellipsis"><span class="result-badge ${esc(r.clean_result)}">${resultLabels[r.clean_result] || r.clean_result || '-'}</span></td>
+            <td title="${esc(r.operator_name)}">${esc(r.operator_name) || '-'}</td>    
+            <td title="${esc(r.error_msg)}">${esc(r.error_msg) || '-'}</td>
+        </tr>
+    `).join('');
+}
+
+// ==================== 转化历史 ====================
+let convPage = 1, convPageSize = 20;
+async function loadConvertLogs(page) {
+    if (typeof page !== 'number') page = 1;
+    convPage = page;
+    const search = document.getElementById('convSearch').value.trim();
+    const result = document.getElementById('convResult').value;
+    const operatorId = document.getElementById('convOperator')?.value || '';
+    let url = `/api/convert-history?page=${page}&page_size=${convPageSize}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    if (result) url += `&result=${result}`;
+    if (operatorId) url += `&operator_id=${encodeURIComponent(operatorId)}`;
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.success) { showToast(data.error || '加载失败', 'error'); return; }
+        document.getElementById('convTotal').textContent = data.total || 0;
+        renderConvertTable(data.data || []);
+        renderPagination('conv', data.total || 0, data.page || 1, data.page_size || convPageSize, loadConvertLogs, 'setConvPageSize');
+    } catch (e) { showToast('网络错误', 'error'); }
+}
+
+function renderConvertTable(rows) {
+    const tbody = document.getElementById('convTableBody');
+    const empty = document.getElementById('convEmpty');
+    if (!rows.length) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+    empty.style.display = 'none';
+    const resultLabels = { success:'成功', skipped:'跳过', failed:'失败' };
+    tbody.innerHTML = rows.map(r => `
+        <tr>
+            <td title="${esc(r.created_at)}">${esc(r.created_at) || '-'}</td>
+            <td title="${esc(r.name)}">${esc(r.name) || '-'}</td>
+            <td title="${esc(r.company)}">${esc(r.company) || '-'}</td>
+            <td title="${esc(r.email)}">${esc(r.email) || '-'}</td>
+            <td class="no-ellipsis"><span class="result-badge ${esc(r.convert_result)}">${resultLabels[r.convert_result] || r.convert_result || '-'}</span></td>
+            <td title="${esc(r.operator_name)}">${esc(r.operator_name) || '-'}</td>
+            <td title="${esc(r.error_msg)}">${esc(r.error_msg) || '-'}</td>
+            
+        </tr>
+    `).join('');
+}
+
+// 把 changes 或 snapshot 渲染成可读的形式
+function renderChanges(r) {
+    if (r.operation === 'update' && r.changes) {
+        const items = Object.entries(r.changes).map(([field, diff]) => `
+            <div class="change-item">
+                <span class="field">${esc(fieldLabel(field))}：</span>
+                <span class="old">${esc(diff.old) || '（空）'}</span>
+                <span class="arrow">→</span>
+                <span class="new">${esc(diff.new) || '（空）'}</span>
+            </div>
+        `).join('');
+        return items || '-';
+    }
+    if (r.operation === 'create' && r.snapshot) {
+        const s = r.snapshot;
+        const parts = [];
+        if (s.name) parts.push(`${esc(s.name)}`);
+        if (s.email) parts.push(`${esc(s.email)}`);
+        if (s.phone) parts.push(`${esc(s.phone)}`);
+        if (s.country) parts.push(`${esc(s.country)}`);
+        return `<div class="change-item">${parts.join(' · ') || '（创建）'}</div>`;
+    }
+    if (r.operation === 'delete' && r.snapshot) {
+        const s = r.snapshot;
+        return `<div class="change-item"><span class="field">删除：</span>${esc(s.name || '-')}</div>`;
+    }
+    return '-';
+}
+
+function fieldLabel(f) {
+    const map = {
+        name:'名称', nickname:'昵称', company:'公司', email:'邮箱', phone:'电话', mobile:'手机',
+        whatsapp:'WhatsApp', country:'国家', city:'城市', address:'地址', industry:'行业',
+        product:'产品', status:'状态', tags:'标签', notes:'备注', channel:'渠道',
+        source_type:'来源', title:'职位', birthday:'生日', website:'网站',
+        linkedin:'LinkedIn', facebook:'Facebook', twitter:'Twitter', instagram:'Instagram'
+    };
+    return map[f] || f;
+}
+
+// ==================== 公共 ====================
+function esc(s) {
+    if (s == null) return '';
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderPagination(prefix, total, page, size, loader, sizeSetter) {
+    const totalPages = Math.ceil(total / size);
+    const el = document.getElementById(prefix + 'Pagination');
+    if (total === 0) { el.innerHTML = ''; return; }
+    el.innerHTML = `
+        <button class="page-btn" ${page<=1?'disabled':''} onclick="${loader.name}(${page-1})">上一页</button>
+        <span>${page} / ${totalPages}页</span>
+        <button class="page-btn" ${page>=totalPages?'disabled':''} onclick="${loader.name}(${page+1})">下一页</button>
+        <select onchange="${sizeSetter}(parseInt(this.value));${loader.name}(1)" style="margin-left:12px;">
+            <option value="20" ${size==20?'selected':''}>20条/页</option>
+            <option value="50" ${size==50?'selected':''}>50条/页</option>
+            <option value="100" ${size==100?'selected':''}>100条/页</option>
+        </select>
+        <span style="margin-left:12px;color:var(--text-muted);">共 ${total} 条</span>
+    `;
+}
+
+// 4 个 tab 各自的 size setter
+function setOpPageSize(n) { opPageSize = n; }
+function setImpPageSize(n) { impPageSize = n; }
+function setCleanPageSize(n) { cleanPageSize = n; }
+function setConvPageSize(n) { convPageSize = n; }
+
+function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.style.background = type === 'success' ? '#10b981' : '#ef4444';
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(showToast._tm);
+    showToast._tm = setTimeout(() => t.style.display = 'none', 3000);
+}
+
+// 启动：加载第一个 tab
+document.addEventListener('DOMContentLoaded', () => {
+    loadOpLogs(1);
+    loadOperators();
+    window._opLoaded = true;
+});
+
+async function loadOperators() {
+    try {
+        const res = await fetch('/api/operation-logs/operators');
+        const data = await res.json();
+        if (!data.success) return;
+        // 填充所有 tab 的操作人下拉
+        ['opOperator', 'cleanOperator', 'convOperator', 'impOperator'].forEach(selId => {
+            const sel = document.getElementById(selId);
+            if (!sel) return;
+            (data.data || []).forEach(op => {
+                const o = document.createElement('option');
+                o.value = op.id;
+                o.textContent = op.name;
+                sel.appendChild(o);
+            });
+        });
+    } catch (e) {}
+}
+</script>
+{% endblock %}

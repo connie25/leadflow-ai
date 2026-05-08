@@ -1,0 +1,257 @@
+ <!-- templates/data-statistics.html -->
+  {% extends "index.html" %}
+
+{% block title %}智能客获系统 - 工作台{% endblock %}
+
+{% block head %}
+<!-- 页面特定的CSS -->
+<style>
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+    .page-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .page-subtitle { font-size: 14px; color: var(--text-secondary); }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-primary { background: var(--primary-gradient); color: white; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn svg { width: 16px; height: 16px; }
+    
+    /* 数据库卡片 */
+    .db-cards { display: flex; flex-direction: column; gap: 16px; }
+    .db-card { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 20px 24px; }
+    .db-card-header { display: flex; align-items: center; gap: 16px; }
+    .db-icon { width: 48px; height: 48px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%); }
+    .db-icon svg { width: 24px; height: 24px; color: white; }
+    .db-info { flex: 1; }
+    .db-title { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+    .db-name { font-size: 16px; font-weight: 600; }
+    .db-type { display: inline-block; padding: 2px 8px; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 4px; font-size: 11px; font-weight: 500; color: var(--text-secondary); }
+    .db-details { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 4px; }
+    .db-detail { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+    .db-detail-label { color: var(--text-muted); }
+    .db-detail-value { color: var(--text-primary); font-family: monospace; }
+    .db-detail-value.masked { letter-spacing: 1px; }
+    .db-actions { display: flex; gap: 8px; }
+    .action-btn { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: none; background: transparent; cursor: pointer; color: var(--text-muted); border-radius: var(--radius-sm); }
+    .action-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+    .action-btn.danger:hover { color: var(--danger-color); }
+    .action-btn svg { width: 18px; height: 18px; }
+
+    .form-input { width: 100%; padding: 16px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-secondary); color: var(--text-primary); font-size: 13px; outline: none; box-sizing: border-box; }
+    .form-input:focus { border-color: var(--primary-color); }
+</style>
+{% endblock %}
+
+
+
+{% block content %}
+<!-- 主内容区 -->
+<div class="page-header">
+    <div>
+        <h1 class="page-title">数据库配置</h1>
+        <p class="page-subtitle">管理数据库连接信息</p>
+    </div>
+    <button class="btn btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        新增数据库配置
+    </button>
+</div>
+
+<!-- Modal -->
+<div class="db-cards"></div>
+<div id="dbModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:1000;align-items:center;justify-content:center;">
+    <div style="background:var(--bg-primary);border-radius:var(--radius-md);padding:40px;width:720px;max-width:90vw;border:1px solid var(--border-color);">
+        <h3 style="margin:0 0 20px;font-size:16px;" id="dbModalTitle">新增数据库配置</h3>
+        <input type="hidden" id="dbEditId">
+    <div class="form-grid" style="display: grid;grid-template-columns: 1fr 1fr;gap: 20px;max-width: 800px;">
+        <div><label style="font-size:13px;color:var(--text-secondary)">配置名称</label><input id="dbName" class="form-input" style="width:100%;margin-top:4px;" placeholder="如：主数据库（生产）">
+        </div>
+        <div>
+            <label style="font-size:13px; color:var(--text-secondary); display:block; margin-bottom:4px;">数据库类型</label>
+            <select id="dbType" class="form-input" style="width:100%;margin-top:4px;">
+                <option value="MySQL">MySQL</option>
+                <option value="PostgreSQL">PostgreSQL</option>
+                <option value="SQLite">SQLite</option>
+            </select>
+        </div>
+        <div>
+            <label style="font-size:13px; color:var(--text-secondary); display:block; margin-bottom:4px;">Host</label>
+            <input id="dbHost" class="form-input" style="width:100%;margin-top:4px;" placeholder="如：localhost">
+        </div>
+        <div>
+            <label style="font-size:13px; color:var(--text-secondary); display:block; margin-bottom:4px;">端口</label>
+            <input id="dbPort" type="number" class="form-input" style="width:100%;margin-top:4px;" placeholder="如：3306">
+        </div>
+        <div>
+            <label style="font-size:13px; color:var(--text-secondary); display:block; margin-bottom:4px;">数据库名</label>
+            <input id="dbDbName" class="form-input" style="width:100%;margin-top:4px;" placeholder="如：my_mail_bot">
+        </div>
+        <div>
+            <label style="font-size:13px; color:var(--text-secondary); display:block; margin-bottom:4px;">用户名</label>
+            <input id="dbUsername" class="form-input" style="width:100%;margin-top:4px;" placeholder="如：root">
+        </div>
+
+        <!-- 密码单独占满两列（类似图二中的“到期日期”和“备注”布局） -->
+        <div style="grid-column: 1 / span 2;">
+            <label style="font-size:13px; color:var(--text-secondary); display:block; margin-bottom:4px;">密码（编辑时不填则不修改）</label>
+            <input id="dbPassword" type="password" class="form-input" style="width:100%;margin-top:4px;" placeholder="留空表示不修改">
+        </div>
+    </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:24px;">
+            <button class="btn btn-primary" onclick="saveDb()">保存</button>
+            <button class="btn" style="background:var(--bg-tertiary)" onclick="closeDbModal()">取消</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+
+    let dbConfigs = [];
+
+    async function loadDbConfigs() {
+        const res = await fetch('/api/settings/db-configs');
+        const data = await res.json();
+        if (!data.success) return;
+        dbConfigs = data.configs;
+        renderDbCards(data.configs);
+    }
+
+    function renderDbCards(configs) {
+        const container = document.querySelector('.db-cards');
+        if (!configs.length) {
+            container.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:40px">暂无配置</div>';
+            return;
+        }
+        container.innerHTML = configs.map(c => `
+            <div class="db-card">
+                <div class="db-card-header">
+                    <div class="db-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                    </div>
+                    <div class="db-info">
+                        <div class="db-title">
+                            <span class="db-name">${c.name}</span>
+                            <span class="db-type">${c.db_type}</span>
+                        </div>
+                        <div class="db-details">
+                            <div class="db-detail"><span class="db-detail-label">Host:</span><span class="db-detail-value">${c.host}</span></div>
+                            <div class="db-detail"><span class="db-detail-label">Port:</span><span class="db-detail-value">${c.port}</span></div>
+                            <div class="db-detail"><span class="db-detail-label">DB:</span><span class="db-detail-value">${c.db_name}</span></div>
+                            <div class="db-detail"><span class="db-detail-label">User:</span><span class="db-detail-value">${c.username}</span></div>
+                            <div class="db-detail"><span class="db-detail-label">Password:</span><span class="db-detail-value masked">••••••••</span></div>
+                        </div>
+                    </div>
+                    <div class="db-actions">
+                        <button class="action-btn" onclick="testDb(${c.id})" title="测试连接">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        </button>
+                        <button class="action-btn" onclick="editDb(${c.id})">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </button>
+                        <button class="action-btn danger" onclick="deleteDb(${c.id})">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function showDbModal(config = null) {
+        document.getElementById('dbModal').style.display = 'flex';
+        document.getElementById('dbModalTitle').textContent = config ? '编辑数据库配置' : '新增数据库配置';
+        document.getElementById('dbEditId').value = config ? config.id : '';
+        document.getElementById('dbName').value = config ? config.name : '';
+        document.getElementById('dbType').value = config ? config.db_type : 'MySQL';
+        document.getElementById('dbHost').value = config ? config.host : '';
+        document.getElementById('dbPort').value = config ? config.port : 3306;
+        document.getElementById('dbDbName').value = config ? config.db_name : '';
+        document.getElementById('dbUsername').value = config ? config.username : '';
+        document.getElementById('dbPassword').value = '';
+    }
+
+    function closeDbModal() {
+        document.getElementById('dbModal').style.display = 'none';
+    }
+
+    async function saveDb() {
+        const id = document.getElementById('dbEditId').value;
+        const body = {
+            name: document.getElementById('dbName').value,
+            db_type: document.getElementById('dbType').value,
+            host: document.getElementById('dbHost').value,
+            port: document.getElementById('dbPort').value,
+            db_name: document.getElementById('dbDbName').value,
+            username: document.getElementById('dbUsername').value,
+            password: document.getElementById('dbPassword').value,
+        };
+        const url = id ? `/api/settings/db-configs/${id}` : '/api/settings/db-configs';
+        const method = id ? 'PUT' : 'POST';
+        const res = await fetch(url, {method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+        const data = await res.json();
+        if (data.success) {
+            closeDbModal();
+            loadDbConfigs();
+            showToast(id ? '更新成功' : '添加成功');
+        } else {
+            showToast(data.error, 'error');
+        }
+    }
+
+    function editDb(id) {
+        const c = dbConfigs.find(c => c.id === id);
+        if (c) showDbModal(c);
+    }
+    
+
+    async function deleteDb(id) {
+        showConfirm('确定删除该数据库配置？', async () => {
+            const res = await fetch(`/api/settings/db-configs/${id}`, {method: 'DELETE'});
+            const data = await res.json();
+            if (data.success) { loadDbConfigs(); showToast('删除成功'); }
+            else showToast(data.error, 'error');
+        });
+    }
+
+    async function testDb(id) {
+        const res = await fetch(`/api/settings/db-configs/${id}/test`, {method: 'POST'});
+        const data = await res.json();
+        if (data.success) { 
+            loadDbConfigs(); 
+            showToast(id ? '数据库连接成功' : '数据库测试成功'); 
+        }
+        else showToast(data.error, 'error');
+    }
+
+    document.querySelector('.btn-primary').addEventListener('click', () => showDbModal());
+    document.addEventListener('DOMContentLoaded', loadDbConfigs);
+
+    function showToast(msg, type = 'success') {
+        const toast = document.createElement('div');
+        toast.textContent = msg;
+        toast.style.cssText = `position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:8px;font-size:14px;color:white;z-index:9999;background:${type === 'error' ? '#dc2626' : '#16a34a'};box-shadow:0 4px 12px rgba(0,0,0,0.15);`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 5000);
+    }
+
+    function showConfirm(msg, onConfirm) {
+        const mask = document.createElement('div');
+        mask.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:2000;display:flex;align-items:center;justify-content:center;';
+        mask.innerHTML = `
+            <div style="background:var(--bg-primary);border-radius:12px;padding:28px 32px;width:320px;border:1px solid var(--border-color);box-shadow:0 8px 32px rgba(0,0,0,0.15);">
+                <p style="margin:0 0 24px;font-size:14px;color:var(--text-primary);">${msg}</p>
+                <div style="display:flex;justify-content:flex-end;gap:10px;">
+                    <button id="confirmOk" class="btn btn-primary" style="background:#dc2626;">确定</button>
+                    <button id="confirmCancel" class="btn" style="background:var(--bg-tertiary);color:var(--text-primary);">取消</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(mask);
+        mask.querySelector('#confirmCancel').onclick = () => mask.remove();
+        mask.querySelector('#confirmOk').onclick = () => { mask.remove(); onConfirm(); };
+    }
+
+</script>
+{% endblock %}
+

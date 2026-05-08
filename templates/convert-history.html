@@ -1,0 +1,266 @@
+<!-- templates/convert-history.html -->
+{% extends "index.html" %}
+
+{% block title %}智能客获系统 - 转入历史{% endblock %}
+
+{% block head %}
+<style>
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+    .page-title { font-size: 24px; font-weight: 700; }
+    .page-subtitle { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+    .page-actions { display: flex; gap: 12px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-primary); }
+    .btn-outline:hover { background: var(--bg-tertiary); }
+
+    /* 统计卡片 */
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--bg-primary); border-radius: var(--radius-lg); padding: 20px 24px; border-left: 4px solid var(--primary-color); cursor: pointer; transition: all 0.2s; }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .stat-card.active { border: 2px solid var(--primary-color); }
+    .stat-card:nth-child(1) { border-left-color: var(--primary-color); }
+    .stat-card:nth-child(2) { border-left-color: var(--success-color); }
+    .stat-card:nth-child(3) { border-left-color: var(--warning-color); }
+    .stat-label { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+    .stat-value { font-size: 32px; font-weight: 700; }
+    .stat-card:nth-child(1) .stat-value { color: var(--primary-color); }
+    .stat-card:nth-child(2) .stat-value { color: var(--success-color); }
+    .stat-card:nth-child(3) .stat-value { color: var(--warning-color); }
+
+    /* 工具栏 */
+    .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 16px; background: var(--bg-primary); border-radius: var(--radius-lg); flex-wrap: wrap; }
+    .search-box { flex: 1; min-width: 200px; position: relative; }
+    .search-box input { width: 100%; height: 42px; padding: 0 16px 0 44px; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 14px; }
+    .search-box input:focus { outline: none; border-color: var(--primary-color); }
+    .search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-muted); }
+    .filter-select { padding: 10px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 14px; min-width: 120px; background: var(--bg-primary); cursor: pointer; }
+
+    /* 表格 */
+    .record-count { font-size: 14px; color: var(--text-secondary); margin-bottom: 12px; }
+    .record-count strong { color: var(--text-primary); }
+    .data-table { background: var(--bg-primary); border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .data-table table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .data-table th, .data-table td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border-color); }
+    .data-table th { background: var(--bg-tertiary); font-size: 12px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+    .data-table tr:hover td { background: var(--bg-secondary); }
+    .data-table td { font-size: 14px; vertical-align: middle; }
+
+    /* 列宽 */
+    .data-table th:nth-child(1), .data-table td:nth-child(1) { width: 180px; }
+    .data-table th:nth-child(2), .data-table td:nth-child(2) { width: 220px; }
+    .data-table th:nth-child(3), .data-table td:nth-child(3) { width: 220px; }
+    .data-table th:nth-child(4), .data-table td:nth-child(4) { width: 100px; }
+    .data-table th:nth-child(5), .data-table td:nth-child(5) { width: 160px; }
+    .data-table th:nth-child(6), .data-table td:nth-child(6) { width: 160px; }
+
+    /* 单元格样式 */
+    .contact-cell { display: flex; align-items: center; gap: 10px; }
+    .contact-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #6366f1); color: white; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; flex-shrink: 0; }
+    .contact-info { overflow: hidden; }
+    .contact-name { font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .contact-company { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .result-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+    .result-badge.success { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+    .result-badge.skipped { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+    .result-badge.failed { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+
+    .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .time-cell { font-size: 13px; color: var(--text-secondary); }
+
+    /* 分页 */
+    .pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 20px; padding: 16px; background: var(--bg-primary); border-radius: var(--radius-lg); }
+    .pagination button { padding: 8px 14px; border: 1px solid var(--border-color); background: var(--bg-primary); border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .pagination button:hover:not(:disabled) { border-color: var(--primary-color); color: var(--primary-color); }
+    .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .pagination input { width: 60px; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 6px; text-align: center; font-size: 13px; }
+    .pagination select { padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; cursor: pointer; }
+
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+    .empty-state svg { width: 64px; height: 64px; margin: 0 auto 16px; opacity: 0.4; }
+
+    #toast { display: none; position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; color: white; font-size: 14px; z-index: 9999; box-shadow: 0 8px 32px rgba(0,0,0,0.2); white-space: nowrap; }
+
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">转入历史</h1>
+        <p class="page-subtitle">线索转入客户列表的记录</p>
+    </div>
+    <!-- <div class="page-actions">
+        <button class="btn btn-outline" onclick="exportHistory()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            导出记录
+        </button>
+    </div> -->
+</div>
+
+<!-- 统计卡片 -->
+<div class="stats-row">
+    <div class="stat-card" onclick="filterByResult('')">
+        <div class="stat-label">总转入</div>
+        <div class="stat-value" id="statTotal">0</div>
+    </div>
+    <div class="stat-card" onclick="filterByResult('success')">
+        <div class="stat-label">成功转入</div>
+        <div class="stat-value" id="statSuccess">0</div>
+    </div>
+    <div class="stat-card" onclick="filterByResult('skipped')">
+        <div class="stat-label">跳过（已存在）</div>
+        <div class="stat-value" id="statSkipped">0</div>
+    </div>
+</div>
+
+<!-- 工具栏 -->
+<div class="toolbar">
+    <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="搜索邮箱、姓名、公司...">
+    </div>
+    <select class="filter-select" id="resultFilter" onchange="loadHistory(1)">
+        <option value="">全部结果</option>
+        <option value="success">成功</option>
+        <option value="skipped">跳过</option>
+        <option value="failed">失败</option>
+    </select>
+</div>
+
+<div class="record-count">共 <strong id="totalCount">0</strong> 条记录</div>
+
+<!-- 表格 -->
+<div class="data-table">
+    <table>
+        <thead>
+            <tr>
+                <th>客户</th>
+                <th>邮箱</th>
+                <th>公司</th>
+                <th>结果</th>
+                <th>备注</th>
+                <th>时间</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+    <div id="emptyState" class="empty-state" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <div>暂无转入记录</div>
+    </div>
+</div>
+
+<div class="pagination" id="pagination"></div>
+
+<div id="toast"></div>
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+let currentPage = 1;
+let pageSize = 20;
+let searchTimer = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadHistory(1);
+    document.getElementById('searchInput').addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => loadHistory(1), 400);
+    });
+});
+
+async function loadHistory(page) {
+    if (typeof page !== 'number') page = 1;
+    currentPage = page;
+    const search = document.getElementById('searchInput').value;
+    const result = document.getElementById('resultFilter').value;
+
+    let url = `/api/convert-history?page=${page}&page_size=${pageSize}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    if (result) url += `&result=${result}`;
+
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.success) {
+            showToast(data.error || '加载失败', 'error');
+            return;
+        }
+        document.getElementById('totalCount').textContent = data.total;
+        document.getElementById('statTotal').textContent = data.stats?.total || 0;
+        document.getElementById('statSuccess').textContent = data.stats?.success || 0;
+        document.getElementById('statSkipped').textContent = data.stats?.skipped || 0;
+        renderTable(data.data);
+        renderPagination(data.total, data.page, data.page_size);
+    } catch (e) {
+        showToast('加载失败', 'error');
+    }
+}
+
+function renderTable(items) {
+    const tbody = document.getElementById('tableBody');
+    const empty = document.getElementById('emptyState');
+    if (!items || items.length === 0) {
+        tbody.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+    }
+    empty.style.display = 'none';
+    tbody.innerHTML = items.map(r => {
+        const resultMap = { success: '成功', skipped: '跳过', failed: '失败' };
+        const resultText = resultMap[r.convert_result] || r.convert_result;
+        const initial = (r.name || r.email || '?')[0].toUpperCase();
+        return `<tr>
+            <td>
+                <div class="contact-cell">
+                    <div class="contact-avatar">${initial}</div>
+                    <div class="contact-info">
+                        <div class="contact-name" title="${r.name || ''}">${r.name || '未知'}</div>
+                        <div class="contact-company" title="线索ID: ${r.lead_id}">线索 #${r.lead_id}</div>
+                    </div>
+                </div>
+            </td>
+            <td class="ellipsis" title="${r.email || ''}">${r.email || '-'}</td>
+            <td class="ellipsis" title="${r.company || ''}">${r.company || '-'}</td>
+            <td><span class="result-badge ${r.convert_result}">${resultText}</span></td>
+            <td class="ellipsis" title="${r.error_msg || ''}">${r.error_msg || '-'}</td>
+            <td class="time-cell">${r.created_at}</td>
+        </tr>`;
+    }).join('');
+}
+
+function renderPagination(total, page, size) {
+    const totalPages = Math.max(1, Math.ceil(total / size));
+    const container = document.getElementById('pagination');
+    container.innerHTML = `
+        <button ${page <= 1 ? 'disabled' : ''} onclick="loadHistory(${page - 1})">上一页</button>
+        <input type="number" value="${page}" min="1" max="${totalPages}" onchange="loadHistory(parseInt(this.value) || 1)"> / ${totalPages}页
+        <button ${page >= totalPages ? 'disabled' : ''} onclick="loadHistory(${page + 1})">下一页</button>
+        <select onchange="pageSize=parseInt(this.value); loadHistory(1)">
+            <option value="12" ${size == 12 ? 'selected' : ''}>12条/页</option>
+            <option value="20" ${size == 20 ? 'selected' : ''}>20条/页</option>
+            <option value="50" ${size == 50 ? 'selected' : ''}>50条/页</option>
+            <option value="100" ${size == 100 ? 'selected' : ''}>100条/页</option>
+        </select>
+        <span style="color:var(--text-muted);font-size:13px;">共 ${total} 条</span>
+    `;
+}
+
+function filterByResult(result) {
+    document.getElementById('resultFilter').value = result;
+    loadHistory(1);
+}
+
+function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.style.background = type === 'success' ? '#10b981' : '#ef4444';
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 3000);
+}
+</script>
+{% endblock %}

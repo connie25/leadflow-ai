@@ -1,0 +1,285 @@
+{% extends "index.html" %}
+{% block title %}智能客获系统 - 黑名单{% endblock %}
+
+{% block head %}
+<style>
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+    .page-title-row { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+    .page-title { font-size: 22px; font-weight: 700; }
+    .page-subtitle { font-size: 14px; color: var(--text-secondary); }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-danger { background: #dc2626; color: white; }
+    .btn-danger:hover { opacity: 0.9; }
+    .btn svg { width: 16px; height: 16px; }
+
+    .stat-cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 20px 24px; }
+    .stat-card.red { background: #fef2f2; border-color: #fecaca; }
+    .stat-card.yellow { background: #fffbeb; border-color: #fde68a; }
+    .stat-card.green { background: #f0fdf4; border-color: #bbf7d0; }
+    .stat-value { font-size: 28px; font-weight: 700; color: #dc2626; margin-bottom: 4px; }
+    .stat-value.yellow { color: #d97706; }
+    .stat-label { font-size: 13px; color: var(--text-secondary); }
+    .stat-card-green-title { font-size: 14px; font-weight: 600; color: #16a34a; margin-bottom: 4px; }
+    .stat-card-green-desc { font-size: 13px; color: #15803d; }
+
+    .notice { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius-sm); padding: 14px 20px; margin-bottom: 24px; font-size: 13px; color: #1d4ed8; display: flex; align-items: flex-start; gap: 10px; }
+    .notice svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+
+    .search-bar { margin-bottom: 20px; position: relative; width: 320px; }
+    .search-bar input { width: 100%; height: 40px; padding: 0 12px 0 36px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 13px; background: var(--bg-primary); }
+    .search-bar svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-muted); }
+
+    .blacklist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+    .blacklist-card { background: var(--bg-primary); border: 2px solid #fecaca; border-radius: var(--radius-md); padding: 20px; border-top: 4px solid #dc2626; }
+    .card-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .avatar { width: 44px; height: 44px; border-radius: 50%; background: #94a3b8; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; color: white; flex-shrink: 0; }
+    .card-name { font-size: 15px; font-weight: 600; }
+    .badge-blacklist { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 4px; font-size: 11px; font-weight: 500; margin-left: 8px; }
+    .card-company { font-size: 13px; color: var(--text-secondary); }
+    .card-location { font-size: 12px; color: var(--text-muted); }
+    .card-contact { margin: 12px 0; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+    .card-contact span { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+    .card-contact svg { width: 14px; height: 14px; }
+    .reason-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: var(--radius-sm); padding: 12px; margin: 12px 0; }
+    .reason-title { font-size: 12px; font-weight: 600; color: #dc2626; margin-bottom: 6px; display: flex; align-items: center; gap: 4px; }
+    .reason-text { font-size: 13px; color: #b91c1c; }
+    .card-date { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .card-actions { display: flex; gap: 8px; }
+    .btn-restore { flex: 1; height: 36px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: transparent; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--text-primary); }
+    .btn-restore:hover { background: var(--bg-tertiary); }
+    .btn-del { width: 36px; height: 36px; border: 1px solid #fecaca; border-radius: var(--radius-sm); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #dc2626; }
+    .btn-del:hover { background: #fef2f2; }
+    .btn-del svg { width: 16px; height: 16px; }
+    .empty { text-align: center; padding: 60px; color: var(--text-muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title-row">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+            <h1 class="page-title">黑名单</h1>
+        </div>
+        <p class="page-subtitle">被列入黑名单的客户，不会出现在客户列表和线索池中</p>
+    </div>
+    <button class="btn btn-danger" onclick="showAddModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+        加入黑名单
+    </button>
+</div>
+
+<div class="stat-cards">
+    <div class="stat-card red">
+        <div class="stat-value" id="totalCount">0</div>
+        <div class="stat-label">黑名单总数</div>
+    </div>
+    <div class="stat-card yellow">
+        <div class="stat-value yellow" id="recentCount">0</div>
+        <div class="stat-label">近 30 天新增</div>
+    </div>
+    <div class="stat-card green">
+        <div class="stat-card-green-title">⚑ 风险提示</div>
+        <div class="stat-card-green-desc">发邮件前会自动检测黑名单</div>
+    </div>
+</div>
+
+<div class="notice">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    黑名单客户会从客户列表、线索池、批量发邮件等所有模块中自动隐藏。恢复客户后，所有历史数据完整保留，状态将保持为「已恢复」，你可以手动修改。
+</div>
+
+<div class="search-bar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" placeholder="搜索黑名单..." oninput="searchBlacklist(this.value)">
+</div>
+
+<div class="blacklist-grid" id="blacklistGrid"></div>
+
+<!-- 加入黑名单弹窗 -->
+<div id="addModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:1000;align-items:center;justify-content:center;">
+    <div style="background:var(--bg-primary);border-radius:var(--radius-md);padding:32px;width:500px;max-width:90vw;border:1px solid var(--border-color);">
+        <h3 style="margin:0 0 6px;font-size:16px;">选择要加入黑名单的客户</h3>
+        <p style="margin:0 0 20px;font-size:13px;color:var(--text-secondary);">从现有客户中选择</p>
+        <div style="position:relative;margin-bottom:12px;">
+            <svg style="position:absolute;left:10px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:#94a3b8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="customerSearch" type="text" placeholder="搜索客户..." oninput="searchCustomers(this.value)"
+                style="width:100%;height:40px;padding:0 12px 0 36px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:13px;box-sizing:border-box;">
+        </div>
+        <div id="customerList" style="max-height:300px;overflow-y:auto;border:1px solid var(--border-color);border-radius:var(--radius-sm);margin-bottom:16px;"></div>
+        <div id="selectedCustomer" style="display:none;margin-bottom:12px;">
+            <label style="font-size:13px;color:var(--text-secondary);">加入原因</label>
+            <textarea id="blacklistReason" rows="3" placeholder="请输入加入黑名单的原因..."
+                style="width:100%;margin-top:6px;padding:10px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:13px;resize:none;box-sizing:border-box;"></textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+            <button class="btn btn-danger" onclick="confirmBlacklist()">确认加入</button>
+            <button class="btn" style="background:var(--bg-tertiary);color:var(--text-primary);" onclick="closeAddModal()">取消</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let blacklistData = [];
+    let selectedCustomerId = null;
+
+    async function loadBlacklist(search = '') {
+        const res = await fetch(`/api/customers/blacklist?search=${search}`);
+        const data = await res.json();
+        if (!data.success) return;
+        blacklistData = data.data;
+        document.getElementById('totalCount').textContent = data.total;
+        document.getElementById('recentCount').textContent = data.recent_count;
+        renderBlacklist(data.data);
+    }
+
+    function renderBlacklist(list) {
+        const grid = document.getElementById('blacklistGrid');
+        if (!list.length) {
+            grid.innerHTML = '<div class="empty">暂无黑名单数据</div>';
+            return;
+        }
+        grid.innerHTML = list.map(c => `
+            <div class="blacklist-card">
+                <div class="card-top">
+                    <div class="avatar">${(c.name || '?').charAt(0).toUpperCase()}</div>
+                    <div>
+                        <div class="card-name">${c.name || '-'}<span class="badge-blacklist">⊘ 黑名单</span></div>
+                        <div class="card-company">🏢 ${c.company || '-'}</div>
+                        <div class="card-location">🌐 ${c.country || '-'}${c.industry ? ' · ' + c.industry : ''}</div>
+                    </div>
+                </div>
+                <div class="card-contact">
+                    ${c.email ? `<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>${c.email}</span>` : ''}
+                    ${c.phone ? `<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.56 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>${c.phone}</span>` : ''}
+                </div>
+                ${c.blacklist_reason ? `
+                <div class="reason-box">
+                    <div class="reason-title">⚠ 加入原因</div>
+                    <div class="reason-text">${c.blacklist_reason}</div>
+                </div>` : ''}
+                <div class="card-date">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    拉黑时间：${c.blacklisted_at || '-'}
+                </div>
+                <div class="card-actions">
+                    <button class="btn-restore" onclick="restoreCustomer(${c.id})">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.34"/></svg>
+                        恢复客户
+                    </button>
+                    <button class="btn-del" onclick="deleteCustomer(${c.id})" title="永久删除">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function searchBlacklist(val) {
+        loadBlacklist(val);
+    }
+
+    function showAddModal() {
+        selectedCustomerId = null;
+        document.getElementById('customerSearch').value = '';
+        document.getElementById('blacklistReason').value = '';
+        document.getElementById('selectedCustomer').style.display = 'none';
+        document.getElementById('addModal').style.display = 'flex';
+        searchCustomers('');
+    }
+
+    function closeAddModal() {
+        document.getElementById('addModal').style.display = 'none';
+    }
+
+    async function searchCustomers(q) {
+        const res = await fetch(`/api/customers/search?q=${q}`);
+        const data = await res.json();
+        const list = document.getElementById('customerList');
+        if (!data.data.length) {
+            list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:13px;">暂无客户</div>';
+            return;
+        }
+        list.innerHTML = data.data.map(c => `
+            <div onclick="selectCustomer(${c.id}, '${c.name}')" style="display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--border-color);" 
+                onmouseover="this.style.background='var(--bg-tertiary)'" onmouseout="this.style.background=''"
+                id="customer_${c.id}">
+                <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#a855f7);display:flex;align-items:center;justify-content:center;color:white;font-weight:600;font-size:14px;">${(c.name||'?').charAt(0).toUpperCase()}</div>
+                <div>
+                    <div style="font-size:14px;font-weight:500;">${c.name || '-'}</div>
+                    <div style="font-size:12px;color:var(--text-muted);">${c.company || ''}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function selectCustomer(id, name) {
+        selectedCustomerId = id;
+        document.querySelectorAll('#customerList > div').forEach(el => el.style.background = '');
+        const el = document.getElementById(`customer_${id}`);
+        if (el) el.style.background = 'rgba(99,102,241,0.1)';
+        document.getElementById('selectedCustomer').style.display = 'block';
+    }
+
+    async function confirmBlacklist() {
+        if (!selectedCustomerId) { showToast('请先选择客户', 'error'); return; }
+        const reason = document.getElementById('blacklistReason').value.trim();
+        if (!reason) { showToast('请填写加入原因', 'error'); return; }
+        const res = await fetch(`/api/customers/${selectedCustomerId}/blacklist`, {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({reason})
+        });
+        const data = await res.json();
+        if (data.success) { closeAddModal(); loadBlacklist(); showToast('已加入黑名单'); }
+        else showToast(data.error, 'error');
+    }
+
+    async function restoreCustomer(id) {
+        showConfirm('确定恢复该客户？', async () => {
+            const res = await fetch(`/api/customers/${id}/unblacklist`, {method: 'POST'});
+            const data = await res.json();
+            if (data.success) { loadBlacklist(); showToast('已恢复客户'); }
+            else showToast(data.error, 'error');
+        });
+    }
+
+    async function deleteCustomer(id) {
+        showConfirm('确定永久删除？删除后无法恢复', async () => {
+            const res = await fetch(`/api/customers/${id}/blacklist`, {method: 'DELETE'});
+            const data = await res.json();
+            if (data.success) { loadBlacklist(); showToast('已删除'); }
+            else showToast(data.error, 'error');
+        });
+    }
+
+    function showToast(msg, type = 'success') {
+        const toast = document.createElement('div');
+        toast.textContent = msg;
+        toast.style.cssText = `position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:8px;font-size:14px;color:white;z-index:9999;background:${type === 'error' ? '#dc2626' : '#16a34a'};box-shadow:0 4px 12px rgba(0,0,0,0.15);`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    function showConfirm(msg, onConfirm) {
+        const mask = document.createElement('div');
+        mask.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:2000;display:flex;align-items:center;justify-content:center;';
+        mask.innerHTML = `
+            <div style="background:var(--bg-primary);border-radius:12px;padding:28px 32px;width:320px;border:1px solid var(--border-color);">
+                <p style="margin:0 0 24px;font-size:14px;color:var(--text-primary);">${msg}</p>
+                <div style="display:flex;justify-content:flex-end;gap:10px;">
+                    <button id="confirmOk" class="btn btn-danger">确定</button>
+                    <button id="confirmCancel" class="btn" style="background:var(--bg-tertiary);color:var(--text-primary);">取消</button>
+                </div>
+            </div>`;
+        document.body.appendChild(mask);
+        mask.querySelector('#confirmCancel').onclick = () => mask.remove();
+        mask.querySelector('#confirmOk').onclick = () => { mask.remove(); onConfirm(); };
+    }
+
+    document.addEventListener('DOMContentLoaded', loadBlacklist);
+</script>
+{% endblock %}

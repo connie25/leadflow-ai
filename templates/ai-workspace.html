@@ -1,0 +1,1130 @@
+<!-- templates/workbench.html -->
+ {% extends "index.html" %}
+
+{% block title %}智能客获系统 - AI智能工作台{% endblock %}
+
+{% block head %}
+<!-- 页面特定的CSS -->
+<style>
+    /* Main Content */
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); min-height: calc(100vh - var(--header-height)); display: flex; flex-direction: column; }
+    
+    /* 顶部工具栏 */
+    .workspace-toolbar { background: var(--bg-primary); border-bottom: 1px solid var(--border-color); padding: 16px 24px; display: flex; align-items: center; gap: 24px; }
+    .toolbar-title { display: flex; align-items: center; gap: 12px; }
+    .toolbar-title h1 { font-size: 18px; font-weight: 600; }
+    .toolbar-title .subtitle { font-size: 13px; color: var(--text-muted); }
+    .toolbar-progress { display: flex; align-items: center; gap: 12px; }
+    .progress-bar { width: 80px; height: 6px; background: var(--bg-tertiary); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--primary-gradient); border-radius: 3px; }
+    .progress-text { font-size: 14px; font-weight: 600; color: var(--primary-color); }
+    .toolbar-stats { display: flex; gap: 16px; }
+    .stat-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+    .stat-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .stat-dot.pending { background: var(--info-color); }
+    .stat-dot.accepted { background: var(--success-color); }
+    .stat-dot.skipped { background: var(--text-muted); }
+    .apollo-credits {flex: 1; /* 占据剩余所有空间 */display: flex;justify-content: center; /* 水平居中 */align-items: center;/* 可选：加一点内边距避免贴边 */padding: 0 16px;}
+    .apollo-credits .value {font-size: 14px;font-weight: 700; color: var(--warning-color);}
+    .apollo-credits .label {font-size: 14px;font-weight: 600; color: var(--text-muted);}
+    .toolbar-actions { display: flex; gap: 8px; margin-left: auto; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); transition: all 0.2s; }
+    .btn:hover { background: var(--bg-tertiary); }
+    .btn-primary { background: var(--primary-gradient); color: white; border: none; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-outline { background: transparent; }
+    .btn svg { width: 16px; height: 16px; }
+    .btn-nav { min-width: auto; flex-direction: row; gap: 6px; padding: 10px 16px; }
+    .btn-nav span { font-size: 13px; }
+    
+    
+    /* 三栏布局 */
+    .workspace-body { display: flex; flex: 1; overflow: hidden; }
+    
+    /* 左侧：采购商列表 */
+    .buyer-list-panel { width: 33.33%; background: var(--bg-primary); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; }
+    .panel-header { padding: 16px; border-bottom: 1px solid var(--border-color); }
+    .panel-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .panel-subtitle { font-size: 12px; color: var(--text-muted); }
+    .panel-actions { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border-color); }
+    .action-btn-full { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-primary); font-size: 13px; cursor: pointer; }
+    .action-btn-full:hover { background: var(--bg-tertiary); }
+    .action-btn-row { display: flex; gap: 8px; flex: 1; }
+    .action-btn-row .action-btn-full { flex: 1; }
+    .search-box { padding: 12px 16px; border-bottom: 1px solid var(--border-color); }
+    .search-box input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 13px; }
+    .buyer-list { flex: 1; overflow-y: auto; }
+    .buyer-item { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border-color); cursor: pointer; }
+    .buyer-item:hover { background: var(--bg-secondary); }
+    .buyer-item.selected { background: #eff6ff; }
+    .buyer-checkbox { margin-top: 2px; }
+    .buyer-info { flex: 1; min-width: 0; }
+    .buyer-name { font-size: 13px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+    .buyer-name .country { font-size: 11px; color: var(--text-muted); font-weight: 400; }
+    .buyer-meta { font-size: 12px; color: var(--text-muted); }
+    .buyer-status { font-size: 11px; color: var(--info-color); margin-top: 4px; }
+    .panel-footer { padding: 12px 16px; border-top: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; background: var(--bg-tertiary); }
+    .footer-text { font-size: 12px; color: var(--text-muted); }
+    .footer-btn { padding: 6px 14px; font-size: 12px; }
+    
+    /* 中间：采购商详情 */
+    .buyer-detail-panel { flex: 1; background: var(--bg-secondary); display: flex; flex-direction: column; overflow: hidden; }
+    .detail-header { padding: 20px 24px; background: var(--bg-primary); border-bottom: 1px solid var(--border-color); }
+    .detail-company { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+    .detail-desc { font-size: 13px; color: var(--text-muted); }
+    .detail-status { margin-top: 12px; padding: 10px 14px; background: #eff6ff; border-radius: var(--radius-sm); font-size: 13px; color: var(--info-color); }
+    /* .detail-body { flex: 1; overflow-y: auto; padding: 20px 24px; } */
+    /* .detail-body {
+        flex: 1;
+        overflow-y: auto;
+    } */
+     .detail-body {
+        padding: 0 20px;
+    }
+    .detail-section { margin-bottom: 24px; }
+    .section-title { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 12px; }
+    .supplier-list { display: flex; flex-direction: column; gap: 8px; }
+    /* .supplier-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--bg-primary); border-radius: var(--radius-sm); border: 1px solid var(--border-color); } */
+    .supplier-info { display: flex; align-items: center; gap: 10px; }
+    /* .supplier-country { font-size: 12px; color: var(--text-muted); padding: 2px 8px; background: var(--bg-tertiary); border-radius: 4px; } */
+    .supplier-name { font-size: 14px; font-weight: 500; color: var(--info-color); }
+    .supplier-count { font-size: 13px; color: var(--text-muted); }
+    /* .contact-list { display: flex; flex-direction: column; gap: 8px; } */
+    .contact-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--bg-primary); border-radius: var(--radius-sm); border: 1px solid var(--border-color); }
+    .contact-checkbox { flex-shrink: 0; }
+    .contact-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; color: white; flex-shrink: 0; }
+    .contact-avatar.blue { background: linear-gradient(135deg, #3b82f6, #6366f1); }
+    .contact-avatar.purple { background: linear-gradient(135deg, #8b5cf6, #a855f7); }
+    .contact-avatar.green { background: linear-gradient(135deg, #10b981, #059669); }
+    .contact-info { flex: 1; min-width: 0; }
+    .contact-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; display: flex; align-items: center; gap: 8px; }
+    .contact-title { font-size: 12px; color: var(--text-muted); margin-bottom: 2px; }
+    .contact-email { font-size: 13px; color: var(--info-color); }
+    .contact-badges { display: flex; gap: 6px; }
+    .badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+    .badge-duplicate { background: #fef3c7; color: #d97706; }
+    .badge-valid { background: #d1fae5; color: #059669; }
+    .badge-verifying { background: #e0e7ff; color: #4f46e5; }
+    .detail-footer { padding: 12px 24px; border-top: 1px solid var(--border-color); background: var(--bg-primary); display: flex; align-items: center; justify-content: space-between; }
+    
+    /* 右侧：已选联系人详情 */
+    .selected-panel { width: 33.33%; background: var(--bg-primary); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; }
+    .selected-header { padding: 16px 20px; border-bottom: 1px solid var(--border-color); }
+    .selected-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .selected-subtitle { font-size: 12px; color: var(--text-muted); }
+    .selected-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+    .selected-contacts { margin-bottom: 20px; }
+    .selected-contact { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--bg-tertiary); border-radius: var(--radius-sm); margin-bottom: 8px; }
+    .selected-contact .contact-avatar { width: 36px; height: 36px; font-size: 13px; }
+    .selected-contact .contact-info { flex: 1; }
+    .selected-contact .contact-name { font-size: 13px; margin-bottom: 1px; }
+    .selected-contact .contact-title { font-size: 11px; }
+    .selected-contact .contact-email { font-size: 12px; }
+    .source-info { margin-bottom: 20px; }
+    .source-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border-color); font-size: 13px; }
+    .source-item:last-child { border-bottom: none; }
+    .source-label { color: var(--text-muted); }
+    .source-value { font-weight: 500; }
+    .ai-pitch { margin-bottom: 20px; }
+    .ai-pitch-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 10px 14px; background: linear-gradient(135deg, #eff6ff, #f0f9ff); border-radius: var(--radius-sm); }
+    .ai-pitch-header svg { width: 18px; height: 18px; color: var(--info-color); }
+    .ai-pitch-header span { font-size: 13px; font-weight: 600; color: var(--info-color); }
+    .ai-pitch-content { font-size: 13px; line-height: 1.7; color: var(--text-primary); padding: 14px; background: var(--bg-tertiary); border-radius: var(--radius-sm); }
+    .ai-pitch-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .notes-section { margin-bottom: 20px; }
+    .notes-label { font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+    .notes-input { width: 100%; height: 80px; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 13px; resize: none; }
+    .notes-input::placeholder { color: var(--text-muted); }
+    .selected-footer { padding: 16px 20px; border-top: 1px solid var(--border-color); display: flex; gap: 12px; }
+    .selected-footer .btn { flex: 1; }
+
+    /* .buyer-list { flex: 1;  overflow-y: auto; height: 600px; } */
+    .buyer-list-panel { 
+        width: 33.33%; 
+        background: var(--bg-primary); 
+        border-right: 1px solid var(--border-color); 
+        display: flex; 
+        flex-direction: column;
+        height: calc(100vh - var(--header-height) - -100px);
+    }
+
+    .buyer-list { 
+        flex: 1; 
+        overflow-y: auto;
+        min-height: 0;
+    }
+
+    .supplier-list { display: flex; flex-direction: column; gap: 8px; }
+    .contact-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .detail-section { margin-bottom: 24px; }
+    .detail-section .section-title { margin-bottom: 12px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+
+    .supplier-country { 
+        display: inline-block;
+        font-size: 12px; 
+        color: var(--text-secondary); 
+        padding: 3px 8px; 
+        background: var(--bg-tertiary); 
+        border-radius: 4px;
+        font-weight: 600;
+        min-width: 32px;
+        text-align: center;
+    }
+    .supplier-info { display: flex; align-items: center; gap: 10px; }
+    .supplier-name { color: var(--primary-color); font-weight: 500; }
+    .supplier-count { font-size: 13px; color: var(--text-muted); }
+
+    .supplier-item { 
+        display: flex; 
+        align-items: center; 
+        justify-content: space-between; 
+        padding: 14px 16px; 
+        background: var(--bg-primary); 
+        border-radius: 8px; 
+        border: 1px solid var(--border-color);
+    }
+
+    /* #supplierList .supplier-item {
+        border: 1px solid var(--border-color) !important;
+        padding: 14px 16px !important;
+        border-radius: 8px !important;
+        background: var(--bg-primary) !important;
+        margin-bottom: 8px !important;
+    } */
+
+    .supplier-list > .supplier-item { 
+        border: 1px solid #e5e7eb !important;
+        padding: 14px 16px !important;
+        border-radius: 8px !important;
+        background: white !important;
+        margin-bottom: 8px !important;
+    }
+
+    .tag-decision { background: #fee2e2; color: #dc2626; font-weight: 600; }
+    .tag-key { background: #ffedd5; color: #ea580c; }
+    .tag-influencer { background: #dbeafe; color: #2563eb; }
+    .tag-generic { background: #f3f4f6; color: #9ca3af; border: 1px dashed #d1d5db; }
+
+    .badge-decision   { background: #fee2e2; color: #dc2626; font-weight: 600; }  /* 决策人-红 */
+    .badge-key        { background: #ffedd5; color: #ea580c; }                     /* 关键人-橘 */
+    .badge-influencer { background: #dbeafe; color: #2563eb; }                     /* 影响者-蓝 */
+    .badge-junior     { background: #f1f5f9; color: #475569; }                     /* 初级-灰 */
+    .badge-low        { background: #fef9c3; color: #a16207; }                     /* 低相关-黄 */
+    .badge-generic    { background: #f3f4f6; color: #9ca3af; border: 1px dashed #d1d5db; }  /* 公共邮箱 */
+
+
+    #aiProductResult:empty { display: none; }
+
+    #confirmModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 9998; align-items: center; justify-content: center; }
+    #confirmModal.show { display: flex; }
+    #confirmModal .box { background: var(--card-bg, #fff); border-radius: 12px; padding: 24px; min-width: 320px; max-width: 480px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+    #confirmModal .msg { font-size: 15px; color: var(--text-main, #1a1a1a); margin-bottom: 20px; line-height: 1.5; }
+    #confirmModal .btns { display: flex; justify-content: flex-end; gap: 12px; }
+    #confirmModal button { padding: 8px 20px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; transition: opacity 0.2s; }
+    #confirmModal button:hover { opacity: 0.85; }
+    #confirmModal .btn-cancel { background: var(--bg-muted, #f3f4f6); color: var(--text-main, #1a1a1a); }
+    #confirmModal .btn-ok { background: #2563eb; color: white; }
+
+    #toast { display: none; position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; color: white; font-size: 14px; z-index: 9999; box-shadow: 0 8px 32px rgba(0,0,0,0.2); white-space: nowrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">AI智能工作台</h1>
+    <p class="page-subtitle">逐条审阅 · 采纳入库</p>
+</div>
+
+
+<div class="workspace-toolbar">
+    <div class="toolbar-progress">
+        <div class="progress-bar"><div class="progress-fill" style="width: 50%"></div></div>
+        <span class="progress-text">3/6</span>
+    </div>
+
+    <div class="toolbar-stats">
+        <span id="statProgress">0/0</span>
+        <div class="stat-item"><span class="stat-dot pending"></span>待处理 <span id="statPending">0</span></div>
+        <div class="stat-item"><span class="stat-dot accepted"></span>已采纳 <span id="statAccepted">0</span></div>
+        <div class="stat-item"><span class="stat-dot skipped"></span>已跳过 <span id="statSkipped">0</span></div>
+    </div>
+
+    <div class="apollo-credits">
+        <span class="label">Hunter余额:</span>
+        <span class="value"> 38 credits</span>
+    </div>
+    <div class="toolbar-actions">
+        <button class="btn btn-nav btn-outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg><span>上一条</span></button>
+        <button class="btn btn-nav btn-outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span>下一条</span></button>
+        <button class="btn btn-primary" onclick="adoptContacts()">采纳入库</button>
+        <button class="btn btn-outline">批量跳过</button>
+         <button class="btn btn-outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>导出结果</button>
+    </div>
+</div>
+
+<!-- 三栏布局 -->
+<div class="workspace-body">
+    <!-- 左侧：采购商列表 -->
+    <div class="buyer-list-panel">
+        <div class="panel-header">
+            <div class="panel-title">采购商列表</div>
+            <div class="panel-subtitle" id="buyerSubtitle">加载中...</div>
+        </div>
+        <!-- <div class="panel-actions">
+            <label class="action-btn-full"><input type="checkbox" style="margin-right: 8px;">查询联系人</label>
+            <div class="action-btn-row">
+                <button class="action-btn-full">筛选</button>
+                <button class="action-btn-full">批量跳过</button>
+            </div>
+        </div> -->
+        <div class="panel-actions" style="flex-direction: row;">
+            <!-- <button class="action-btn-full" style="flex:1">查询联系人</button> -->
+            <button class="action-btn-full" style="flex:1" onclick="searchContacts()">查询联系人</button>
+            <button class="action-btn-full" style="flex:1" onclick="selectAll()">全选</button>
+            <button class="action-btn-full" style="flex:1">筛选</button>
+            <button class="action-btn-full" style="flex:1">批量跳过</button>
+        </div>
+        <div class="search-box">
+            <input type="text" id="buyerSearchInput" placeholder="搜索公司..." oninput="filterBuyers(this.value)">
+        </div>
+        <div class="buyer-list" id="buyerList"></div>
+        <!-- <div class="panel-footer">
+            <span class="footer-text">已勾选 2 家</span>
+            <button class="btn footer-btn">全选</button>
+        </div> -->
+    </div>
+
+    <!-- 中间：采购商详情 -->
+    <div class="buyer-detail-panel">
+        <div class="detail-header">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div>
+                    <div class="detail-company" id="detailCompany">请从左侧选择采购商</div>
+                    <div class="detail-desc" id="detailDesc"></div>
+                    <div class="detail-status" id="detailStatus"></div>
+                </div>
+            </div>
+            <div id="aiProductResult" style="margin-top:14px;"></div>
+        </div>
+        <div class="detail-footer">
+            <!-- <span class="footer-text" id="detailSelectedCount">已勾选 0 人</span> -->
+            <span class="footer-text" id="detailSelectedCount" style="font-size:13px;color:var(--text-muted);">已勾选 0 人</span>
+            <div style="display: flex; gap: 8px;">
+                <button class="btn btn-outline" onclick="selectAllContacts()">全选</button>
+                <button class="btn btn-primary" onclick="adoptSelected()">采纳选中</button>
+            </div>
+        </div>
+        <div class="detail-body">
+            <div class="detail-section">
+                <div class="section-title">供应商背书</div>
+                <div class="supplier-list" id="supplierList">
+                    <div style="color:var(--text-muted);font-size:13px;padding:12px;">-</div>
+                </div>
+            </div>
+            <div class="detail-section">
+                <div class="section-title">关键联系人</div>
+                <div class="contact-list" id="contactList">
+                    <div style="padding:40px;text-align:center;color:var(--text-muted);">未查询，请点击"查询联系人"</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧：已选联系人详情 -->
+    <div class="selected-panel">
+        <div class="selected-header">
+            <div class="selected-title" id="selectedTitle">已解锁 0 人</div>
+            <div class="selected-subtitle">确认后统一入库</div>
+        </div>
+        <div class="selected-body">
+            <div class="selected-contacts" id="selectedContacts">
+                <div style="padding:20px;text-align:center;color:var(--text-muted);">暂无解锁联系人</div>
+            </div>
+            <div class="source-info">
+                <div class="section-title">来源标记</div>
+                <div class="source-item"><span class="source-label">数据来源</span><span class="source-value">海关数据</span></div>
+                <div class="source-item"><span class="source-label">采购商</span><span class="source-value" id="sourceBuyer">-</span></div>
+                <div class="source-item"><span class="source-label">查询来源</span><span class="source-value">Hunter.io</span></div>
+                <div class="source-item"><span class="source-label">入库时间</span><span class="source-value" id="sourceDate"></span></div>
+            </div>
+            <div class="ai-pitch">
+                <div class="ai-pitch-header">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10H12V2z"/></svg>
+                    <span>AI 开发信生成</span>
+                </div>
+
+                <!-- 收件人 -->
+                <div style="margin-bottom:8px;display:flex;gap:8px;">
+                    <div style="flex:1;">
+                        <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:4px;">收件人姓名</label>
+                        <input type="text" id="aiEmailNickname" placeholder="勾选联系人自动填充" style="width:100%;padding:6px 10px;border:1px solid var(--border-color);border-radius:6px;font-size:13px;box-sizing:border-box;">
+                    </div>
+                    <div style="flex:1.5;">
+                        <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:4px;">收件人邮箱</label>
+                        <input type="text" id="aiEmailTo" placeholder="勾选联系人自动填充" style="width:100%;padding:6px 10px;border:1px solid var(--border-color);border-radius:6px;font-size:13px;box-sizing:border-box;">
+                    </div>
+                </div>
+
+                <!-- 主题 -->
+                <div style="margin-bottom:8px;">
+                    <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:4px;">主题</label>
+                    <input type="text" id="aiEmailSubject" placeholder="点击下方'生成开发信'按钮" style="width:100%;padding:6px 10px;border:1px solid var(--border-color);border-radius:6px;font-size:13px;">
+                </div>
+
+                <!-- 正文 -->
+                <div style="margin-bottom:10px;">
+                    <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:4px;">正文</label>
+                    <textarea id="aiEmailBody" rows="8" placeholder="点击下方'生成开发信'按钮" style="width:100%;padding:8px 10px;border:1px solid var(--border-color);border-radius:6px;font-size:12px;font-family:inherit;line-height:1.5;resize:vertical;"></textarea>
+                </div>
+
+                <div class="ai-pitch-actions">
+                    <button class="btn btn-primary" id="aiSendBtn" onclick="aiSendEmail()" style="flex:1">📤 发送邮件</button>
+                    <button class="btn btn-outline" id="aiGenBtn" onclick="aiGenerateEmail()" style="flex:1">✨ 生成开发信</button>
+                </div>
+
+                <div id="aiEmailStatus" style="margin-top:8px;font-size:12px;color:var(--text-muted);"></div>
+            </div>
+            <div class="notes-section">
+                <div class="notes-label">备注</div>
+                <textarea class="notes-input" id="notesInput" placeholder="添加备注..."></textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="confirmModal">
+  <div class="box">
+    <div class="msg" id="confirmMsg"></div>
+    <div class="btns">
+      <button class="btn-ok" id="confirmOk">确定</button>
+      <button class="btn-cancel" id="confirmCancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+
+    let allBuyers = [];
+    let selectedBuyerId = null;
+    let currentContacts = [];  // 搜索结果
+    let unlockedContacts = [];  // 已解锁的联系人（用于右侧显示）
+    let selectedCheckboxIds = new Set();
+
+    async function loadBuyers() {
+        try {
+            const res = await fetch('/api/apollo/buyers?page=1&page_size=100');
+            const data = await res.json();
+            if (!data.success) return;
+            allBuyers = data.data;
+            document.getElementById('buyerSubtitle').textContent = `共 ${data.total} 家`;
+            renderBuyers(allBuyers);
+        } catch (e) {
+            console.error('加载失败:', e);
+        }
+    }
+
+
+    function renderBuyers(buyers) {
+        const list = document.getElementById('buyerList');
+        if (!buyers.length) {
+            list.innerHTML = '<div style="padding:40px;text-align:center;color:var(--text-muted);">暂无采购商数据</div>';
+            return;
+        }
+        list.innerHTML = buyers.map(b => `
+            <div class="buyer-item ${b.id === selectedBuyerId ? 'selected' : ''}" onclick="selectBuyer(${b.id})">
+                <input type="checkbox" class="buyer-checkbox" data-id="${b.id}" onclick="event.stopPropagation(); toggleCheck(${b.id}, this.checked)" ${selectedCheckboxIds.has(b.id) ? 'checked' : ''}>
+                <div class="buyer-info">
+                    <div class="buyer-name">${b.company}</div>
+                    <div class="buyer-meta">${b.country || '-'} · ${b.industry || ''}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function toggleCheck(id, checked) {
+        if (checked) {
+            selectedCheckboxIds.add(id);
+        } else {
+            selectedCheckboxIds.delete(id);
+        }
+    }
+
+    function selectBuyer(id) {
+        selectedBuyerId = id;
+        renderBuyers(allBuyers);
+        // 下一步：加载中间详情
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        await loadContactScoreKeywords();  // 先加载评分关键词配置
+        loadBuyers();
+        loadCredits();
+        loadStats();
+    });
+
+    async function selectBuyer(id) {
+        selectedBuyerId = id;
+        renderBuyers(allBuyers);
+        
+        try {
+            const res = await fetch(`/api/apollo/buyer-detail/${id}`);
+            const data = await res.json();
+            if (!data.success) return;
+            renderBuyerDetail(data);
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    function renderUnlockedContacts(contacts) {
+        const container = document.getElementById('selectedContacts');
+        const title = document.getElementById('selectedTitle');
+        
+        if (!contacts.length) {
+            container.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);">暂无解锁联系人</div>';
+            title.textContent = '已解锁 0 人';
+            return;
+        }
+        
+        const colors = ['blue', 'purple', 'green', 'orange'];
+        container.innerHTML = contacts.map((c, i) => {
+            const initials = (c.name || 'NA').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+            return `
+                <div class="selected-contact">
+                    <div class="contact-avatar ${colors[i % colors.length]}">${initials}</div>
+                    <div class="contact-info">
+                        <div class="contact-name">${c.name} ${c.email ? '<span class="badge badge-valid">已解锁</span>' : ''}</div>
+                        <div class="contact-title">${c.title || '-'}</div>
+                        <div class="contact-email">${c.email || '(无邮箱)'}</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        title.textContent = `已解锁 ${contacts.length} 人`;
+    }
+
+    async function searchContacts() {
+        if (!selectedBuyerId) {
+            showToast('请先选择一个采购商', 'warning')
+            return;
+        }
+        
+        const contactList = document.getElementById('contactList');
+        contactList.innerHTML = '<div style="padding:40px;text-align:center;color:var(--text-muted);">正在查询中...</div>';
+        
+        try {
+            const res = await fetch('/api/hunter/search', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ lead_id: selectedBuyerId })
+            });
+            const data = await res.json();
+            
+            if (!data.success) {
+                contactList.innerHTML = `<div style="padding:40px;text-align:center;color:var(--danger-color);">查询失败: ${data.error}</div>`;
+                return;
+            }else{
+                // searchContacts 成功后
+                const statusEl = document.querySelector('.detail-status');
+                statusEl.textContent = `查询完成，找到 ${data.contacts.length} 名联系人`;
+                statusEl.style.display = 'block';
+                statusEl.style.background = '#eff6ff';
+                statusEl.style.color = 'var(--primary-color)';
+                statusEl.style.padding = '10px 14px';
+                statusEl.style.borderRadius = '8px';
+                statusEl.style.marginTop = '8px';
+                statusEl.style.fontSize = '14px';
+            }
+
+            
+            currentContacts = data.contacts;
+            renderContacts(currentContacts);
+            loadCredits();
+        } catch (e) {
+            contactList.innerHTML = '<div style="padding:40px;text-align:center;color:var(--danger-color);">请求失败</div>';
+        }
+    }
+
+   function renderContacts(contacts) {
+        const list = document.getElementById('contactList');
+        if (!contacts.length) {
+            list.innerHTML = '<div style="padding:40px;text-align:center;color:var(--text-muted);">未找到联系人</div>';
+            return;
+        }
+        // 清洗 Hunter 没识别出名字的情况（"None None" / "null null" / 空）
+        contacts.forEach(c => {
+            const rawName = (c.name || '').trim();
+            if (!rawName || /^(none\s*)+$/i.test(rawName) || /^(null\s*)+$/i.test(rawName)) {
+                const localPart = (c.email || '').split('@')[0] || '';
+                c.name = localPart || '未知';
+                c._name_inferred = true;  // 标记一下：这是推断出来的名字
+            }
+        });
+        
+        // 给每个联系人算决策力分数（不修改原对象，挂临时字段）
+        contacts.forEach(c => { c._decision_score = calcDecisionScore(c); });
+        
+        // 按决策力降序，同分按 confidence 降序
+        contacts.sort((a, b) => {
+            if (b._decision_score !== a._decision_score) return b._decision_score - a._decision_score;
+            return (b.confidence || 0) - (a.confidence || 0);
+        });
+        
+        // ⚠️ 排序后 currentContacts 顺序变了，data-index 仍指向同一对象（因为 sort 是原地排序）
+        
+        const colors = ['blue', 'purple', 'green', 'orange', 'red'];
+        list.innerHTML = contacts.map((c, i) => {
+            const initials = (c.name || 'NA').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+            const color = colors[i % colors.length];
+            
+            // 置信度
+            let confBadge = '';
+            if (c.confidence >= 80) confBadge = '<span class="badge badge-valid">高置信</span>';
+            else if (c.confidence >= 50) confBadge = '<span class="badge badge-verifying">中置信</span>';
+            else confBadge = '<span class="badge badge-duplicate">低置信</span>';
+            
+            // 决策力标签
+            const dt = getDecisionTag(c._decision_score);
+            const decisionBadge = dt.label ? `<span class="badge ${dt.cls}">${dt.label}</span>` : '';
+            
+            return `
+                <div class="contact-item">
+                    <input type="checkbox" class="contact-checkbox" data-index="${i}" onchange="updateSelectedCount(); fillRecipientFromContacts()">
+                    <div class="contact-avatar ${color}">${initials}</div>
+                    <div class="contact-info">
+                        <div class="contact-name">${c.name || '-'}</div>
+                        <div class="contact-title">${c.title || '-'}</div>
+                        <div class="contact-email">${c.email}</div>
+                    </div>
+                    <div class="contact-badges">${decisionBadge}${confBadge}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function updateSelectedCount() {
+        const count = document.querySelectorAll('#contactList .contact-checkbox:checked').length;
+        document.getElementById('detailSelectedCount').textContent = `已勾选 ${count} 人`;
+    }
+
+
+    function renderUnlockedContacts(contacts) {
+        const container = document.querySelector('.selected-contacts');
+        if (!contacts.length) {
+            container.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);">暂无解锁联系人</div>';
+            return;
+        }
+        
+        const colors = ['blue', 'purple', 'green', 'orange'];
+        container.innerHTML = contacts.map((c, i) => {
+            const initials = (c.name || 'NA').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+            return `
+                <div class="selected-contact">
+                    <div class="contact-avatar ${colors[i % colors.length]}">${initials}</div>
+                    <div class="contact-info">
+                        <div class="contact-name">${c.name} ${c.email ? '<span class="badge badge-valid">已解锁</span>' : ''}</div>
+                        <div class="contact-title">${c.title || '-'}</div>
+                        <div class="contact-email">${c.email || '(无邮箱)'}</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        // 更新标题
+        document.querySelector('.selected-title').textContent = `已解锁 ${contacts.length} 人`;
+    }
+
+    async function loadCredits() {
+        try {
+            const res = await fetch('/api/hunter/credits');
+            const data = await res.json();
+            if (data.success) {
+                const el = document.querySelector('.apollo-credits .value');
+                if (el) el.textContent = ` ${data.credits} 次`;
+                const label = document.querySelector('.apollo-credits .label');
+                if (label) label.textContent = 'Hunter余额 : ';
+            }
+        } catch (e) {}
+    }
+
+
+    async function adoptContacts() {
+        if (!unlockedContacts.length) {
+            showToast('请先解锁联系人', 'warning')
+            return;
+        }
+        
+        const notes = document.getElementById('notesInput').value || '';
+        
+        try {
+            const res = await fetch('/api/apollo/adopt', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    lead_id: selectedBuyerId,
+                    contacts: unlockedContacts,
+                    notes: notes
+                })
+            });
+            const data = await res.json();
+            if (!data.success) {
+                showToast('入库失败: ' + data.error, 'error');
+                return;
+            }
+            showToast('入库成功！新增 ' + data.added + ' 条', 'success')
+            
+            // 清空状态
+            unlockedContacts = [];
+            currentContacts = [];
+            selectedBuyerId = null;
+            document.getElementById('selectedContacts').innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);">暂无解锁联系人</div>';
+            document.getElementById('contactList').innerHTML = '<div style="padding:40px;text-align:center;color:var(--text-muted);">未查询，请点击"查询联系人"</div>';
+
+            // 重新加载
+            loadBuyers();
+            loadStats();
+            loadCredits();
+            
+        } catch (e) {
+            showToast('请求失败: ', 'error')
+        }
+    }
+
+    function renderBuyerDetail(data) {
+        const lead = data.lead;
+        const stats = data.stats;
+
+        document.querySelector('.detail-company').textContent = lead.company;
+        document.querySelector('.detail-desc').textContent = `${lead.country || '-'} · 交易 ${stats.trade_count} 次 · $${stats.total_amount.toFixed(0)}`;
+        const statusEl = document.querySelector('.detail-status');
+        statusEl.textContent = '';
+        statusEl.style.display = 'none';
+                
+        document.getElementById('sourceBuyer').textContent = lead.company;
+        document.getElementById('sourceDate').textContent = new Date().toISOString().split('T')[0];
+        
+        const supplierList = document.getElementById('supplierList');
+        if (!data.suppliers.length) {
+            supplierList.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:12px;">暂无供应商数据</div>';
+        } else {
+            supplierList.innerHTML = data.suppliers.map(s => `
+                <div class="supplier-item" style="border:1px solid var(--border-color);padding:14px 16px;border-radius:8px;background:#fff;">
+                    <div class="supplier-info">
+                        <span class="supplier-country">${s.origin_country || '-'}</span>
+                        <span class="supplier-name">${s.supplier}</span>
+                    </div>
+                    <span class="supplier-count">${s.count}次</span>
+                </div>
+            `).join('');
+        }
+        
+        // 清空联系人区域（因为换了采购商）
+        document.getElementById('contactList').innerHTML = '<div style="padding:40px;text-align:center;color:var(--text-muted);">未查询，请点击"查询联系人"</div>';
+        currentContacts = [];
+
+        // renderBuyerDetail 最后加
+        document.querySelectorAll('.detail-section').forEach(el => el.style.marginTop = '16px');
+
+        // 清掉旧结果 + 自动触发
+        document.getElementById('aiProductResult').innerHTML = '';
+        window.aiExtractedProducts = null;
+        aiExtractProducts();
+
+        // 清空 AI 邮件输入区
+        const ai_to = document.getElementById('aiEmailTo');
+        const ai_subject = document.getElementById('aiEmailSubject');
+        const ai_body = document.getElementById('aiEmailBody');
+        const ai_status = document.getElementById('aiEmailStatus');
+        if (ai_to) ai_to.value = '';
+        if (ai_subject) ai_subject.value = '';
+        if (ai_body) ai_body.value = '';
+        if (ai_status) ai_status.textContent = '';
+
+    }
+
+    function adoptSelected() {
+        const checkboxes = document.querySelectorAll('#contactList .contact-checkbox:checked');
+        const selected = Array.from(checkboxes).map(cb => currentContacts[parseInt(cb.dataset.index)]).filter(Boolean);
+        
+        if (selected.length === 0) {
+            showToast('请先勾选联系人', 'warning')
+            return;
+        }
+        
+        unlockedContacts = selected;
+        renderUnlockedContacts(unlockedContacts);
+    }
+
+    function filterBuyers(keyword) {
+        if (!keyword) {
+            renderBuyers(allBuyers);
+            return;
+        }
+        const filtered = allBuyers.filter(b => 
+            (b.company || '').toLowerCase().includes(keyword.toLowerCase())
+        );
+        renderBuyers(filtered);
+    }
+
+    function selectAll() {
+        const allChecked = allBuyers.every(b => selectedCheckboxIds.has(b.id));
+        if (allChecked) {
+            selectedCheckboxIds.clear();
+        } else {
+            allBuyers.forEach(b => selectedCheckboxIds.add(b.id));
+        }
+        renderBuyers(allBuyers);
+    }
+
+    function selectAllContacts() {
+        const checkboxes = document.querySelectorAll('#contactList .contact-checkbox');
+        const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+        checkboxes.forEach(cb => cb.checked = !allChecked);
+        updateSelectedCount();
+    }
+
+    async function loadStats() {
+    try {
+        const res = await fetch('/api/apollo/stats');
+        const data = await res.json();
+        if (data.success) {
+            document.getElementById('statPending').textContent = data.pending;
+            document.getElementById('statAccepted').textContent = data.accepted;
+            document.getElementById('statSkipped').textContent = data.skipped;
+            document.getElementById('statProgress').textContent = `${data.accepted}/${data.total}`;
+        }
+    } catch (e) {}
+    }
+
+    function showToast(msg, type = 'success') {
+        const t = document.getElementById('toast');
+        t.style.background = type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#3b82f6';
+        t.textContent = msg;
+        t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 3000);
+    }
+
+    async function aiExtractProducts() {
+        if (!selectedBuyerId) return;
+        const resultEl = document.getElementById('aiProductResult');
+        if (!resultEl) return;
+        resultEl.innerHTML = '<div style="padding:12px;background:#f8fafc;border-radius:8px;color:var(--text-muted);font-size:13px;">🤖 AI 正在分析海关数据，5-15 秒...</div>';
+
+        try {
+            const res = await fetch('/api/ai/extract-products', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ lead_id: selectedBuyerId })
+            });
+            const data = await res.json();
+
+            if (!data.success) {
+                resultEl.innerHTML = `<div style="padding:10px 12px;color:#ef4444;font-size:12px;background:#fef2f2;border-radius:8px;">❌ ${data.error || '分析失败'}</div>`;
+                return;
+            }
+
+            window.aiExtractedProducts = data;
+
+            resultEl.innerHTML = `
+                <div style="padding:12px 14px;background:#f8fafc;border-radius:8px;border:1px solid var(--border-color);">
+                    <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">🤖 AI 产品分析（基于 ${data.record_count} 条海关记录）</div>
+                    
+                    ${(data.main_products && data.main_products.length) ? `
+                    <div style="margin-bottom:10px;">
+                        <span style="font-size:12px;color:var(--text-secondary);margin-right:8px;">📦 产品：</span>
+                        ${data.main_products.map(p => `<span style="display:inline-block;padding:2px 8px;background:#eef2ff;color:#4f46e5;border-radius:10px;font-size:12px;margin:2px 4px 2px 0;">${esc(p)}</span>`).join('')}
+                    </div>` : ''}
+
+                    ${(data.categories && data.categories.length) ? `
+                    <div style="margin-bottom:10px;">
+                        <span style="font-size:12px;color:var(--text-secondary);margin-right:8px;">📊 类别：</span>
+                        ${data.categories.map(c => `<span style="display:inline-block;padding:2px 8px;background:#dcfce7;color:#16a34a;border-radius:10px;font-size:12px;margin:2px 4px 2px 0;">${esc(c)}</span>`).join('')}
+                    </div>` : ''}
+                </div>
+            `;
+        } catch (e) {
+            resultEl.innerHTML = `<div style="padding:10px 12px;color:#ef4444;font-size:12px;background:#fef2f2;border-radius:8px;">网络错误: ${e.message}</div>`;
+        }
+    }
+
+    // esc 工具（如果页面里还没有）
+    function esc(s) {
+        if (s == null) return '';
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // 选中联系人时自动填充收件人邮箱
+    function _aiAutoFillRecipient() {
+        const toInput = document.getElementById('aiEmailTo');
+        if (!toInput) return;
+        // 用第一个 selectedContacts 元素的 email；若没有就清空
+        const selectedEmails = (window.selectedContactList || [])
+            .map(c => c.email)
+            .filter(Boolean);
+        toInput.value = selectedEmails[0] || '';
+    }
+
+    // 生成开发信
+    async function aiGenerateEmail() {
+        if (!selectedBuyerId) {
+            showToast('请先选择采购商', 'warning');
+            return;
+        }
+        const products = (window.aiExtractedProducts && window.aiExtractedProducts.main_products) || [];
+        const summary = (window.aiExtractedProducts && window.aiExtractedProducts.summary) || '';
+        if (products.length === 0) {
+            showToast('请先等 AI 产品分析完成', 'warning');
+            return;
+        }
+        
+        // 取当前已选联系人的姓名（用作开发信抬头）
+        const nickInput = document.getElementById('aiEmailNickname');
+        const recipientName = (nickInput.value || '').trim();
+
+        const btn = document.getElementById('aiGenBtn');
+        const status = document.getElementById('aiEmailStatus');
+        btn.disabled = true;
+        const oldText = btn.textContent;
+        btn.textContent = '生成中...';
+        status.textContent = '🤖 AI 正在生成英文开发信，5-10 秒...';
+        status.style.color = 'var(--text-muted)';
+
+        try {
+            const res = await fetch('/api/ai/generate-email', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    lead_id: selectedBuyerId,
+                    products: products,
+                    summary: summary,
+                    recipient_name: recipientName  // 新增：把联系人姓名传给后端
+                })
+            });
+            const data = await res.json();
+            if (!data.success) {
+                status.textContent = '❌ ' + (data.error || '生成失败');
+                status.style.color = '#ef4444';
+                return;
+            }
+            document.getElementById('aiEmailSubject').value = data.subject || '';
+            document.getElementById('aiEmailBody').value = data.body || '';
+            
+            // 收件人邮箱：用户已填就不覆盖
+            const toInput = document.getElementById('aiEmailTo');
+            if (!toInput.value && data.recipient) toInput.value = data.recipient;
+            
+            // 收件人姓名：用户已填就不覆盖
+            if (!nickInput.value && data.recipient_name) nickInput.value = data.recipient_name;
+            
+            status.textContent = '✓ 生成完成，可以编辑后发送';
+            status.style.color = '#10b981';
+        } catch (e) {
+            status.textContent = '网络错误: ' + e.message;
+            status.style.color = '#ef4444';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = oldText;
+        }
+    }
+    // 发送邮件
+    async function aiSendEmail() {
+        const to = document.getElementById('aiEmailTo').value.trim();
+        const subject = document.getElementById('aiEmailSubject').value.trim();
+        const body = document.getElementById('aiEmailBody').value.trim();
+        const status = document.getElementById('aiEmailStatus');
+        const nickname = document.getElementById('aiEmailNickname').value.trim();
+        
+        if (!to) { showToast('请输入收件人邮箱', 'warning'); return; }
+        if (!subject) { showToast('请填写主题', 'warning'); return; }
+        if (!body) { showToast('请填写正文', 'warning'); return; }
+        if (!/.+@.+\..+/.test(to)) { showToast('收件人邮箱格式不正确', 'warning'); return; }
+
+        if (!await showConfirm(`确认发送邮件到 ${to} ？`)) return;
+
+        const btn = document.getElementById('aiSendBtn');
+        btn.disabled = true;
+        const oldText = btn.textContent;
+        btn.textContent = '发送中...';
+        status.textContent = '📤 正在发送...';
+        status.style.color = 'var(--text-muted)';
+
+        try {
+            const res = await fetch('/api/email/send', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    sender: 'sales@eztrackgps.com',  // 直接传字符串邮箱
+                    // sender 不传，让后端用 email_service_configs 的 from_alias
+                    recipient: { email: to, nickname: nickname, cc: '' },
+                    subject: subject,
+                    body: body,
+                    source: 'ai_workspace'
+                })
+            });
+            const data = await res.json();
+            if (data.success) {
+                status.textContent = '✓ 发送成功，已写入历史';
+                status.style.color = '#10b981';
+                showToast('✓ 邮件已发送', 'success');
+            } else {
+                status.textContent = '❌ ' + (data.error || data.message || '发送失败');
+                status.style.color = '#ef4444';
+            }
+        } catch (e) {
+            status.textContent = '网络错误: ' + e.message;
+            status.style.color = '#ef4444';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = oldText;
+        }
+    }
+
+    function showConfirm(message) {
+        return new Promise(resolve => {
+            const modal = document.getElementById('confirmModal');
+            document.getElementById('confirmMsg').textContent = message;
+            modal.classList.add('show');
+            const ok = document.getElementById('confirmOk');
+            const cancel = document.getElementById('confirmCancel');
+            const cleanup = (result) => {
+                modal.classList.remove('show');
+                ok.onclick = null;
+                cancel.onclick = null;
+                resolve(result);
+            };
+            ok.onclick = () => cleanup(true);
+            cancel.onclick = () => cleanup(false);
+        });
+    }
+
+    function fillRecipientFromContacts() {
+        // 找到所有勾选的 checkbox，按勾选顺序取出对应联系人
+        const checked = document.querySelectorAll('.contact-checkbox:checked');
+        const toInput = document.getElementById('aiEmailTo');
+        const nickInput = document.getElementById('aiEmailNickname');
+        if (!checked.length) {
+            // 没勾任何人就清空（可选行为，不想清空就 return）
+            toInput.value = '';
+            nickInput.value = '';
+            return;
+        }
+        // 取第一个勾选的联系人填充（多人勾选时邮箱用逗号分隔，姓名取第一个）
+        const emails = [];
+        let firstName = '';
+        checked.forEach((cb, idx) => {
+            const i = parseInt(cb.dataset.index);
+            const c = currentContacts[i];
+            if (!c) return;
+            emails.push(c.email);
+            if (idx === 0) firstName = c.name || '';
+        });
+        toInput.value = emails.join(', ');
+        nickInput.value = firstName;
+    }
+
+    // 评分逻辑（伪代码）
+    function calcDecisionScore(contact) {
+        const KW = CONTACT_SCORE_KW;  // 简写
+        
+        const email = (contact.email || '').toLowerCase();
+        const localPart = email.split('@')[0] || '';
+        
+        if (KW.generic_email_prefixes.includes(localPart)) return 0;
+        
+        const title = (contact.title || '').toLowerCase().trim();
+        
+        if (!title || title === '-') {
+            return (contact.confidence || 0) >= 80 ? 30 : 10;
+        }
+        
+        // 1. 顶级决策人
+        for (const kw of KW.top_exec) {
+            if (title.includes(kw) || title.startsWith(kw.trim())) return 95;
+        }
+        
+        // 2. VP
+        if (/\bvp\b/.test(title) || title.includes('vice president')) return 90;
+        
+        // 3. Director / Head of —— 区分领域
+        const isTargetDomain = KW.target_domain.some(kw => title.includes(kw));
+        const isDirector = /\bdirector\b/.test(title);
+        const isHeadOf = /\b(head of|head,)\b/.test(title);
+        
+        if (isDirector || isHeadOf) {
+            if (isTargetDomain) return 88;
+            if (KW.commercial_domain.some(kw => title.includes(kw))) return 80;
+            if (isDirector && !/\b(of|for)\b/.test(title) && title.split(/\s+/).length <= 2) return 70;
+            if (KW.tech_domain.some(kw => title.includes(kw))) return 55;
+            return 65;
+        }
+        
+        // 4. 目标领域 Manager / Lead
+        if (isTargetDomain) {
+            if (title.includes('manager') || title.includes('lead') || title.includes('supervisor')) return 75;
+            return 65;
+        }
+        
+        // 5. 排除项
+        for (const kw of KW.excludes) {
+            if (title.includes(kw)) {
+                if (title.includes('senior') || title.includes('lead') || title.includes('principal')) return 25;
+                return 15;
+            }
+        }
+        
+        // 6. 普通 Manager
+        if (title.includes('manager')) return 55;
+        
+        // 7. Senior 资深
+        if (title.includes('senior') || title.includes('lead') || title.includes('principal')) return 45;
+        
+        // 8. 兜底
+        return 35;
+    }
+
+    function getDecisionTag(score) {
+        if (score >= 80) return { label: '决策人', cls: 'badge-decision' };
+        if (score >= 60) return { label: '关键人', cls: 'badge-key' };
+        if (score >= 40) return { label: '影响者', cls: 'badge-influencer' };
+        if (score >= 20) return { label: '初级',   cls: 'badge-junior' };
+        if (score > 0)   return { label: '低相关', cls: 'badge-low' };
+        return { label: '公共邮箱', cls: 'badge-generic' };
+    }
+
+    let CONTACT_SCORE_KW = null;  // 关键词配置缓存
+
+    async function loadContactScoreKeywords() {
+        try {
+            const res = await fetch('/api/system-configs?key=contact_score_keywords');
+            const data = await res.json();
+            if (data.success && data.configs && data.configs.length > 0) {
+                const raw = data.configs[0].config_value;
+                CONTACT_SCORE_KW = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            }
+        } catch (e) {
+            console.warn('加载评分关键词配置失败,使用默认值', e);
+        }
+        // 兜底默认值（即使后端失败也能跑）
+        if (!CONTACT_SCORE_KW) {
+            CONTACT_SCORE_KW = {
+                generic_email_prefixes: ['info','sales','support','contact','admin','service','help','legal','office','hello','inquiry','enquiry','noreply','no-reply','marketing','press','media','jobs','hr','webmaster','postmaster'],
+                top_exec: ['ceo','founder','co-founder','cofounder','owner','president','managing director','managing partner','general manager',' cto',' cfo',' coo',' cmo',' cio',' cpo','chief executive','chief operating','chief financial','chief marketing','chief technology','chief information','chief procurement'],
+                target_domain: ['procurement','purchasing','sourcing','buyer','fleet','logistics','operations','supply chain','transportation','transport'],
+                tech_domain: ['engineering','design','development','it ','r&d','research','quality','hr','human resources','legal','finance','product','manufacturing','production'],
+                commercial_domain: ['sales','business','commercial'],
+                excludes: ['customer service','customer support','support specialist','representative','intern','assistant','coordinator','engineer','developer','designer','analyst','consultant','technician','specialist','agent','clerk']
+            };
+        }
+    }
+
+</script>
+{% endblock %}
+
+

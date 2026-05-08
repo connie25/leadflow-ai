@@ -1,0 +1,548 @@
+<!-- templates/whatsapp-templates.html -->
+{% extends "index.html" %}
+
+{% block title %}智能客获系统 - WhatsApp 消息模板{% endblock %}
+
+{% block head %}
+<style>
+.main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+
+/* 头部 */
+.page-head { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom: 18px; flex-wrap:wrap; gap:12px; }
+.page-head .meta-line { font-size:13px; color: var(--text-muted); margin-top: 4px; }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:9px 16px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; border:none; }
+.btn-primary { background: var(--primary-gradient, #6366F1); color:#fff; }
+.btn-primary:hover { opacity:.9; }
+.btn-default { background:#fff; border:1px solid var(--border-color); color: var(--text-primary); }
+.btn-default:hover { border-color: var(--primary-color); color: var(--primary-color); }
+.btn-success { background:#10B981; color:#fff; }
+.btn-success:hover { background:#059669; }
+.btn-danger { background:#fff; border:1px solid #fecaca; color:#dc2626; }
+.btn-danger:hover { background:#fef2f2; }
+.btn-mini { padding:5px 10px; font-size:12px; border-radius:6px; }
+
+/* 筛选条 */
+.filter-bar { display:flex; gap:8px; align-items:center; margin-bottom:16px; flex-wrap:wrap; }
+.tab-pill { padding:7px 14px; font-size:13px; background:#fff; border:1px solid var(--border-color); border-radius:100px; cursor:pointer; color:var(--text-secondary); }
+.tab-pill.active { background: var(--primary-color, #6366F1); border-color: var(--primary-color, #6366F1); color:#fff; }
+.tab-pill .cnt { display:inline-block; min-width:18px; padding:0 6px; margin-left:6px; background:rgba(0,0,0,0.08); border-radius:10px; font-size:11px; }
+.tab-pill.active .cnt { background:rgba(255,255,255,0.25); }
+.search-input { flex:1; min-width:240px; max-width:360px; height:36px; padding:0 12px; border:1px solid var(--border-color); border-radius:8px; font-size:13px; outline:none; }
+.search-input:focus { border-color: var(--primary-color); }
+
+/* 模板卡片网格 */
+.tpl-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap:14px; }
+.tpl-card { background:#fff; border:1.5px solid var(--border-color); border-radius:12px; padding:18px; transition: all .15s; display:flex; flex-direction:column; }
+.tpl-card.approved { border-color:#86efac; }
+.tpl-card.rejected { border-color:#fecaca; }
+.tpl-card-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; }
+.tpl-type { display:inline-block; padding:2px 10px; font-size:11px; border-radius:100px; font-weight:500; }
+.tpl-type.marketing { background:#ede9fe; color:#5b21b6; }
+.tpl-type.utility { background:#dbeafe; color:#1e40af; }
+.tpl-type.authentication { background:#fef3c7; color:#a16207; }
+.tpl-status { display:inline-flex; align-items:center; gap:4px; padding:2px 10px; font-size:11px; border-radius:100px; font-weight:500; }
+.tpl-status.approved { background:#d1fae5; color:#065f46; }
+.tpl-status.pending { background:#fef3c7; color:#a16207; }
+.tpl-status.rejected { background:#fee2e2; color:#991b1b; }
+.tpl-name { font-size:15px; font-weight:600; color: var(--text-primary); margin-bottom:6px; }
+.tpl-content { font-size:13px; color: var(--text-secondary); line-height:1.6; margin-bottom:12px; min-height:60px; max-height:80px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
+.tpl-vars { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.tpl-var { display:inline-block; padding:2px 8px; background:#f0fdf4; border:1px solid #86efac; color:#065f46; border-radius:4px; font-size:11px; font-family:monospace; }
+.tpl-reject { font-size:12px; color:#dc2626; cursor:pointer; margin-bottom:10px; }
+.tpl-foot { display:flex; justify-content:space-between; align-items:center; margin-top:auto; padding-top:10px; border-top:1px solid var(--border-color); }
+.tpl-foot-left { font-size:12px; color: var(--text-muted); }
+.tpl-foot-actions { display:flex; gap:6px; flex-wrap:wrap; }
+
+/* 空状态 */
+.empty { text-align:center; padding:60px 20px; color: var(--text-muted); background:#fff; border:1px dashed var(--border-color); border-radius:12px; }
+
+/* Modal */
+.modal-mask { position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:2000; display:none; align-items:center; justify-content:center; }
+.modal-mask.show { display:flex; }
+.modal { background:#fff; border-radius:14px; width:560px; max-width:92vw; max-height:90vh; display:flex; flex-direction:column; }
+.modal-head { display:flex; align-items:center; gap:10px; padding:18px 22px; border-bottom:1px solid var(--border-color); }
+.modal-head-icon { width:38px; height:38px; background:var(--primary-gradient, #10B981); color:#fff; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:17px; }
+.modal-title { font-size:16px; font-weight:700; color: var(--text-primary); flex:1; }
+.modal-close { font-size:22px; color: var(--text-muted); cursor:pointer; background:none; border:none; line-height:1; }
+.modal-body { padding:18px 22px; overflow-y:auto; flex:1; }
+.modal-foot { padding:14px 22px; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:8px; }
+.field { margin-bottom:14px; }
+.field-label { display:block; font-size:13px; color: var(--text-primary); margin-bottom:6px; font-weight:500; }
+.field-label .req { color:#dc2626; }
+.field-input { width:100%; height:38px; padding:0 12px; border:1px solid var(--border-color); border-radius:8px; font-size:13px; outline:none; box-sizing:border-box; }
+.field-input:focus { border-color: var(--primary-color); }
+.field-input:disabled { background:#f3f4f6; color: var(--text-muted); }
+.field-textarea { width:100%; min-height:120px; padding:10px 12px; border:1px solid var(--border-color); border-radius:8px; font-size:13px; outline:none; box-sizing:border-box; resize:vertical; line-height:1.6; font-family:inherit; }
+.field-textarea:focus { border-color: var(--primary-color); }
+.type-tabs { display:flex; gap:8px; }
+.type-tab { flex:1; padding:9px 0; text-align:center; background:#fff; border:1.5px solid var(--border-color); border-radius:8px; cursor:pointer; font-size:13px; font-weight:500; color: var(--text-secondary); }
+.type-tab.active { border-color: var(--primary-color); background: rgba(99,102,241,.06); color: var(--primary-color); }
+.media-tabs { display:flex; gap:6px; }
+.media-tab { padding:6px 14px; font-size:12px; background:#fff; border:1px solid var(--border-color); border-radius:6px; cursor:pointer; color: var(--text-secondary); }
+.media-tab.active { border-color: var(--primary-color); background: rgba(99,102,241,.06); color: var(--primary-color); }
+.var-helper { display:flex; align-items:center; gap:8px; margin-top:6px; flex-wrap:wrap; font-size:12px; color: var(--text-muted); }
+.var-chip { display:inline-block; padding:2px 8px; background:#f0fdf4; border:1px solid #86efac; color:#065f46; border-radius:4px; font-family:monospace; font-size:11px; cursor:pointer; transition: all .15s; }
+.var-chip:hover { background:#bbf7d0; }
+.var-detected { font-size:12px; color: var(--text-muted); margin-top:6px; }
+.var-detected .tpl-var { display:inline-block; }
+.char-count { float:right; font-size:11px; color: var(--text-muted); }
+
+/* Toast */
+.toast-wrap { position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:9999; pointer-events:none; }
+.toast { background:#1f2937; color:#fff; padding:10px 18px; border-radius:8px; font-size:13px; margin-bottom:8px; box-shadow:0 4px 16px rgba(0,0,0,.2); animation: slideInTop .25s ease-out; }
+.toast.success { background:#059669; }
+.toast.error { background:#dc2626; }
+.toast.warning { background:#d97706; }
+@keyframes slideInTop { from {transform:translateY(-12px); opacity:0;} to {transform:translateY(0); opacity:1;} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title" style="margin:0;font-size:22px;font-weight:700;">消息模板</h1>
+    <div class="meta-line">管理 WhatsApp 消息模板,只有 [已通过] 的模板才可用于群发营销</div>
+  </div>
+  <button class="btn btn-success" onclick="openCreateModal()">+ 新建模板</button>
+</div>
+ 
+<div class="filter-bar">
+  <div class="tab-pill active" data-status="all" onclick="setStatusFilter('all')">全部 <span class="cnt" id="cntAll">0</span></div>
+  <div class="tab-pill" data-status="approved" onclick="setStatusFilter('approved')">已通过 <span class="cnt" id="cntApproved">0</span></div>
+  <div class="tab-pill" data-status="pending" onclick="setStatusFilter('pending')">待审核 <span class="cnt" id="cntPending">0</span></div>
+  <div class="tab-pill" data-status="rejected" onclick="setStatusFilter('rejected')">已拒绝 <span class="cnt" id="cntRejected">0</span></div>
+  <input type="text" class="search-input" id="searchInput" placeholder="🔍 搜索模板名称或内容..." oninput="onSearchInput()" />
+</div>
+
+<div id="tplGrid" class="tpl-grid">
+  <div class="empty" style="grid-column: 1/-1;">加载中...</div>
+</div>
+
+<!-- 编辑/新建 Modal -->
+<div class="modal-mask" id="editModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-head-icon">💬</div>
+      <div class="modal-title" id="modalTitle">新建消息模板</div>
+      <button class="modal-close" onclick="closeEditModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editId" />
+
+      <div class="field">
+        <label class="field-label">模板名称 <span class="req">*</span></label>
+        <input type="text" class="field-input" id="fName" maxlength="100" placeholder="e.g. 节日问候模板" />
+      </div>
+
+      <div class="field">
+        <label class="field-label">模板类型 <span class="req">*</span></label>
+        <div class="type-tabs" id="typeTabs">
+          <div class="type-tab active" data-type="marketing" onclick="selectType('marketing')">营销</div>
+          <div class="type-tab" data-type="utility" onclick="selectType('utility')">通知</div>
+          <div class="type-tab" data-type="authentication" onclick="selectType('authentication')">客服</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">
+          消息内容 <span class="req">*</span>
+          <span class="char-count" id="charCount">0/1024</span>
+        </label>
+        {% raw %}
+        <textarea class="field-textarea" id="fContent" maxlength="1024" oninput="onContentInput()" placeholder="输入消息内容,可使用变量如 {{name}}、{{company}} 等..."></textarea>
+        {% endraw %}
+        <div class="var-helper">
+          <span>快速插入变量:</span>
+          {% raw %}
+          <span class="var-chip" onclick="insertVar('name')">{{name}}</span>
+          <span class="var-chip" onclick="insertVar('company')">{{company}}</span>
+          <span class="var-chip" onclick="insertVar('phone')">{{phone}}</span>
+          <span class="var-chip" onclick="insertVar('country')">{{country}}</span>
+          {% endraw %}
+        </div>
+        <div class="var-detected" id="varDetected"></div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">附加媒体 (可选)</label>
+        <div class="media-tabs" id="mediaTabs">
+          <div class="media-tab active" data-media="none" onclick="selectMedia('none')">无</div>
+          <div class="media-tab" data-media="image" onclick="selectMedia('image')">图片</div>
+          <div class="media-tab" data-media="document" onclick="selectMedia('document')">文档</div>
+          <div class="media-tab" data-media="video" onclick="selectMedia('video')">视频</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span style="flex:1;font-size:12px;color:var(--text-muted);">提交后状态变为 [待审核]</span>
+      <button class="btn btn-success" onclick="saveTemplate()">⚡ 提交审核</button>
+      <button class="btn btn-default" onclick="closeEditModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 通用确认 Modal -->
+<div class="modal-mask" id="confirmModal">
+  <div class="modal" style="width:420px;">
+    <div class="modal-head">
+      <div class="modal-head-icon" style="background:#fef3c7;color:#a16207;">⚠️</div>
+      <div class="modal-title" id="confirmTitle">确认</div>
+      <button class="modal-close" onclick="closeConfirm()">×</button>
+    </div>
+    <div class="modal-body" id="confirmBody" style="white-space:pre-wrap;font-size:13px;color:var(--text-secondary);line-height:1.7;"></div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" id="confirmOk">确定</button>
+      <button class="btn btn-default" onclick="closeConfirm()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 拒绝原因输入 Modal -->
+<div class="modal-mask" id="rejectModal">
+  <div class="modal" style="width:460px;">
+    <div class="modal-head">
+      <div class="modal-head-icon" style="background:#fee2e2;color:#dc2626;">✗</div>
+      <div class="modal-title">拒绝模板</div>
+      <button class="modal-close" onclick="closeRejectModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin-bottom:14px;">
+        请填写拒绝原因,用户重新提交时会看到这条说明。
+      </div>
+      <div class="field">
+        <label class="field-label">拒绝原因 <span class="req">*</span></label>
+        <textarea class="field-textarea" id="rejectReason" maxlength="500" placeholder="例如:内容含敏感词、未明确营销目的、缺少品牌签名等..." style="min-height:90px;"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger" id="rejectOk">✗ 确认拒绝</button>
+      <button class="btn btn-default" onclick="closeRejectModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+{% endblock %}
+
+{% block scripts %}
+{% raw %}
+<script>
+// ════════════════════════════════════════════════════════════
+// 状态
+// ════════════════════════════════════════════════════════════
+let CURRENT_STATUS = 'all';
+let SEARCH_DEBOUNCE = null;
+let EDIT_TYPE = 'marketing';
+let EDIT_MEDIA = 'none';
+
+// ════════════════════════════════════════════════════════════
+// Toast / Confirm
+// ════════════════════════════════════════════════════════════
+function showToast(msg, type) {
+  type = type || 'info';
+  const wrap = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(() => t.remove(), 2800);
+}
+function showConfirm(title, body, onOk) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmBody').textContent = body;
+  const ok = document.getElementById('confirmOk');
+  ok.onclick = () => { closeConfirm(); onOk && onOk(); };
+  document.getElementById('confirmModal').classList.add('show');
+}
+function closeConfirm() { document.getElementById('confirmModal').classList.remove('show'); }
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ════════════════════════════════════════════════════════════
+// 列表
+// ════════════════════════════════════════════════════════════
+function setStatusFilter(s) {
+  CURRENT_STATUS = s;
+  document.querySelectorAll('.tab-pill').forEach(el => {
+    el.classList.toggle('active', el.dataset.status === s);
+  });
+  loadTemplates();
+}
+function onSearchInput() {
+  if (SEARCH_DEBOUNCE) clearTimeout(SEARCH_DEBOUNCE);
+  SEARCH_DEBOUNCE = setTimeout(loadTemplates, 350);
+}
+
+async function loadTemplates() {
+  const keyword = document.getElementById('searchInput').value.trim();
+  try {
+    const url = `/api/whatsapp/templates?status=${CURRENT_STATUS}&keyword=${encodeURIComponent(keyword)}`;
+    const resp = await fetch(url);
+    const data = await resp.json();
+    if (!data.success) {
+      showToast(data.message || '加载失败', 'error');
+      return;
+    }
+    renderTemplates(data.items || []);
+    renderCounts(data.counts || {});
+  } catch (e) {
+    showToast('网络错误: ' + e.message, 'error');
+  }
+}
+
+function renderCounts(counts) {
+  document.getElementById('cntAll').textContent = counts.all || 0;
+  document.getElementById('cntApproved').textContent = counts.approved || 0;
+  document.getElementById('cntPending').textContent = counts.pending || 0;
+  document.getElementById('cntRejected').textContent = counts.rejected || 0;
+}
+
+function renderTemplates(items) {
+  const grid = document.getElementById('tplGrid');
+  if (items.length === 0) {
+    grid.innerHTML = '<div class="empty" style="grid-column: 1/-1;">' +
+      (CURRENT_STATUS === 'all' ? '还没有任何模板,点击右上角 [新建模板] 创建' : '此分组下暂无模板') +
+      '</div>';
+    return;
+  }
+  grid.innerHTML = items.map(t => renderCard(t)).join('');
+}
+
+function renderCard(t) {
+  const typeText = ({marketing: '营销', utility: '通知', authentication: '客服'})[t.template_type] || t.template_type;
+  const statusText = ({approved: '✓ 已通过', pending: '⏳ 待审核', rejected: '✗ 已拒绝'})[t.status] || t.status;
+  const varsHtml = (t.variables || []).map(v => `<span class="tpl-var">{{${escapeHtml(v)}}}</span>`).join('');
+  const rejectHtml = (t.status === 'rejected' && t.reject_reason)
+    ? `<div class="tpl-reject" onclick='showConfirm("拒绝原因", ${JSON.stringify(t.reject_reason)}, null)'>⊘ 查看拒绝原因 ▾</div>`
+    : '';
+
+  // 操作按钮
+  let actions = '';
+  if (t.status === 'pending') {
+    actions += `<button class="btn btn-mini btn-success" onclick="approveTemplate(${t.id})">✓ 通过</button>`;
+    actions += `<button class="btn btn-mini btn-default" onclick="rejectTemplate(${t.id})">✗ 拒绝</button>`;
+    actions += `<button class="btn btn-mini btn-default" onclick="editTemplate(${t.id})">✎</button>`;
+    actions += `<button class="btn btn-mini btn-danger" onclick="deleteTemplate(${t.id})">🗑</button>`;
+  } else if (t.status === 'rejected') {
+    actions += `<button class="btn btn-mini btn-default" onclick="editTemplate(${t.id})">↻ 重新提交</button>`;
+    actions += `<button class="btn btn-mini btn-danger" onclick="deleteTemplate(${t.id})">🗑</button>`;
+  } else if (t.status === 'approved') {
+    actions += `<button class="btn btn-mini btn-danger" onclick="deleteTemplate(${t.id})">🗑</button>`;
+  }
+
+  const useText = t.use_count > 0 ? `已使用 ${t.use_count} 次` : '尚未使用';
+
+  return `
+    <div class="tpl-card ${t.status}">
+      <div class="tpl-card-head">
+        <span class="tpl-type ${t.template_type}">${typeText}</span>
+        <span class="tpl-status ${t.status}">${statusText}</span>
+      </div>
+      <div class="tpl-name">${escapeHtml(t.name)}</div>
+      <div class="tpl-content">${escapeHtml(t.content)}</div>
+      ${varsHtml ? `<div class="tpl-vars">${varsHtml}</div>` : ''}
+      ${rejectHtml}
+      <div class="tpl-foot">
+        <div class="tpl-foot-left">${useText} · ${t.updated_at || t.created_at}</div>
+        <div class="tpl-foot-actions">${actions}</div>
+      </div>
+    </div>
+  `;
+}
+
+// ════════════════════════════════════════════════════════════
+// 新建/编辑
+// ════════════════════════════════════════════════════════════
+function openCreateModal() {
+  document.getElementById('modalTitle').textContent = '新建消息模板';
+  document.getElementById('editId').value = '';
+  document.getElementById('fName').value = '';
+  document.getElementById('fContent').value = '';
+  EDIT_TYPE = 'marketing';
+  EDIT_MEDIA = 'none';
+  selectType('marketing');
+  selectMedia('none');
+  onContentInput();
+  document.getElementById('editModal').classList.add('show');
+  setTimeout(() => document.getElementById('fName').focus(), 100);
+}
+function closeEditModal() { document.getElementById('editModal').classList.remove('show'); }
+
+async function editTemplate(id) {
+  // 拉一下当前列表的数据找这条
+  try {
+    const resp = await fetch('/api/whatsapp/templates?status=all');
+    const data = await resp.json();
+    const t = (data.items || []).find(x => x.id === id);
+    if (!t) {
+      showToast('模板不存在或已删除', 'error');
+      return;
+    }
+    document.getElementById('modalTitle').textContent = '编辑模板';
+    document.getElementById('editId').value = id;
+    document.getElementById('fName').value = t.name || '';
+    document.getElementById('fContent').value = t.content || '';
+    EDIT_TYPE = t.template_type || 'marketing';
+    EDIT_MEDIA = t.media_type || 'none';
+    selectType(EDIT_TYPE);
+    selectMedia(EDIT_MEDIA);
+    onContentInput();
+    document.getElementById('editModal').classList.add('show');
+  } catch (e) {
+    showToast('加载失败', 'error');
+  }
+}
+
+function selectType(type) {
+  EDIT_TYPE = type;
+  document.querySelectorAll('#typeTabs .type-tab').forEach(el => {
+    el.classList.toggle('active', el.dataset.type === type);
+  });
+}
+function selectMedia(media) {
+  EDIT_MEDIA = media;
+  document.querySelectorAll('#mediaTabs .media-tab').forEach(el => {
+    el.classList.toggle('active', el.dataset.media === media);
+  });
+}
+
+function onContentInput() {
+  const content = document.getElementById('fContent').value;
+  document.getElementById('charCount').textContent = `${content.length}/1024`;
+  // 检测变量
+  const vars = [];
+  const re = /\{\{(\w+)\}\}/g;
+  let m;
+  while ((m = re.exec(content)) !== null) {
+    if (!vars.includes(m[1])) vars.push(m[1]);
+  }
+  const det = document.getElementById('varDetected');
+  if (vars.length > 0) {
+    det.innerHTML = '已检测到变量: ' + vars.map(v => `<span class="tpl-var">{{${escapeHtml(v)}}}</span>`).join(' ');
+  } else {
+    det.innerHTML = '';
+  }
+}
+
+function insertVar(varName) {
+  const ta = document.getElementById('fContent');
+  const start = ta.selectionStart;
+  const end = ta.selectionEnd;
+  const text = ta.value;
+  const insert = `{{${varName}}}`;
+  ta.value = text.slice(0, start) + insert + text.slice(end);
+  ta.focus();
+  ta.selectionStart = ta.selectionEnd = start + insert.length;
+  onContentInput();
+}
+
+async function saveTemplate() {
+  const id = document.getElementById('editId').value;
+  const name = document.getElementById('fName').value.trim();
+  const content = document.getElementById('fContent').value.trim();
+
+  if (!name) { showToast('模板名称不能为空', 'warning'); return; }
+  if (!content) { showToast('消息内容不能为空', 'warning'); return; }
+
+  const payload = {
+    name, content,
+    template_type: EDIT_TYPE,
+    media_type: EDIT_MEDIA,
+  };
+  try {
+    const url = id ? `/api/whatsapp/templates/${id}` : '/api/whatsapp/templates';
+    const method = id ? 'PUT' : 'POST';
+    const resp = await fetch(url, {
+      method,
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (!data.success) {
+      showToast(data.message || '保存失败', 'error');
+      return;
+    }
+    showToast(id ? '✓ 已重新提交审核' : '✓ 模板已创建,等待审核', 'success');
+    closeEditModal();
+    loadTemplates();
+  } catch (e) {
+    showToast('网络错误', 'error');
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// 审核 / 删除
+// ════════════════════════════════════════════════════════════
+async function approveTemplate(id) {
+  showConfirm('模拟审核通过',
+    '该模板将被标记为 [已通过],可用于群发任务。\n\n注意:这是开发阶段的模拟操作,真实环境下应通过 Meta 平台审核。',
+    async () => {
+      try {
+        const resp = await fetch(`/api/whatsapp/templates/${id}/approve`, {method: 'POST'});
+        const data = await resp.json();
+        if (data.success) { showToast('✓ 已通过', 'success'); loadTemplates(); }
+        else showToast(data.message || '操作失败', 'error');
+      } catch (e) { showToast('网络错误', 'error'); }
+    });
+}
+
+let _rejectingId = null;
+function rejectTemplate(id) {
+  _rejectingId = id;
+  document.getElementById('rejectReason').value = '';
+  document.getElementById('rejectModal').classList.add('show');
+  setTimeout(() => document.getElementById('rejectReason').focus(), 100);
+}
+function closeRejectModal() {
+  _rejectingId = null;
+  document.getElementById('rejectModal').classList.remove('show');
+}
+
+document.getElementById('rejectOk').onclick = async function() {
+  if (!_rejectingId) return;
+  const reason = document.getElementById('rejectReason').value.trim();
+  if (!reason) {
+    showToast('请填写拒绝原因', 'warning');
+    return;
+  }
+  try {
+    const resp = await fetch(`/api/whatsapp/templates/${_rejectingId}/reject`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({reason}),
+    });
+    const data = await resp.json();
+    if (data.success) {
+      showToast('已拒绝', 'success');
+      closeRejectModal();
+      loadTemplates();
+    } else {
+      showToast(data.message || '操作失败', 'error');
+    }
+  } catch (e) {
+    showToast('网络错误', 'error');
+  }
+};
+
+async function deleteTemplate(id) {
+  showConfirm('删除模板', '删除后不可恢复。\n如果该模板已被群发任务使用,将无法删除。', async () => {
+    try {
+      const resp = await fetch(`/api/whatsapp/templates/${id}`, {method: 'DELETE'});
+      const data = await resp.json();
+      if (data.success) { showToast('已删除', 'success'); loadTemplates(); }
+      else showToast(data.message || '删除失败', 'error');
+    } catch (e) { showToast('网络错误', 'error'); }
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+// 初始化
+// ════════════════════════════════════════════════════════════
+function init() { loadTemplates(); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+</script>
+{% endraw %}
+{% endblock %}

@@ -1,0 +1,547 @@
+<!-- templates/settings-email.html -->
+{% extends "index.html" %}
+
+{% block title %}智能客获系统 - 邮件设置{% endblock %}
+
+{% block head %}
+<!-- 页面特定的CSS -->
+<style>
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+    
+    /* 主布局 */
+    .email-layout { display: flex; gap: 24px; }
+    .email-sidebar { width: 280px; flex-shrink: 0; }
+    .email-main { flex: 1; }
+    
+    /* 服务配置列表 */
+    .service-list { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden; }
+    .service-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border-color); }
+    .service-header-title { font-size: 14px; font-weight: 600; }
+    .service-add { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: none; background: transparent; cursor: pointer; color: var(--text-muted); border-radius: var(--radius-sm); }
+    .service-add:hover { background: var(--bg-tertiary); color: var(--primary-color); }
+    .service-add svg { width: 18px; height: 18px; }
+    .service-item { display: flex; align-items: center; gap: 12px; padding: 14px 20px; cursor: pointer; border-left: 3px solid transparent; transition: all 0.2s; }
+    .service-item:hover { background: var(--bg-tertiary); }
+    .service-item.active { background: var(--bg-tertiary); border-left-color: var(--primary-color); }
+    .service-icon { width: 36px; height: 36px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; background: var(--bg-tertiary); }
+    .service-item.active .service-icon { background: rgba(99, 102, 241, 0.1); }
+    .service-icon svg { width: 18px; height: 18px; color: var(--text-muted); }
+    .service-item.active .service-icon svg { color: var(--primary-color); }
+    .service-info { flex: 1; }
+    .service-name { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+    .service-desc { font-size: 12px; color: var(--text-muted); }
+    
+    /* 配置表单 */
+    .config-card { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); }
+    .config-header { display: flex; align-items: center; gap: 12px; padding: 20px 24px; border-bottom: 1px solid var(--border-color); }
+    .config-header-icon { width: 44px; height: 44px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; background: rgba(99, 102, 241, 0.1); }
+    .config-header-icon svg { width: 22px; height: 22px; color: var(--primary-color); }
+    .config-header-info { flex: 1; }
+    .config-header-title { font-size: 18px; font-weight: 600; margin-bottom: 2px; }
+    .config-header-badge { display: inline-block; padding: 2px 8px; background: #fef2f2; color: #dc2626; border-radius: 4px; font-size: 11px; font-weight: 500; }
+    .config-body { padding: 24px; }
+    .config-section { margin-bottom: 24px; }
+    .config-section-title { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+    
+    /* 表单 */
+    .form-group { margin-bottom: 20px; }
+    .form-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 8px; color: var(--text-primary); }
+    .form-input { width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 14px; transition: all 0.2s; box-sizing: border-box; }
+    .form-input:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1); }
+    .form-input-with-icon { position: relative; }
+    .form-input-with-icon input { padding-right: 44px; }
+    .form-input-icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-muted); }
+    .form-input-icon:hover { color: var(--text-primary); }
+    .form-input-icon svg { width: 18px; height: 18px; }
+    
+    /* 自定义配置 */
+    .custom-config { border-top: 1px solid var(--border-color); padding-top: 20px; margin-top: 20px; }
+    .custom-config-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .custom-config-title { font-size: 13px; color: var(--text-muted); }
+    .custom-config-add { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--primary-color); cursor: pointer; background: none; border: none; }
+    .custom-config-add:hover { text-decoration: underline; }
+    .custom-config-add svg { width: 14px; height: 14px; }
+    .custom-config-empty { font-size: 13px; color: var(--text-muted); text-align: center; padding: 16px; }
+    
+    /* 保存按钮 */
+    .config-footer { padding: 0 24px 24px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 24px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; width: 100%; }
+    .btn-primary { background: var(--primary-gradient); color: white; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn svg { width: 18px; height: 18px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- 主内容区 -->
+<div class="page-header">
+    <h1 class="page-title">邮件设置</h1>
+    <p class="page-subtitle">管理邮件发送与接收服务配置</p>
+</div>
+
+<div class="email-layout">
+    <div class="email-sidebar">
+        <div class="service-list">
+            <div class="service-header">
+                <span class="service-header-title">服务配置</span>
+                <button class="service-add" onclick="addNewService()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+            </div>
+            <!-- 服务列表动态渲染 -->
+        </div>
+    </div>
+
+    <div class="email-main">
+        <div class="config-card">
+            <div class="config-header">
+                <div class="config-header-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+                <div class="config-header-info">
+                    <div class="config-header-title">请选择服务</div>
+                    <span class="config-header-badge">-</span>
+                </div>
+            </div>
+            <div class="config-body">
+                <div class="config-section">
+                    <div class="config-section-title">默认配置项</div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 24px;">
+                        <!-- 默认字段动态渲染 -->
+                    </div>
+                </div>
+
+                <div class="custom-config">
+                    <div class="custom-config-header">
+                        <span class="custom-config-title">自定义配置项</span>
+                        <button class="custom-config-add" onclick="addCustomField()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>添加字段</button>
+                    </div>
+                    <div class="custom-config-empty">暂无自定义字段，点击「添加字段」新增</div>
+                </div>
+            </div>
+            <div class="config-footer">
+                <button class="btn btn-primary" onclick="saveConfigs()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                    保存配置
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 默认字段定义（按服务商不同可扩展）
+    const DEFAULT_FIELDS = {
+        aliyun: [
+            {key: 'access_key_id',     label: 'AccessKey ID',      type: 'password'},
+            {key: 'access_key_secret', label: 'AccessKey Secret',  type: 'password'},
+            {key: 'domain',            label: '发信域名',            type: 'text'},
+            {key: 'from_address',      label: '发件地址',            type: 'text'},
+            {key: 'from_alias',        label: '发件人别名',          type: 'text'},
+            {key: 'daily_limit',       label: '每日上限（封）',      type: 'number'},
+        ],
+        ses: [
+            {key: 'access_key_id',     label: 'AWS Access Key ID', type: 'password'},
+            {key: 'access_key_secret', label: 'AWS Secret Key',    type: 'password'},
+            {key: 'region',            label: 'Region',            type: 'text'},
+            {key: 'from_address',      label: '发件地址',            type: 'text'},
+            {key: 'daily_limit',       label: '每日上限（封）',      type: 'number'},
+        ],
+        imap: [
+            {key: 'host',     label: 'IMAP Host',  type: 'text'},
+            {key: 'port',     label: 'Port',       type: 'number'},
+            {key: 'username', label: '用户名',      type: 'text'},
+            {key: 'password', label: '密码',        type: 'password'},
+        ],
+        smtp: [
+            {key: 'host',         label: 'SMTP Host',  type: 'text'},
+            {key: 'port',         label: 'Port',       type: 'number'},
+            {key: 'username',     label: '用户名',      type: 'text'},
+            {key: 'password',     label: '密码',        type: 'password'},
+            {key: 'from_address', label: '发件地址',    type: 'text'},
+            {key: 'daily_limit',  label: '每日上限',    type: 'number'},
+        ],
+        default: [
+            {key: 'host',         label: 'Host',       type: 'text'},
+            {key: 'port',         label: 'Port',       type: 'number'},
+            {key: 'username',     label: '用户名',      type: 'text'},
+            {key: 'password',     label: '密码',        type: 'password'},
+        ]
+    };
+
+    let services = [];
+    let currentServiceId = null;
+    let currentConfigs = {};
+    let customFields = [];
+    let pendingDeleteIds = [];  // 待删除的自定义字段ID
+
+    // 加载服务列表
+    async function loadServices() {
+        try {
+            const res = await fetch('/api/settings/email-services');
+            const data = await res.json();
+            if (!data.success) return;
+            services = data.services;
+            renderServiceList();
+            if (services.length > 0) {
+                await selectService(services[0].id);
+            }
+        } catch (e) {
+            console.error('加载服务失败:', e);
+        }
+    }
+
+    // 渲染服务列表
+    function renderServiceList() {
+        const container = document.querySelector('.service-list');
+        const header = container.querySelector('.service-header');
+        
+        // 清除旧的service-item
+        [...container.querySelectorAll('.service-item')].forEach(el => el.remove());
+        
+        const items = services.map(s => `
+            <div class="service-item ${s.id === currentServiceId ? 'active' : ''}" onclick="selectService(${s.id})">
+                <div class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+                <div class="service-info" style="flex:1;">
+                    ${s.is_new || s.is_editing ? `
+                        <input type="text" class="form-input" placeholder="服务名称" value="${s.name || ''}" style="margin-bottom:4px;height:32px;" oninput="updateNewService('${s.id}','name',this.value)" onclick="event.stopPropagation()">
+                        <select class="form-input" style="height:28px;font-size:12px;" onchange="updateNewService('${s.id}','provider',this.value)" onclick="event.stopPropagation()">
+                            <option value="">选择服务商</option>
+                            <option value="aliyun" ${s.provider==='aliyun'?'selected':''}>阿里云</option>
+                            <option value="ses" ${s.provider==='ses'?'selected':''}>AWS SES</option>
+                            <option value="imap" ${s.provider==='imap'?'selected':''}>IMAP</option>
+                            <option value="smtp" ${s.provider==='smtp'?'selected':''}>SMTP</option>
+                        </select>
+                    ` : `
+                        <div class="service-name">${s.name}</div>
+                        <div class="service-desc">${s.provider}</div>
+                    `}
+                </div>
+                ${s.is_new ? 
+                    `<button onclick="saveNewService('${s.id}');event.stopPropagation();" style="border:none;background:var(--primary-color);color:white;border-radius:var(--radius-sm);padding:4px 8px;cursor:pointer;font-size:12px;">保存</button>` :
+                s.is_editing ?
+                    `<div style="display:flex;gap:4px;">
+                        <button onclick="saveEditService(event,${s.id})" style="border:none;background:var(--primary-color);color:white;border-radius:var(--radius-sm);padding:4px 8px;cursor:pointer;font-size:12px;">保存</button>
+                        <button onclick="cancelEditService(event,${s.id})" style="border:none;background:transparent;cursor:pointer;color:var(--text-muted);font-size:12px;">取消</button>
+                    </div>` :
+                    `<div style="display:flex;gap:4px;">
+                        <button onclick="editService(event,${s.id})" style="border:none;background:transparent;cursor:pointer;color:var(--text-muted);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </button>
+                        <button onclick="deleteService(event,${s.id})" style="border:none;background:transparent;cursor:pointer;color:var(--text-muted);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </button>
+                    </div>`
+                }
+            </div>
+        `).join('');
+        
+        header.insertAdjacentHTML('afterend', items);
+    }
+
+    // 选择服务
+    async function selectService(id) {
+        currentServiceId = id;
+        pendingDeleteIds = [];  // 清空待删除列表
+        renderServiceList();
+        
+        try {
+            const res = await fetch(`/api/settings/email-services/${id}/configs`);
+            const data = await res.json();
+            currentConfigs = {};
+            customFields = [];
+            if (data.success) {
+                data.configs.forEach(c => {
+                    if (c.is_custom) customFields.push(c);
+                    else currentConfigs[c.key] = c.value;
+                });
+            }
+            const service = services.find(s => s.id === id);
+            if (service) {
+                renderConfigForm(service);
+            }
+        } catch (e) {
+            console.error('加载配置失败:', e);
+        }
+    }
+
+    // 渲染配置表单
+    function renderConfigForm(service) {
+        const fields = DEFAULT_FIELDS[service.provider] || DEFAULT_FIELDS['default'];
+        document.querySelector('.config-header-title').textContent = service.name;
+        document.querySelector('.config-header-badge').textContent = service.provider;
+
+        const defaultHtml = fields.map(f => `
+            <div class="form-group">
+                <label class="form-label">${f.label}</label>
+                ${f.type === 'password' ? `
+                <div class="form-input-with-icon">
+                    <input type="password" class="form-input" id="field_${f.key}" value="${currentConfigs[f.key] || ''}" placeholder="请输入 ${f.label}">
+                    <span class="form-input-icon" onclick="togglePwd(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></span>
+                </div>` : `
+                <input type="${f.type}" class="form-input" id="field_${f.key}" value="${currentConfigs[f.key] || ''}" placeholder="请输入 ${f.label}">`}
+            </div>
+        `).join('');
+        
+        document.querySelector('.config-section').innerHTML = `
+            <div class="config-section-title">默认配置项</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 24px;">${defaultHtml}</div>`;
+
+        renderCustomFields();
+    }
+
+    // 渲染自定义字段
+    function renderCustomFields() {
+        const container = document.querySelector('.custom-config');
+        const listHtml = customFields.length ? customFields.map(f => `
+            <div class="form-group" style="display:flex;gap:8px;align-items:center;">
+                <input type="text" class="form-input" placeholder="字段名" value="${f.key}" style="width:160px;flex-shrink:0;" oninput="updateCustomFieldKey('${f.id}', this.value)">
+                <span>:</span>
+                <input type="text" class="form-input" placeholder="字段值" value="${f.value}" style="flex:1;" oninput="updateCustomField('${f.id}', this.value)">
+                <button onclick="deleteCustomField('${f.id}')" style="border:none;background:transparent;cursor:pointer;color:var(--text-muted);font-size:18px;padding:0 4px;">×</button>
+            </div>
+        `).join('') : '<div class="custom-config-empty">暂无自定义字段，点击「添加字段」新增</div>';
+
+        container.innerHTML = `
+            <div class="custom-config-header">
+                <span class="custom-config-title">自定义配置项</span>
+                <button class="custom-config-add" onclick="addCustomField()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>添加字段
+                </button>
+            </div>${listHtml}`;
+    }
+
+    // 切换密码显示
+    function togglePwd(el) {
+        const input = el.previousElementSibling;
+        input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    // 添加自定义字段
+    function addCustomField() {
+        customFields.push({id: 'new_' + Date.now(), key: '', value: '', is_custom: true});
+        renderCustomFields();
+    }
+
+    // 更新自定义字段值
+    function updateCustomField(id, value) {
+        const f = customFields.find(f => f.id == id);
+        if (f) f.value = value;
+    }
+
+    // 更新自定义字段键名
+    function updateCustomFieldKey(id, key) {
+        const f = customFields.find(f => f.id == id);
+        if (f) f.key = key;
+    }
+
+    // 删除自定义字段 - 只在前端移除，保存时才真正删除
+    function deleteCustomField(id) {
+        if (String(id).startsWith('new_')) {
+            customFields = customFields.filter(f => f.id !== id);
+            renderCustomFields();
+            return;
+        }
+        showConfirm('确定删除该字段？', () => {
+            pendingDeleteIds.push(id);
+            customFields = customFields.filter(f => f.id != id);
+            renderCustomFields();
+            showToast('已标记删除，点击保存后生效', 'warning');
+        });
+    }
+
+    // 保存配置
+    async function saveConfigs() {
+        if (!currentServiceId) {
+            showToast('请先选择服务', 'error');
+            return;
+        }
+        
+        const service = services.find(s => s.id === currentServiceId);
+        if (!service) return;
+        
+        const fields = DEFAULT_FIELDS[service.provider] || DEFAULT_FIELDS['default'];
+        const configs = {};
+        fields.forEach(f => {
+            const el = document.getElementById(`field_${f.key}`);
+            if (el) configs[f.key] = el.value;
+        });
+        
+        try {
+            // 1. 先删除待删除的字段
+            for (const id of pendingDeleteIds) {
+                await fetch(`/api/settings/email-services/${currentServiceId}/configs/${id}`, {method: 'DELETE'});
+            }
+            pendingDeleteIds = [];  // 清空待删除列表
+            
+            // 2. 保存默认配置
+            const res = await fetch(`/api/settings/email-services/${currentServiceId}/configs`, {
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({configs, is_custom: 0})
+            });
+            const data = await res.json();
+            
+            // 3. 保存自定义配置 - 只保存新增的
+            const newCustomFields = customFields.filter(f => String(f.id).startsWith('new_'));
+            if (newCustomFields.length) {
+                const customConfigs = {};
+                newCustomFields.forEach(f => customConfigs[f.key] = f.value);
+                await fetch(`/api/settings/email-services/${currentServiceId}/configs`, {
+                    method: 'POST', 
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({configs: customConfigs, is_custom: 1})
+                });
+            }
+                
+            // 更新已存在的自定义配置
+            const existingCustomFields = customFields.filter(f => !String(f.id).startsWith('new_'));
+            for (const f of existingCustomFields) {
+                await fetch(`/api/settings/email-services/${currentServiceId}/configs/${f.id}`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({key: f.key, value: f.value})
+                });
+            }
+            
+            if (data.success) showToast('保存成功');
+            else showToast(data.error || '保存失败', 'error');
+        } catch (e) {
+            console.error('保存失败:', e);
+            showToast('保存失败', 'error');
+        }
+    }
+
+    // 添加新服务
+    function addNewService() {
+        services.push({id: 'new_' + Date.now(), name: '', provider: '', daily_limit: 200, is_new: true});
+        renderServiceList();
+    }
+
+    // 更新新服务字段
+    function updateNewService(id, field, value) {
+        const s = services.find(s => s.id == id);
+        if (s) s[field] = value;
+    }
+
+    // 保存新服务
+    async function saveNewService(id) {
+        const s = services.find(s => s.id == id);
+        if (!s.name || !s.provider) { 
+            showToast('请填写服务名称和服务商', 'error'); 
+            return; 
+        }
+        try {
+            const res = await fetch('/api/settings/email-services', {
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name: s.name, provider: s.provider, daily_limit: s.daily_limit})
+            });
+            const data = await res.json();
+            if (data.success) { 
+                loadServices(); 
+                showToast('添加成功'); 
+            } else {
+                showToast(data.error || '添加失败', 'error');
+            }
+        } catch (e) {
+            showToast('添加失败', 'error');
+        }
+    }
+
+    // 编辑服务
+    function editService(event, id) {
+        event.stopPropagation();
+        const s = services.find(s => s.id === id);
+        if (!s) return;
+        s.is_editing = true;
+        renderServiceList();
+    }
+
+    // 保存编辑的服务
+    async function saveEditService(event, id) {
+        event.stopPropagation();
+        const s = services.find(s => s.id === id);
+        if (!s.name || !s.provider) { 
+            showToast('请填写完整', 'error'); 
+            return; 
+        }
+        try {
+            const res = await fetch(`/api/settings/email-services/${id}`, {
+                method: 'PUT', 
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name: s.name, provider: s.provider})
+            });
+            const data = await res.json();
+            if (data.success) { 
+                loadServices(); 
+                showToast('更新成功'); 
+            } else {
+                showToast(data.error || '更新失败', 'error');
+            }
+        } catch (e) {
+            showToast('更新失败', 'error');
+        }
+    }
+
+    // 取消编辑
+    function cancelEditService(event, id) {
+        event.stopPropagation();
+        const s = services.find(s => s.id === id);
+        if (s) s.is_editing = false;
+        renderServiceList();
+    }
+
+    // 删除服务
+    function deleteService(event, id) {
+        event.stopPropagation();
+        showConfirm('确定删除该服务配置？', async () => {
+            try {
+                const res = await fetch(`/api/settings/email-services/${id}`, {method: 'DELETE'});
+                const data = await res.json();
+                if (data.success) { 
+                    loadServices(); 
+                    showToast('删除成功'); 
+                } else {
+                    showToast(data.error || '删除失败', 'error');
+                }
+            } catch (e) {
+                showToast('删除失败', 'error');
+            }
+        });
+    }
+
+    // Toast提示
+    function showToast(msg, type = 'success') {
+        const colors = {
+            success: '#16a34a',
+            error: '#dc2626',
+            warning: '#f59e0b'
+        };
+        const toast = document.createElement('div');
+        toast.textContent = msg;
+        toast.style.cssText = `position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:8px;font-size:14px;color:white;z-index:9999;background:${colors[type] || colors.success};box-shadow:0 4px 12px rgba(0,0,0,0.15);`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    // 确认弹窗
+    function showConfirm(msg, onConfirm) {
+        const mask = document.createElement('div');
+        mask.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:2000;display:flex;align-items:center;justify-content:center;';
+        mask.innerHTML = `
+            <div style="background:var(--bg-primary);border-radius:12px;padding:28px 32px;width:320px;border:1px solid var(--border-color);box-shadow:0 8px 32px rgba(0,0,0,0.15);">
+                <p style="margin:0 0 24px;font-size:14px;color:var(--text-primary);">${msg}</p>
+                <div style="display:flex;justify-content:flex-end;gap:10px;">
+                    <button id="confirmOk" class="btn" style="width:auto;background:#dc2626;color:white;">确定</button>
+                    <button id="confirmCancel" class="btn" style="width:auto;background:var(--bg-tertiary);color:var(--text-primary);">取消</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(mask);
+        mask.querySelector('#confirmCancel').onclick = () => mask.remove();
+        mask.querySelector('#confirmOk').onclick = () => { mask.remove(); onConfirm(); };
+    }
+
+    // 页面加载
+    document.addEventListener('DOMContentLoaded', loadServices);
+</script>
+{% endblock %}

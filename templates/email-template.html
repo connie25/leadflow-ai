@@ -1,0 +1,650 @@
+{% extends "index.html" %}
+{% block title %}智能客获系统 - 邮件模板{% endblock %}
+
+{% block head %}
+<style>
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .page-title-row { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+    .page-title { font-size: 22px; font-weight: 700; }
+    .page-subtitle { font-size: 14px; color: var(--text-secondary); }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-primary { background: var(--primary-gradient); color: white; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn svg { width: 16px; height: 16px; }
+
+    .tpl-layout { display: flex; gap: 0; height: calc(100vh - 160px); }
+
+    /* 左侧分类 */
+    .tpl-sidebar { width: 260px; flex-shrink: 0; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow-y: auto; }
+    .sidebar-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border-color); font-size: 14px; font-weight: 600; }
+    .add-cat-btn { width: 24px; height: 24px; border: none; background: transparent; cursor: pointer; color: var(--text-muted); display: flex; align-items: center; justify-content: center; border-radius: 4px; }
+    .add-cat-btn:hover { background: var(--bg-tertiary); color: var(--primary-color); }
+    .add-cat-btn svg { width: 16px; height: 16px; }
+
+    .cat-group { }
+    .cat-parent { display: flex; align-items: center; gap: 8px; padding: 10px 16px 6px; font-size: 13px; font-weight: 600; color: var(--text-primary); cursor: pointer; }
+    .cat-parent .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary-color); flex-shrink: 0; }
+    .cat-parent .arrow { width: 14px; height: 14px; color: var(--text-muted); transition: transform 0.2s; margin-left: auto; }
+    .cat-parent.collapsed .arrow { transform: rotate(-90deg); }
+    .cat-children { }
+    .cat-child { display: flex; align-items: center; gap: 8px; padding: 7px 16px 7px 32px; font-size: 13px; color: var(--text-secondary); cursor: pointer; border-left: 3px solid transparent; transition: all 0.15s; }
+    .cat-child:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+    .cat-child.active { background: var(--bg-tertiary); border-left-color: var(--primary-color); color: var(--primary-color); font-weight: 500; }
+    .cat-child svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+    /* 右侧内容 */
+    .tpl-content { flex: 1; margin-left: 16px; display: flex; flex-direction: column; }
+    .content-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-secondary); }
+    .breadcrumb span { color: var(--text-primary); font-weight: 500; }
+    .breadcrumb .sep { color: var(--text-muted); }
+    .template-count { font-size: 13px; color: var(--text-muted); margin-left: 8px; }
+    .search-box { position: relative; }
+    .search-box input { width: 220px; height: 36px; padding: 0 12px 0 32px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 13px; background: var(--bg-primary); }
+    .search-box svg { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--text-muted); }
+
+    .template-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; overflow-y: auto; }
+    .tpl-card { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 20px; cursor: pointer; transition: all 0.2s; position: relative; }
+    .tpl-card:hover { border-color: var(--primary-color); box-shadow: 0 4px 12px rgba(99,102,241,0.1); }
+    .tpl-card-icon { width: 32px; height: 32px; background: var(--bg-tertiary); border-radius: 6px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+    .tpl-card-icon svg { width: 16px; height: 16px; color: var(--primary-color); }
+    .tpl-name { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+    .tpl-subject { font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tpl-subject-label { color: var(--text-muted); }
+    .tpl-preview { font-size: 12px; color: var(--text-muted); line-height: 1.6; height: 38px; overflow: hidden; margin-bottom: 12px; }
+    .tpl-footer { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 10px; }
+    .tpl-actions { display: flex; gap: 4px; }
+    .tpl-btn { width: 28px; height: 28px; border: none; background: transparent; cursor: pointer; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+    .tpl-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+    .tpl-btn.danger:hover { color: #dc2626; }
+    .tpl-btn svg { width: 14px; height: 14px; }
+    .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); gap: 12px; }
+    .empty-state svg { width: 48px; height: 48px; opacity: 0.3; }
+
+    .tpl-card.tpl-inactive { opacity: 0.55; }
+    .tpl-tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 11px; margin-left: 6px; vertical-align: middle; }
+    .tpl-tag-default { background: #fef3c7; color: #b45309; }
+    .tpl-tag-inactive { background: #f3f4f6; color: #6b7280; }
+    .tpl-btn-active { color: #f59e0b; }
+    .tpl-btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+
+    .ph-btn {
+        padding: 4px 12px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        font-size: 12px;
+        cursor: pointer;
+        transition: all 0.15s;
+    }
+    .ph-btn:hover {
+        background: #ede9fe;
+        border-color: #7c3aed;
+        color: #7c3aed;
+    }
+    .ph-btn:active {
+        transform: scale(0.96);
+    }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title-row">
+            <div style="width:40px;height:40px;background:linear-gradient(135deg,#6366f1,#a855f7);border-radius:10px;display:flex;align-items:center;justify-content:center;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div>
+                <h1 class="page-title">邮件模板</h1>
+                <p class="page-subtitle">三级分类管理，支持 {{nickname}} 占位符</p>
+            </div>
+        </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;">
+        <span style="font-size:13px;color:var(--text-secondary);">已创建 <strong id="totalCount">0</strong> / 50</span>
+        <button class="btn btn-primary" onclick="showTplModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            新建模板
+        </button>
+    </div>
+</div>
+
+<div class="tpl-layout">
+    <!-- 左侧分类 -->
+    <div class="tpl-sidebar">
+        <div class="sidebar-header">
+            <span>分类</span>
+            <button class="add-cat-btn" onclick="showAddCatModal()" title="新增一级分类">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+        </div>
+        <div id="categoryTree"></div>
+    </div>
+
+    <!-- 右侧模板 -->
+    <div class="tpl-content">
+        <div class="content-toolbar">
+            <div class="breadcrumb">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                <span id="breadcrumbText">全部模板</span>
+                <span class="template-count" id="templateCount"></span>
+            </div>
+            <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" placeholder="搜索模板..." oninput="searchTemplates(this.value)">
+            </div>
+        </div>
+        <div class="template-grid" id="templateGrid"></div>
+    </div>
+</div>
+
+<!-- 新建/编辑模板弹窗 -->
+<div id="tplModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:1000;align-items:center;justify-content:center;">
+    <div style="background:var(--bg-primary);border-radius:var(--radius-md);padding:32px;width:700px;max-width:95vw;max-height:90vh;overflow-y:auto;border:1px solid var(--border-color);">
+        <h3 style="margin:0 0 20px;font-size:16px;" id="tplModalTitle">新建模板</h3>
+        <input type="hidden" id="tplEditId">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+            <div>
+                <label style="font-size:13px;color:var(--text-secondary)">模板名称 *</label>
+                <input id="tplName" class="form-input" style="width:100%;margin-top:4px;" placeholder="如：初次联系模板">
+            </div>
+            <div>
+                <label style="font-size:13px;color:var(--text-secondary)">所属分类</label>
+                <select id="tplCategory" class="form-input" style="width:100%;margin-top:4px;">
+                    <option value="">不分类</option>
+                </select>
+            </div>
+            <div style="grid-column:1/-1">
+                <label style="font-size:13px;color:var(--text-secondary)">邮件主题</label>
+                <input id="tplSubject" class="form-input" style="width:100%;margin-top:4px;" placeholder="支持 {{nickname}} 占位符">
+            </div>
+        </div>
+        <div style="margin-bottom:16px;">
+            <label style="font-size:13px;color:var(--text-secondary)">邮件正文</label>
+            <textarea id="tplBody" rows="12" style="width:100%;margin-top:4px;padding:12px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:13px;resize:vertical;box-sizing:border-box;background:var(--bg-secondary);color:var(--text-primary);" placeholder="支持 {{nickname}} {{company}} {{name}} 等占位符"></textarea>
+        </div>
+        <!-- AI 润色控件 -->
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:10px 12px;background:var(--bg-secondary);border-radius:var(--radius-sm);">
+            <span style="font-size:13px;color:var(--text-secondary);white-space:nowrap;">✨ AI 润色</span>
+            <select id="tplPolishStyle" class="form-input" style="width:140px;font-size:13px;padding:4px 8px;">
+                <option value="professional">专业商务</option>
+                <option value="friendly">友好亲和</option>
+                <option value="concise">简洁直接</option>
+                <option value="detailed">详细深入</option>
+                <option value="persuasive">付费者口吻</option>
+            </select>
+            <select id="tplPolishLang" class="form-input" style="width:90px;font-size:13px;padding:4px 8px;">
+                <option value="en">English</option>
+                <option value="zh">中文</option>
+            </select>
+            <button type="button" class="btn" id="tplPolishBtn" onclick="polishTpl()" style="font-size:13px;padding:4px 12px;background:#7c3aed;color:#fff;">润色</button>
+            <span id="tplPolishStatus" style="font-size:12px;color:var(--text-muted);"></span>
+        </div>
+        <!-- 占位符快捷插入 -->
+        <div style="margin-bottom:16px;padding:10px 12px;background:var(--bg-secondary);border-radius:var(--radius-sm);">
+            <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">📌 点击插入占位符（光标定位到主题或正文，再点按钮）</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <button type="button" class="ph-btn" onclick="insertPlaceholder('nickname')" title="客户称呼，如 Monica">昵称</button>
+                <button type="button" class="ph-btn" onclick="insertPlaceholder('name')" title="客户姓名，如 Monica Rosales">姓名</button>
+                <button type="button" class="ph-btn" onclick="insertPlaceholder('company')" title="客户公司，如 IONICS EMS INC">公司</button>
+                <button type="button" class="ph-btn" onclick="insertPlaceholder('country')" title="客户国家，如 Philippines">国家</button>
+                <button type="button" class="ph-btn" onclick="insertPlaceholder('product')" title="对方采购的产品，如 Off-road Motorcycles">产品</button>
+            </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+            <button class="btn btn-primary" onclick="saveTpl()">保存</button>
+            <button class="btn" style="background:var(--bg-tertiary);color:var(--text-primary);" onclick="closeTplModal()">取消</button>
+        </div>
+    </div>
+</div>
+<!-- 润色对比 modal -->
+<div id="polishCompareModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1100;align-items:center;justify-content:center;">
+    <div style="background:var(--bg-primary);border-radius:var(--radius-md);padding:24px;width:1100px;max-width:95vw;max-height:90vh;display:flex;flex-direction:column;border:1px solid var(--border-color);">
+        <h3 style="margin:0 0 16px;font-size:16px;">AI 润色对比</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;flex:1;overflow:hidden;">
+            <!-- 原文 -->
+            <div style="display:flex;flex-direction:column;min-height:0;">
+                <div style="font-size:13px;color:var(--text-secondary);margin-bottom:6px;font-weight:600;">📄 原文</div>
+                <div style="background:var(--bg-secondary);padding:10px;border-radius:var(--radius-sm);margin-bottom:8px;font-size:13px;">
+                    <div style="color:var(--text-muted);font-size:11px;margin-bottom:2px;">主题</div>
+                    <div id="polishOldSubject" style="color:var(--text-primary);"></div>
+                </div>
+                <div style="background:var(--bg-secondary);padding:10px;border-radius:var(--radius-sm);flex:1;overflow:auto;font-size:13px;white-space:pre-wrap;line-height:1.6;">
+                    <div style="color:var(--text-muted);font-size:11px;margin-bottom:4px;">正文</div>
+                    <div id="polishOldBody" style="color:var(--text-primary);"></div>
+                </div>
+            </div>
+            <!-- 润色后 -->
+            <div style="display:flex;flex-direction:column;min-height:0;">
+                <div style="font-size:13px;color:#7c3aed;margin-bottom:6px;font-weight:600;">✨ AI 润色后</div>
+                <div style="background:#faf5ff;padding:10px;border-radius:var(--radius-sm);margin-bottom:8px;font-size:13px;border:1px solid #e9d5ff;">
+                    <div style="color:var(--text-muted);font-size:11px;margin-bottom:2px;">主题</div>
+                    <div id="polishNewSubject" style="color:var(--text-primary);"></div>
+                </div>
+                <div style="background:#faf5ff;padding:10px;border-radius:var(--radius-sm);flex:1;overflow:auto;font-size:13px;white-space:pre-wrap;line-height:1.6;border:1px solid #e9d5ff;">
+                    <div style="color:var(--text-muted);font-size:11px;margin-bottom:4px;">正文</div>
+                    <div id="polishNewBody" style="color:var(--text-primary);"></div>
+                </div>
+            </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+            <button class="btn" style="background:#7c3aed;color:#fff;" onclick="applyPolish()">采纳此版本</button>
+            <button class="btn" style="background:var(--bg-tertiary);color:var(--text-primary);" onclick="cancelPolish()">取消</button>
+        </div>
+    </div>
+</div>
+
+<!-- 新增分类弹窗 -->
+<div id="catModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:1000;align-items:center;justify-content:center;">
+    <div style="background:var(--bg-primary);border-radius:var(--radius-md);padding:32px;width:400px;border:1px solid var(--border-color);">
+        <h3 style="margin:0 0 20px;font-size:16px;" id="catModalTitle">新增分类</h3>
+        <input type="hidden" id="catEditId">
+        <input type="hidden" id="catParentId">
+        <div style="margin-bottom:16px;">
+            <label style="font-size:13px;color:var(--text-secondary)">分类名称 *</label>
+            <input id="catName" class="form-input" style="width:100%;margin-top:4px;" placeholder="请输入分类名称">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+            <button class="btn btn-primary" onclick="saveCat()">保存</button>
+            <button class="btn" style="background:var(--bg-tertiary);color:var(--text-primary);" onclick="closeCatModal()">取消</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-secondary); color: var(--text-primary); font-size: 13px; outline: none; box-sizing: border-box; }
+    .form-input:focus { border-color: var(--primary-color); }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let categories = [];
+    let currentCategoryId = null;
+    let currentParentName = '';
+    let currentChildName = '';
+
+    async function loadCategories() {
+        const res = await fetch('/api/templates/categories');
+        const data = await res.json();
+        if (!data.success) return;
+        categories = data.categories;
+        renderCategoryTree();
+        renderCategorySelect();
+    }
+
+  function renderCategoryTree() {
+    const container = document.getElementById('categoryTree');
+    container.innerHTML = categories.map(parent => `
+        <div class="cat-group">
+            <div class="cat-parent" onclick="toggleParent(this, ${parent.id})">
+                <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                <span style="flex:1">${parent.name}</span>
+                <span onclick="event.stopPropagation();showAddSubCatModal(${parent.id})" style="color:var(--text-muted);padding:2px 4px;cursor:pointer;" title="新增子分类">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </span>
+                <span onclick="event.stopPropagation();editCat(${parent.id},'${parent.name}')" style="color:var(--text-muted);padding:2px 4px;cursor:pointer;" title="编辑">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </span>
+                <span onclick="event.stopPropagation();deleteCat(${parent.id})" style="color:var(--text-muted);padding:2px 4px;cursor:pointer;" title="删除">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </span>
+            </div>
+            <div class="cat-children">
+                ${parent.children.map(child => `
+                    <div class="cat-child ${child.id === currentCategoryId ? 'active' : ''}"
+                        onclick="selectCategory(${child.id}, '${parent.name}', '${child.name}')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                        <span style="flex:1">${child.name}</span>
+                        <span onclick="event.stopPropagation();editCat(${child.id},'${child.name}')" style="color:var(--text-muted);padding:2px 4px;cursor:pointer;" title="编辑">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </span>
+                        <span onclick="event.stopPropagation();deleteCat(${child.id})" style="color:var(--text-muted);padding:2px 4px;cursor:pointer;" title="删除">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </span>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `).join('');
+}
+
+    function renderCategorySelect() {
+        const select = document.getElementById('tplCategory');
+        select.innerHTML = '<option value="">不分类</option>';
+        categories.forEach(parent => {
+            parent.children.forEach(child => {
+                select.innerHTML += `<option value="${child.id}">${parent.name} > ${child.name}</option>`;
+            });
+        });
+    }
+
+    function toggleParent(el, parentId) {
+        el.classList.toggle('collapsed');
+        const children = el.nextElementSibling;
+        children.style.display = el.classList.contains('collapsed') ? 'none' : '';
+    }
+
+    function selectCategory(id, parentName, childName) {
+        currentCategoryId = id;
+        currentParentName = parentName;
+        currentChildName = childName;
+        document.getElementById('breadcrumbText').textContent = `${parentName} > ${childName}`;
+        renderCategoryTree();
+        loadTemplates();
+    }
+
+    async function loadTemplates(search = '') {
+        const params = new URLSearchParams();
+        if (currentCategoryId) params.set('category_id', currentCategoryId);
+        if (search) params.set('search', search);
+        const res = await fetch('/api/templates?' + params);
+        const data = await res.json();
+        if (!data.success) return;
+        document.getElementById('totalCount').textContent = data.total;
+        document.getElementById('templateCount').textContent = `${data.templates.length} 个模板`;
+        renderTemplates(data.templates);
+    }
+
+    function renderTemplates(list) {
+        const grid = document.getElementById('templateGrid');
+        if (!list.length) {
+            grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <div>暂无模板,点击「新建模板」创建</div>
+            </div>`;
+            return;
+        }
+        grid.innerHTML = list.map(t => {
+            const inactive = !t.is_active;
+            const isDefault = !!t.is_default;
+            return `
+            <div class="tpl-card${inactive ? ' tpl-inactive' : ''}" onclick="editTpl(${t.id})">
+                <div class="tpl-card-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </div>
+                <div class="tpl-name">
+                    ${t.name}
+                    ${isDefault ? '<span class="tpl-tag tpl-tag-default">默认</span>' : ''}
+                    ${inactive ? '<span class="tpl-tag tpl-tag-inactive">已禁用</span>' : ''}
+                </div>
+                <div class="tpl-subject"><span class="tpl-subject-label">主题:</span>${t.subject || '-'}</div>
+                <div class="tpl-preview">${t.body_preview || ''}</div>
+                <div class="tpl-footer">
+                    <span>创建 ${t.created_at} &nbsp; 更新 ${t.updated_at}</span>
+                    <div class="tpl-actions" onclick="event.stopPropagation()">
+                        <button class="tpl-btn" onclick="toggleTplActive(${t.id})" title="${inactive ? '启用' : '禁用'}">
+                            ${inactive
+                                ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>'
+                                : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>'}
+                        </button>
+                        <button class="tpl-btn ${isDefault ? 'tpl-btn-active' : ''}" onclick="setTplDefault(${t.id})" title="${isDefault ? '已是默认' : '设为默认'}" ${isDefault || inactive ? 'disabled' : ''}>
+                            <svg viewBox="0 0 24 24" fill="${isDefault ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        </button>
+                        <button class="tpl-btn" onclick="editTpl(${t.id})" title="编辑">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </button>
+                        <button class="tpl-btn danger" onclick="deleteTpl(${t.id})" title="删除">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `}).join('');
+    }
+
+    function searchTemplates(val) { loadTemplates(val); }
+
+    function showTplModal(config = null) {
+        document.getElementById('tplModal').style.display = 'flex';
+        document.getElementById('tplModalTitle').textContent = config ? '编辑模板' : '新建模板';
+        document.getElementById('tplEditId').value = config ? config.id : '';
+        document.getElementById('tplName').value = config ? config.name : '';
+        document.getElementById('tplSubject').value = config ? config.subject : '';
+        document.getElementById('tplBody').value = config ? config.body : '';
+        document.getElementById('tplCategory').value = config ? (config.category_id || '') : (currentCategoryId || '');
+    }
+
+    function closeTplModal() {
+        document.getElementById('tplModal').style.display = 'none';
+        // 清润色状态
+        const ps = document.getElementById('tplPolishStatus');
+        if (ps) { ps.textContent = ''; }
+        _polishResult = null;
+    }
+
+    async function editTpl(id) {
+        const res = await fetch(`/api/templates/${id}`);
+        const data = await res.json();
+        if (data.success) showTplModal(data.template);
+    }
+
+    async function saveTpl() {
+        const id = document.getElementById('tplEditId').value;
+        const body = {
+            name: document.getElementById('tplName').value.trim(),
+            subject: document.getElementById('tplSubject').value.trim(),
+            body: document.getElementById('tplBody').value,
+            category_id: document.getElementById('tplCategory').value || null,
+        };
+        if (!body.name) { showToast('请填写模板名称', 'error'); return; }
+        const url = id ? `/api/templates/${id}` : '/api/templates';
+        const method = id ? 'PUT' : 'POST';
+        const res = await fetch(url, { method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.success) { closeTplModal(); loadTemplates(); showToast(id ? '更新成功' : '创建成功'); }
+        else showToast(data.error, 'error');
+    }
+
+    // 临时存润色结果，供 applyPolish 用
+    let _polishResult = null;
+
+    async function polishTpl() {
+        const subject = document.getElementById('tplSubject').value.trim();
+        const body = document.getElementById('tplBody').value.trim();
+        if (!subject && !body) {
+            showToast('请先填写主题或正文', 'warning');
+            return;
+        }
+        
+        const style = document.getElementById('tplPolishStyle').value;
+        const lang = document.getElementById('tplPolishLang').value;
+        const btn = document.getElementById('tplPolishBtn');
+        const status = document.getElementById('tplPolishStatus');
+        
+        btn.disabled = true;
+        const oldText = btn.textContent;
+        btn.textContent = '润色中...';
+        status.textContent = '🤖 AI 正在润色，5-10 秒...';
+        status.style.color = 'var(--text-muted)';
+        
+        try {
+            const res = await fetch('/api/templates/polish', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ subject, body, style, lang })
+            });
+            const data = await res.json();
+            if (!data.success) {
+                status.textContent = '❌ ' + (data.error || '润色失败');
+                status.style.color = '#ef4444';
+                return;
+            }
+            
+            // 没变化提示
+            if (data.subject === subject && data.body === body) {
+                status.textContent = '✓ AI 觉得没什么好改的';
+                status.style.color = '#10b981';
+                return;
+            }
+            
+            // 缓存 + 弹对比
+            _polishResult = { subject: data.subject, body: data.body };
+            document.getElementById('polishOldSubject').textContent = subject || '(空)';
+            document.getElementById('polishOldBody').textContent = body || '(空)';
+            document.getElementById('polishNewSubject').textContent = data.subject || '(空)';
+            document.getElementById('polishNewBody').textContent = data.body || '(空)';
+            document.getElementById('polishCompareModal').style.display = 'flex';
+            status.textContent = '';
+        } catch (e) {
+            status.textContent = '网络错误: ' + e.message;
+            status.style.color = '#ef4444';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = oldText;
+        }
+    }
+
+    // 记录最近聚焦的输入框（subject 或 body）
+    let _lastFocusedField = null;
+
+    // 给主题和正文绑定 focus 监听（确保点按钮前知道光标在哪个框）
+    document.addEventListener('DOMContentLoaded', () => {
+        const sub = document.getElementById('tplSubject');
+        const body = document.getElementById('tplBody');
+        if (sub) sub.addEventListener('focus', () => { _lastFocusedField = sub; });
+        if (body) body.addEventListener('focus', () => { _lastFocusedField = body; });
+    });
+
+    function insertPlaceholder(key) {
+        // 如果用户还没点过任何输入框,默认插到正文
+        const target = _lastFocusedField || document.getElementById('tplBody');
+        const placeholder = '{' + '{' + key + '}' + '}';
+        
+        const start = target.selectionStart;
+        const end = target.selectionEnd;
+        const before = target.value.substring(0, start);
+        const after = target.value.substring(end);
+        target.value = before + placeholder + after;
+        
+        // 光标定位到插入内容之后,继续输入更顺
+        const newPos = start + placeholder.length;
+        target.focus();
+        target.setSelectionRange(newPos, newPos);
+    }
+
+    function applyPolish() {
+        if (_polishResult) {
+            document.getElementById('tplSubject').value = _polishResult.subject;
+            document.getElementById('tplBody').value = _polishResult.body;
+            document.getElementById('tplPolishStatus').textContent = '✓ 已采纳';
+            document.getElementById('tplPolishStatus').style.color = '#10b981';
+        }
+        cancelPolish();
+    }
+
+    function cancelPolish() {
+        document.getElementById('polishCompareModal').style.display = 'none';
+        _polishResult = null;
+    }
+
+    async function deleteTpl(id) {
+        showConfirm('确定删除该模板？', async () => {
+            const res = await fetch(`/api/templates/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (data.success) { loadTemplates(); showToast('删除成功'); }
+            else showToast(data.error, 'error');
+        });
+    }
+
+    async function toggleTplActive(id) {
+        const res = await fetch(`/api/templates/${id}/toggle-active`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+            loadTemplates();
+            showToast(data.is_active ? '已启用' : '已禁用');
+        } else {
+            showToast(data.error, 'error');
+        }
+    }
+
+    async function setTplDefault(id) {
+        const res = await fetch(`/api/templates/${id}/set-default`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+            loadTemplates();
+            showToast('已设为默认');
+        } else {
+            showToast(data.error, 'error');
+        }
+    }
+
+    function showAddCatModal() {
+        document.getElementById('catModalTitle').textContent = '新增一级分类';
+        document.getElementById('catEditId').value = '';
+        document.getElementById('catParentId').value = '';
+        document.getElementById('catName').value = '';
+        document.getElementById('catModal').style.display = 'flex';
+    }
+
+    function showAddSubCatModal(parentId) {
+        document.getElementById('catModalTitle').textContent = '添加子分类';
+        document.getElementById('catEditId').value = '';
+        document.getElementById('catParentId').value = parentId;
+        document.getElementById('catName').value = '';
+        document.getElementById('catModal').style.display = 'flex';
+    }
+
+    function closeCatModal() { document.getElementById('catModal').style.display = 'none'; }
+
+    async function saveCat() {
+        const id = document.getElementById('catEditId').value;
+        const name = document.getElementById('catName').value.trim();
+        const parent_id = document.getElementById('catParentId').value || null;
+        if (!name) { showToast('请填写分类名称', 'error'); return; }
+        const url = id ? `/api/templates/categories/${id}` : '/api/templates/categories';
+        const method = id ? 'PUT' : 'POST';
+        const res = await fetch(url, { method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, parent_id}) });
+        const data = await res.json();
+        if (data.success) { closeCatModal(); loadCategories(); showToast('保存成功'); }
+        else showToast(data.error, 'error');
+    }
+
+    function showToast(msg, type = 'success') {
+        const toast = document.createElement('div');
+        toast.textContent = msg;
+        toast.style.cssText = `position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:8px;font-size:14px;color:white;z-index:9999;background:${type === 'error' ? '#dc2626' : '#16a34a'};box-shadow:0 4px 12px rgba(0,0,0,0.15);`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    function showConfirm(msg, onConfirm) {
+        const mask = document.createElement('div');
+        mask.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:2000;display:flex;align-items:center;justify-content:center;';
+        mask.innerHTML = `<div style="background:var(--bg-primary);border-radius:12px;padding:28px 32px;width:320px;border:1px solid var(--border-color);">
+            <p style="margin:0 0 24px;font-size:14px;color:var(--text-primary);">${msg}</p>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+                <button id="confirmOk" class="btn btn-primary" style="background:#dc2626;">确定</button>
+                <button id="confirmCancel" class="btn" style="background:var(--bg-tertiary);color:var(--text-primary);">取消</button>
+            </div></div>`;
+        document.body.appendChild(mask);
+        mask.querySelector('#confirmCancel').onclick = () => mask.remove();
+        mask.querySelector('#confirmOk').onclick = () => { mask.remove(); onConfirm(); };
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadCategories();
+        loadTemplates();
+    });
+
+    function editCat(id, name) {
+        document.getElementById('catModalTitle').textContent = '编辑分类';
+        document.getElementById('catEditId').value = id;
+        document.getElementById('catName').value = name;
+        document.getElementById('catModal').style.display = 'flex';
+    }
+
+    async function deleteCat(id) {
+        showConfirm('确定删除该分类？', async () => {
+            const res = await fetch(`/api/templates/categories/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (data.success) { loadCategories(); showToast('删除成功'); }
+            else showToast(data.error, 'error');
+        });
+    }
+</script>
+{% endblock %}

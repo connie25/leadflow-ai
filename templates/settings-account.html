@@ -1,0 +1,536 @@
+ <!-- templates/setting-account.html -->
+  {% extends "index.html" %}
+
+{% block title %}智能客获系统 - 工作台{% endblock %}
+
+{% block head %}
+<!-- 页面特定的CSS -->
+<style>
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+    .page-header { margin-bottom: 24px; }
+    .page-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .page-subtitle { font-size: 14px; color: var(--text-secondary); }
+    
+    /* 主布局 */
+    .settings-layout { display: flex; gap: 24px; }
+    .settings-sidebar { width: 240px; flex-shrink: 0; }
+    .settings-main { flex: 1; }
+    
+    /* 设置菜单 */
+    .settings-menu { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden; }
+    .settings-menu-item { display: flex; align-items: center; gap: 12px; padding: 14px 20px; cursor: pointer; border-left: 3px solid transparent; color: var(--text-secondary); font-size: 14px; transition: all 0.2s; }
+    .settings-menu-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+    .settings-menu-item.active { background: var(--primary-gradient); color: white; border-left-color: var(--primary-color); }
+    .settings-menu-item svg { width: 18px; height: 18px; }
+    
+    /* 内容卡片 */
+    .content-card { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border-color); }
+    .card-search { position: relative; }
+    .card-search input { width: 260px; height: 38px; padding: 0 12px 0 36px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 13px; }
+    .card-search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-muted); }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-primary { background: var(--primary-gradient); color: white; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn svg { width: 16px; height: 16px; }
+    
+    /* 表格 */
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th, .data-table td { padding: 14px 20px; text-align: left; font-size: 13px; }
+    .data-table th { background: var(--bg-tertiary); color: var(--text-secondary); font-weight: 500; border-bottom: 1px solid var(--border-color); }
+    .data-table td { border-bottom: 1px solid var(--border-color); }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: var(--bg-secondary); }
+    
+    /* 用户单元格 */
+    .user-cell { display: flex; align-items: center; gap: 12px; }
+    .user-avatar-sm { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; color: white; }
+    .user-avatar-sm.purple { background: linear-gradient(135deg, #8b5cf6, #6366f1); }
+    .user-avatar-sm.blue { background: linear-gradient(135deg, #3b82f6, #6366f1); }
+    .user-avatar-sm.green { background: linear-gradient(135deg, #10b981, #059669); }
+    .user-avatar-sm.gray { background: linear-gradient(135deg, #94a3b8, #64748b); }
+    .user-nickname { font-weight: 500; }
+    
+    /* 用户信息 */
+    .user-info-cell .name { font-weight: 500; margin-bottom: 2px; }
+    .user-info-cell .email { font-size: 12px; color: var(--text-muted); }
+    
+    /* 角色标签 */
+    .role-badge { display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+    .role-badge.super { background: linear-gradient(135deg, #fffbeb, #fef3c7); /* 温暖米黄渐变 */ color: #92400e; /* 深橙棕 */ border: 1px solid #fcd34d; font-weight: 600;}
+    .role-badge.admin { background: linear-gradient(135deg, #ffebee, #ffcdd2); /* 柔和粉红渐变 */color: #c62828; /* 深红 */border: 1px solid #ef9a9a;font-weight: 600;}
+    .role-badge.operator { background: linear-gradient(135deg, #e8f5e9, #c8e6c9); /* 清新薄荷绿渐变 */ color: #2e7d32; /* 深绿 */ border: 1px solid #a5d6a7; font-weight: 600;}
+    .role-badge.guest { background: linear-gradient(135deg, #f3e5f5, #e1bee7); /* 淡雅薰衣草紫渐变 */ color: #6a1b9a; /* 深紫 */ border: 1px solid #ce93d8; font-weight: 600;}
+    
+    /* 状态 */
+    .status-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+    .status-badge.active { color: var(--success-color); }
+    .status-badge.disabled { color: var(--text-muted); }
+    
+    /* 操作按钮 */
+    .action-btns { display: flex; gap: 8px; }
+    .action-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: none; background: transparent; cursor: pointer; color: var(--text-muted); border-radius: var(--radius-sm); }
+    .action-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+    .action-btn.danger:hover { color: var(--danger-color); }
+    .action-btn svg { width: 16px; height: 16px; }
+
+    /*输入框的显示*/
+    .form-input { width: 100%; padding: 16px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-secondary); color: var(--text-primary); font-size: 13px; outline: none; box-sizing: border-box; }
+    .form-input:focus { border-color: var(--primary-color); }
+</style>
+{% endblock %}
+
+
+{% block content %}
+<!-- 主内容区 -->      
+<div class="page-header">
+    <h1 class="page-title">账号管理</h1>
+    <p class="page-subtitle">用户列表、密码修改与登录日志</p>
+</div>
+
+<div class="settings-layout">
+    <div class="settings-sidebar">
+        <div class="settings-menu">
+            <div class="settings-menu-item active" onclick="switchTab('users')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                用户列表
+            </div>
+            <div class="settings-menu-item" onclick="switchTab('logs')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                登录日志
+            </div>
+        </div>
+    </div>
+
+    <div class="settings-main">
+        <!-- 用户列表 -->
+        <div id="tab-users">
+            <div class="content-card">
+                <div class="card-header">
+                    <div class="card-search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" placeholder="搜索昵称 / 姓名 / 邮箱">
+                    </div>
+                    <button class="btn btn-primary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        添加用户
+                    </button>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>昵称</th>
+                            <th>姓名 / 邮箱</th>
+                            <th>角色</th>
+                            <th>状态</th>
+                            <th>上次登录</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userList"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 登录日志 -->
+        <div id="tab-logs" style="display:none">
+            <div class="content-card">
+                <div class="card-header" style="display:flex;justify-content:space-between;align-items:center">
+                    <div style="display:flex;gap:10px">
+                        <div class="card-search">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="text" id="logSearchInput" placeholder="搜索用户/IP" oninput="filterLogs()">
+                        </div>
+                        <select id="logStatusFilter" onchange="filterLogs()" style="padding:8px 12px;border:1px solid #e2e8f0;border-radius:8px;font-size:13px">
+                            <option value="all">全部状态</option>
+                            <option value="success">成功</option>
+                            <option value="failed">失败</option>
+                        </select>
+                    </div>
+                    <!-- <button class="btn btn-primary" onclick="exportLogs()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        导出
+                    </button> -->
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>用户</th>
+                            <th>IP 地址</th>
+                            <th>设备</th>
+                            <th>状态</th>
+                            <th>时间</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logList"></tbody>
+                </table>
+                <div id="logPagination"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- 添加/编辑用户弹窗 -->
+<div id="userModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:1000;align-items:center;justify-content:center;">
+    <div style="background:var(--bg-primary);border-radius:var(--radius-md);padding:40px;width:720px;max-width:90vw;border:1px solid var(--border-color);">
+        <h3 style="margin:0 0 20px;font-size:16px;" id="modalTitle">添加用户</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+            <div>
+                <label style="font-size:13px;color:var(--text-secondary)">昵称 *</label>
+                <input id="f_nickname" type="text" class="form-input"  style="width:100%;margin-top:4px;" placeholder="请输入昵称">
+            </div>
+            <div>
+                <label style="font-size:13px;color:var(--text-secondary)">姓名</label>
+                <input id="f_name" type="text" class="form-input" style="width:100%;margin-top:4px;" placeholder="请输入姓名">
+            </div>
+            <div>
+                <label style="font-size:13px;color:var(--text-secondary)">邮箱 *</label>
+                <input id="f_email" type="email" class="form-input"  style="width:100%;margin-top:4px;"t-size:13px;outline:none placeholder="请输入邮箱">
+            </div>
+            <div id="passwordField">
+                <label style="font-size:13px;color:var(--text-secondary)">密码 *</label>
+                <input id="f_password" type="password" class="form-input" style="width:100%;margin-top:4px;" placeholder="至少6位">
+            </div>
+            <div id="passwordField">
+                <label style="font-size:13px;color:var(--text-secondary)">密码确认 *</label>
+                <input id="f_password_confirm" type="password" class="form-input" style="width:100%;margin-top:4px;" placeholder="至少6位">
+            </div>
+            <div>
+                <label style="font-size:13px;color:var(--text-secondary)">角色</label>
+                <select id="f_role" class="form-input" style="width:100%;margin-top:4px;">
+                    <option value="super">超级管理员</option>
+                    <option value="admin">管理员</option>
+                    <option value="operator">操作员</option>
+                    <option value="guest">游客</option>
+                </select>
+                </select>
+            </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px">
+            <button onclick="saveUser()" style="padding:9px 18px;border:none;border-radius:8px;background:linear-gradient(135deg,#6366f1,#a855f7);color:#fff;font-size:13px;cursor:pointer">保存</button>
+            <button onclick="closeUserModal()" style="padding:9px 18px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;font-size:13px;cursor:pointer">取消</button>
+        </div>
+    </div>
+</div>
+
+<!-- 修改密码弹窗 -->
+<div id="pwdModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:1000;align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:12px;padding:24px;width:380px;box-shadow:0 8px 32px rgba(0,0,0,0.12);">
+        <h3 style="font-size:16px;font-weight:600;margin-bottom:20px">修改密码</h3>
+        <input type="hidden" id="pwd_user_id">
+        <div style="display:flex;flex-direction:column;gap:14px">
+            <div>
+                <label style="font-size:13px;color:var(--text-secondary)">当前密码 *</label>
+                <input id="pwd_old" type="password" class="form-input" style="width:100%;margin-top:4px;" placeholder="输入当前密码">
+            </div>
+            <div>
+                <label style="font-size:13px;color:var(--text-secondary)">请输入新的密码 *</label>
+                <input id="pwd_new" type="password" class="form-input" style="width:100%;margin-top:4px;" placeholder="至少6位">
+            </div>
+            <div>
+                <label style="font-size:13px;color:var(--text-secondary)">再一次输入新的密码 *</label>
+                <input id="pwd_confirm" type="password" class="form-input" style="width:100%;margin-top:4px;" placeholder="再次输入密码">
+            </div>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:12px;">
+        💡 忘记密码请联系管理员重置
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px">
+            <button onclick="savePwd()" style="padding:9px 18px;border:none;border-radius:8px;background:linear-gradient(135deg,#6366f1,#a855f7);color:#fff;font-size:13px;cursor:pointer">确认修改</button>
+            <button onclick="closePwdModal()" style="padding:9px 18px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;font-size:13px;cursor:pointer">取消</button>
+        </div>
+    </div>
+</div>
+
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let users = [];
+    let editingUserId = null;
+    let logPage = 1;
+    let logPageSize = 20;
+    let allLogs = [];
+
+    const roleColors = { super: 'super', admin: 'admin', operator: 'operator' ,guest: 'guest'};
+    const roleLabels = { super: '超级管理员', admin: '管理员', operator: '操作员' ,guest: '游客' };
+    const avatarColors = { super: 'purple', admin: 'blue', operator: 'green' ,guest: 'gray'};
+
+    async function loadUsers() {
+        const keyword = document.getElementById('searchInput')?.value || '';
+        const res = await fetch(`/api/settings/users?keyword=${keyword}`);
+        const data = await res.json();
+        if (data.success) {
+            users = data.users;
+            renderUsers(data.users);
+        }
+    }
+
+    function renderUsers(list) {
+        
+        const tbody = document.getElementById('userList');
+        if (!list.length) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:40px">暂无用户</td></tr>';
+            return;
+        }
+        tbody.innerHTML = list.map(u => `
+            <tr>
+                <td>
+                    <div class="user-cell">
+                        <div class="user-avatar-sm ${avatarColors[u.role] || 'blue'}">${u.nickname.charAt(0)}</div>
+                        <span class="user-nickname">${u.nickname}</span>
+                    </div>
+                </td>
+                <td>
+                    <div class="user-info-cell">
+                        <div class="name">${u.name || '-'}</div>
+                        <div class="email">${u.email}</div>
+                    </div>
+                </td>
+                <td><span class="role-badge ${roleColors[u.role]}">${roleLabels[u.role]}</span></td>
+                <td>
+                    <span class="status-badge ${u.status === 'active' ? 'active' : 'disabled'}" 
+                        style="cursor:pointer" onclick="toggleStatus(${u.id})">
+                        ${u.status === 'active' ? '✓ 正常' : '✗ 已禁用'}
+                    </span>
+                </td>
+                <td>${u.last_login_at || '-'}</td>
+                <td>
+                    <div class="action-btns">
+                        <button class="action-btn" title="编辑" onclick="editUser(${u.id})">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </button>
+                        <button class="action-btn" title="修改密码" onclick="showPwdModal(${u.id})" style="color:#6366f1">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        </button>
+                        <button class="action-btn danger" title="删除" onclick="deleteUser(${u.id})">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function showAddModal() {
+        editingUserId = null;
+        document.getElementById('modalTitle').textContent = '添加用户';
+        document.getElementById('passwordField').style.display = 'block';
+        ['f_nickname','f_name','f_email','f_password','f_password_confirm'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('f_role').value = 'operator';
+        document.getElementById('userModal').style.display = 'flex';
+    }
+
+    function editUser(id) {
+        const u = users.find(x => x.id === id);
+        console.log('role:', u.role); 
+        if (!u) return;
+        editingUserId = id;
+        document.getElementById('modalTitle').textContent = '编辑用户';
+        document.getElementById('passwordField').style.display = 'none';
+        document.getElementById('f_nickname').value = u.nickname;
+        document.getElementById('f_name').value = u.name || '';
+        document.getElementById('f_email').value = u.email;
+        document.getElementById('f_role').value = u.role;
+        document.getElementById('userModal').style.display = 'flex';
+    }
+
+    function closeUserModal() {
+        document.getElementById('userModal').style.display = 'none';
+    }
+
+    async function saveUser() {
+        const data = {
+            nickname: document.getElementById('f_nickname').value.trim(),
+            name: document.getElementById('f_name').value.trim(),
+            email: document.getElementById('f_email').value.trim(),
+            role: document.getElementById('f_role').value,
+        };
+        if (!data.nickname || !data.email) { alert('昵称和邮箱必填'); return; }
+
+        if (!editingUserId) {
+            const pwd = document.getElementById('f_password').value;
+            const pwdConfirm = document.getElementById('f_password_confirm').value;
+            if (!pwd || pwd.length < 6) { alert('密码至少6位'); return; }
+            if (pwd !== pwdConfirm) { alert('两次密码不一致'); return; }
+            data.password = pwd;
+        }
+
+        const url = editingUserId ? `/api/settings/users/${editingUserId}` : '/api/settings/users';
+        const method = editingUserId ? 'PUT' : 'POST';
+        const res = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+        const result = await res.json();
+        if (result.success) { closeUserModal(); loadUsers(); }
+        else alert(result.message || '操作失败');
+    }
+
+    async function toggleStatus(id) {
+        const res = await fetch(`/api/settings/users/${id}/status`, { method: 'PUT' });
+        const data = await res.json();
+        if (data.success) loadUsers();
+        else alert(data.message || '操作失败');
+    }
+
+    async function deleteUser(id) {
+        if (!confirm('确定删除该用户？')) return;
+        const res = await fetch(`/api/settings/users/${id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) loadUsers();
+        else alert(data.message || '删除失败');
+    }
+
+    function showPwdModal(id) {
+        document.getElementById('pwd_user_id').value = id;
+        document.getElementById('pwd_new').value = '';
+        document.getElementById('pwd_confirm').value = '';
+        document.getElementById('pwdModal').style.display = 'flex';
+    }
+
+    function closePwdModal() {
+        document.getElementById('pwdModal').style.display = 'none';
+    }
+
+    async function savePwd() {
+        const oldPwd = document.getElementById('pwd_old').value;
+        const newPwd = document.getElementById('pwd_new').value;
+        const confirm = document.getElementById('pwd_confirm').value;
+        
+        if (!oldPwd) { alert('请输入当前密码'); return; }
+        if (!newPwd || newPwd.length < 6) { alert('新密码至少6位'); return; }
+        if (newPwd !== confirm) { alert('两次密码不一致'); return; }
+        if (oldPwd === newPwd) { alert('新密码不能与当前密码相同'); return; }
+        
+        try {
+            const res = await fetch('/api/settings/account/password', { 
+                method: 'POST',  // ← 跟后端一致,改成 POST
+                headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ 
+                    old_password: oldPwd,
+                    new_password: newPwd
+                    // 不再传 user_id,后端从 session 取
+                })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert('密码修改成功,请重新登录');
+                closePwdModal();
+                // 安全建议:改完密码强制重新登录
+                // window.location.href = '/login';
+            } else {
+                alert('修改失败: ' + (data.error || ''));
+            }
+        } catch (e) {
+            alert('网络错误: ' + e.message);
+        }
+    }
+
+    // 搜索
+    document.querySelector('.card-search input').addEventListener('input', function() {
+        const kw = this.value.toLowerCase();
+        const filtered = users.filter(u =>
+            u.nickname.toLowerCase().includes(kw) ||
+            (u.name||'').toLowerCase().includes(kw) ||
+            u.email.toLowerCase().includes(kw)
+        );
+        renderUsers(filtered);
+    });
+
+    // 添加用户按钮绑定
+    document.querySelector('.btn-primary').addEventListener('click', showAddModal);
+
+    document.addEventListener('DOMContentLoaded', loadUsers);
+
+    function showToast(msg, type = 'success') {
+        const toast = document.createElement('div');
+        toast.textContent = msg;
+        toast.style.cssText = `position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:8px;font-size:14px;color:white;z-index:9999;background:${type === 'error' ? '#dc2626' : '#16a34a'};box-shadow:0 4px 12px rgba(0,0,0,0.15);`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 5000);
+    }
+
+    function showConfirm(msg, onConfirm) {
+        const mask = document.createElement('div');
+        mask.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:2000;display:flex;align-items:center;justify-content:center;';
+        mask.innerHTML = `
+            <div style="background:var(--bg-primary);border-radius:12px;padding:28px 32px;width:320px;border:1px solid var(--border-color);box-shadow:0 8px 32px rgba(0,0,0,0.15);">
+                <p style="margin:0 0 24px;font-size:14px;color:var(--text-primary);">${msg}</p>
+                <div style="display:flex;justify-content:flex-end;gap:10px;">
+                    <button id="confirmOk" class="btn btn-primary" style="background:#dc2626;">确定</button>
+                    <button id="confirmCancel" class="btn" style="background:var(--bg-tertiary);color:var(--text-primary);">取消</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(mask);
+        mask.querySelector('#confirmCancel').onclick = () => mask.remove();
+        mask.querySelector('#confirmOk').onclick = () => { mask.remove(); onConfirm(); };
+        }
+
+    function switchTab(tab) {
+        document.getElementById('tab-users').style.display = tab === 'users' ? 'block' : 'none';
+        document.getElementById('tab-logs').style.display = tab === 'logs' ? 'block' : 'none';
+        document.querySelectorAll('.settings-menu-item').forEach((el, i) => {
+            el.classList.toggle('active', (tab === 'users' && i === 0) || (tab === 'logs' && i === 1));
+        });
+        if (tab === 'logs') loadLogs(1);
+    }
+
+    async function loadLogs(page) {
+        logPage = page;
+        const keyword = document.getElementById('logSearchInput')?.value || '';
+        const status = document.getElementById('logStatusFilter')?.value || 'all';
+        const res = await fetch(`/api/settings/login-logs?page=${page}&page_size=${logPageSize}&keyword=${keyword}&status=${status}`);
+        const data = await res.json();
+        if (data.success) {
+            allLogs = data.logs;
+            renderLogs(data.logs);
+            renderPagination('logPagination', data.total, page, logPageSize, 'loadLogs', 'onLogSizeChange');
+        }
+    }
+
+    function onLogSizeChange(size) {
+        logPageSize = size;
+        loadLogs(1);
+    }
+
+    function renderLogs(logs) {
+        const tbody = document.getElementById('logList');
+        if (!logs.length) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:40px">暂无记录</td></tr>';
+            return;
+        }
+        tbody.innerHTML = logs.map(l => `
+            <tr>
+                <td>${l.user_nickname || '-'} <span style="color:#94a3b8;font-size:12px">(${l.user_email || '-'})</span></td>
+                <td style="font-family:monospace">${l.ip || '-'}</td>
+                <td>${l.device || '-'}</td>
+                <td>
+                    <span style="display:inline-flex;align-items:center;gap:4px;font-size:13px;color:${l.status === 'success' ? '#10b981' : '#ef4444'}">
+                        ${l.status === 'success' ? '✓ 成功' : '✗ 失败'}
+                    </span>
+                    ${l.fail_reason ? `<div style="font-size:11px;color:#94a3b8">${l.fail_reason}</div>` : ''}
+                </td>
+                <td style="font-size:12px;color:#64748b">${l.created_at}</td>
+            </tr>
+        `).join('');
+    }
+
+    function filterLogs() {
+        loadLogs(1);
+    }
+
+    function exportLogs() {
+        const keyword = document.getElementById('logSearchInput')?.value || '';
+        const status = document.getElementById('logStatusFilter')?.value || 'all';
+        const link = document.createElement('a');
+        link.href = `/api/settings/login-logs/export?keyword=${keyword}&status=${status}`;
+        link.download = 'login_logs.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+</script>
+{% endblock %}

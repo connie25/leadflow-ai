@@ -1,0 +1,603 @@
+<!-- templates/customer-list.html -->
+ {% extends "index.html" %}
+
+{% block title %}智能客获系统 - 销售看板{% endblock %}
+
+{% block head %}
+<!-- 页面特定的CSS -->
+<style>
+    /* 主内容区 */
+    .main-content {
+        margin-left: var(--sidebar-width);
+        margin-top: var(--header-height);
+        padding: 24px;
+        min-height: calc(100vh - var(--header-height));
+    }
+
+    .page-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 24px;
+    }
+
+    .page-title {
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 4px;
+    }
+
+    .page-subtitle {
+        font-size: 14px;
+        color: var(--text-secondary);
+    }
+
+    .page-actions {
+        display: flex;
+        gap: 12px;
+    }
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        border-radius: var(--radius-sm);
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: none;
+    }
+
+    .btn-outline {
+        background: var(--bg-primary);
+        border: 1px solid var(--border-color);
+        color: var(--text-primary);
+    }
+
+    .btn-outline:hover { background: var(--bg-tertiary); }
+
+    .btn-primary {
+        background: var(--primary-gradient);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+    }
+
+    /* 统计卡片 */
+    .stats-row {display: flex;gap: 16px;margin-bottom: 24px;justify-content: flex-start; }
+    .stat-card { background: var(--bg-primary); border-radius: var(--radius-md);/* 修改这里：上下 16px，左右 20px */padding: 16px 20px;  display: flex;align-items: center; gap: 16px;box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);border: 1px solid var(--border-color);/* 增加这一行：让卡片在整行中平分宽度 */ flex: 1; }
+    /* .stat-card {background: var(--bg-primary);border-radius: var(--radius-md);padding: 6px 112px;display: flex;align-items: center;gap: 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);border: 1px solid var(--border-color);}*/
+    .stat-icon {width: 48px;height: 48px;border-radius: var(--radius-sm);display: flex;align-items: center;justify-content: flex-start;}
+    .stat-icon.blue { background: #eff6ff; color: #3b82f6; }
+    .stat-icon.green { background: #ecfdf5; color: #10b981; }
+    .stat-icon.purple { background: #faf5ff; color: #8b5cf6; }
+    .stat-icon.orange { background: #fff7ed; color: #f97316; }
+    .stat-label {font-size: 13px;color: var(--text-secondary);margin-bottom: 4px;}
+    .stat-value {font-size: 28px;font-weight: 700;color: var(--text-primary);}
+    .stat-value.green { color: var(--success-color); }
+    .stat-value.orange { color: #f97316; }
+    
+
+    /* 看板区域 */
+    /* .kanban-container {display: flex;gap: 16px;overflow-x: auto;padding-bottom: 16px;min-width: 0;} */
+    /* 确保父容器可以撑满全屏 */
+    .kanban-container {
+        display: flex;
+        gap: 16px;
+        padding-bottom: 16px;
+        width: 100%; /* 确保容器占满 100% 宽度 */
+        align-items: flex-start; /* 确保列的高度不会因为内容少而被强行拉长到不协调 */ }
+    .kanban-container::-webkit-scrollbar { height: 8px; }
+    .kanban-container::-webkit-scrollbar-track { background: var(--bg-tertiary); border-radius: 4px; }
+    .kanban-container::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+    .kanban-container::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+    /* .kanban-column {min-width: 263px;width: 263px;flex-shrink: 0;background: var(--bg-tertiary);border-radius: var(--radius-md);display: flex;flex-direction: column;} */
+    .kanban-column {
+    /* 1. 删除掉固定的 width: 263px 和 min-width: 263px */
+    /* 2. 使用 flex: 1 替代，这会让所有列平分父容器的剩余空间 */
+    flex: 1; 
+    /* 3. 设置一个最小宽度，防止在手机端或者窗口缩得太小时列变得太窄看不清 */
+    min-width: 200px; 
+    /* 4. 删除 flex-shrink: 0，让它可以根据容器大小自动缩放 */
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-md);
+    display: flex;
+    flex-direction: column;
+}
+    .kanban-header {padding: 16px;display: flex;align-items: center;gap: 10px;border-bottom: 1px solid var(--border-color);}
+    .kanban-dot { width: 8px; height: 8px;border-radius: 50%;}
+    .kanban-dot.blue { background: #3b82f6; }
+    .kanban-dot.yellow { background: #f59e0b; }
+    .kanban-dot.pink { background: #ec4899; }
+    .kanban-dot.green { background: #10b981; }
+    .kanban-dot.gray { background: #94a3b8; }
+    .kanban-title {font-size: 14px;font-weight: 600;color: var(--text-primary);}
+    .kanban-count { margin-left: auto; background: var(--bg-primary); padding: 2px 10px;border-radius: 12px; font-size: 13px; font-weight: 500;color: var(--text-secondary);}
+    .kanban-body {padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 12px;}
+
+    /* 客户卡片 */
+    .customer-card {
+        background: var(--bg-primary);
+        border-radius: var(--radius-sm);
+        padding: 16px;
+        cursor: grab;
+        transition: all 0.2s;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        user-select: auto !important;  /* ← 加这行,覆盖外部样式 */
+    }
+
+    .customer-card:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .customer-card.dragging {
+        opacity: 0.5;
+        cursor: grabbing;
+    }
+
+    .card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 8px;
+    }
+
+    .card-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .card-menu {
+        color: var(--text-muted);
+        cursor: pointer;
+        padding: 4px;
+        border-radius: 4px;
+    }
+
+    .card-menu:hover { background: var(--bg-tertiary); }
+
+    .card-company {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-bottom: 12px;
+    }
+
+    .card-tag {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 500;
+        margin-bottom: 12px;
+    }
+
+    .card-tag.green { background: #ecfdf5; color: #059669; }
+    .card-tag.blue { background: #eff6ff; color: #2563eb; }
+    .card-tag.purple { background: #faf5ff; color: #7c3aed; }
+    .card-tag.orange { background: #fff7ed; color: #ea580c; }
+    .card-tag.pink { background: #fdf2f8; color: #db2777; }
+    .card-tag.red { background: #fef2f2; color: #dc2626; }
+
+    .card-info {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    .card-info-item {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--text-secondary);
+        background: var(--bg-tertiary);
+        padding: 4px 8px;
+        border-radius: 4px;
+    }
+
+    .card-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 12px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .card-date {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--text-muted);
+    }
+
+    .card-status {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--danger-color);
+    }
+
+    .card-status.normal { color: var(--text-muted); }
+
+    /* 底部提示 */
+    .kanban-tips {
+        display: flex;
+        gap: 24px;
+        padding: 16px 0;
+        font-size: 13px;
+        color: var(--text-secondary);
+    }
+
+    .tip-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* 语言切换 */
+    .lang-switch {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 13px;
+        color: var(--text-secondary);
+        cursor: pointer;
+        background: var(--bg-primary);
+        padding: 8px 12px;
+        border-radius: var(--radius-sm);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    /* 帮助按钮 */
+    .help-btn {
+        position: fixed;
+        bottom: 24px;
+        right: 100px;
+        width: 40px;
+        height: 40px;
+        background: var(--bg-primary);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        cursor: pointer;
+        color: var(--text-secondary);
+    }
+
+    .kanban-column {
+        display: flex;
+        flex-direction: column;
+    }
+    .kanban-body {
+        flex: 1;
+        min-height: 200px;  /* 列空时也有可拖入的最小高度 */
+    }
+
+    .help-btn:hover { color: var(--primary-color); }
+</style>
+{% endblock %}
+
+
+{% block content %}
+<!-- 主内容区 -->
+<div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;">
+    <div>
+        <h1 class="page-title">销售看板</h1>
+        <p class="page-subtitle">拖拽卡片在阶段间移动,快速管理销售管道</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+        <button onclick="loadBoard()" style="display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border:1px solid var(--border-color);border-radius:8px;background:#fff;color:var(--text-primary);font-size:13px;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            刷新
+        </button>
+        <button onclick="goAddLead()" style="display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border:none;border-radius:8px;background:linear-gradient(135deg,#6366f1,#a855f7);color:#fff;font-size:13px;cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            添加线索
+        </button>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div>
+            <div class="stat-label">总线索</div>
+            <div class="stat-value" id="statTotal">0</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <div>
+            <div class="stat-label">已成交</div>
+            <div class="stat-value" id="statClosed">0</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        </div>
+        <div>
+            <div class="stat-label">转化率</div>
+            <div class="stat-value green" id="statRate">0%</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon orange">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <div>
+            <div class="stat-label">待跟进</div>
+            <div class="stat-value orange" id="statPending">0</div>
+        </div>
+    </div>
+</div>
+
+<!-- 看板区域 -->
+<div class="kanban-container" id="kanbanContainer">
+    <div class="kanban-column" data-status="new">
+        <div class="kanban-header">
+            <span class="kanban-dot blue"></span>
+            <span class="kanban-title">新线索</span>
+            <span class="kanban-count">0</span>
+        </div>
+        <div class="kanban-body" data-status="new"></div>
+    </div>
+    <div class="kanban-column" data-status="contacted">
+        <div class="kanban-header">
+            <span class="kanban-dot yellow"></span>
+            <span class="kanban-title">已联系</span>
+            <span class="kanban-count">0</span>
+        </div>
+        <div class="kanban-body" data-status="contacted"></div>
+    </div>
+    <div class="kanban-column" data-status="interested">
+        <div class="kanban-header">
+            <span class="kanban-dot pink"></span>
+            <span class="kanban-title">感兴趣</span>
+            <span class="kanban-count">0</span>
+        </div>
+        <div class="kanban-body" data-status="interested"></div>
+    </div>
+    <div class="kanban-column" data-status="closed">
+        <div class="kanban-header">
+            <span class="kanban-dot green"></span>
+            <span class="kanban-title">已成交</span>
+            <span class="kanban-count">0</span>
+        </div>
+        <div class="kanban-body" data-status="closed"></div>
+    </div>
+    <div class="kanban-column" data-status="lost">
+        <div class="kanban-header">
+            <span class="kanban-dot gray"></span>
+            <span class="kanban-title">已流失</span>
+            <span class="kanban-count">0</span>
+        </div>
+        <div class="kanban-body" data-status="lost"></div>
+    </div>
+</div>
+
+<!-- 底部提示 -->
+<div class="kanban-tips">
+    <div class="tip-item">📋 拖拽卡片可快速更改客户阶段</div>
+    <div class="tip-item">⚡ 红色「待跟进」表示跟进日期已过</div>
+    <div class="tip-item">👆 点击客户姓名查看详情</div>
+</div>
+</main>
+
+<!-- 语言切换 -->
+<div class="lang-switch">
+<span>中</span>
+<span>/</span>
+<span style="opacity: 0.5;">En</span>
+</div>
+
+<!-- 帮助按钮 -->
+<div class="help-btn">?</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- 页面特定的JavaScript -->
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>
+<script>
+const TAG_COLORS = ['green', 'purple', 'blue', 'orange', 'pink'];
+
+async function loadBoard() {
+    try {
+        const res = await fetch('/api/contacts/board');
+        const data = await res.json();
+        if (!data.success) {
+            console.error('看板数据加载失败:', data.error);
+            alert('看板加载失败: ' + (data.error || ''));
+            return;
+        }
+        
+        // 顶部统计
+        document.getElementById('statTotal').textContent = data.stats.total;
+        document.getElementById('statClosed').textContent = data.stats.closed;
+        document.getElementById('statRate').textContent = data.stats.conversion_rate + '%';
+        document.getElementById('statPending').textContent = data.stats.pending;
+        
+        // 渲染每一列
+        Object.entries(data.columns).forEach(([key, list]) => {
+            const body = document.querySelector(`.kanban-body[data-status="${key}"]`);
+            if (!body) return;
+            body.innerHTML = list.map(renderCard).join('');
+            
+            const col = document.querySelector(`.kanban-column[data-status="${key}"]`);
+            if (col) col.querySelector('.kanban-count').textContent = list.length;
+        });
+        
+        bindDragHandlers();
+    } catch (e) {
+        console.error('看板请求失败:', e);
+        alert('网络错误: ' + e.message);
+    }
+}
+
+function renderCard(c) {
+    const tagColor = TAG_COLORS[(c.id || 0) % TAG_COLORS.length];
+    const emailPrefix = (c.email || '').split('@')[0] || '-';
+    const channelText = c.channel || '-';
+    const productText = c.product || '';
+    const statusBadge = c.status === '已成交'
+        ? '<span class="card-status">✓ 已成交</span>'
+        : c.status === '已流失'
+        ? '<span class="card-status normal">✗ 已流失</span>'
+        : '<span class="card-status">⚡ 待跟进</span>';
+    
+    return `
+        <div class="customer-card" draggable="true" data-id="${c.id}">
+            <div class="card-header">
+                <span class="card-name" style="cursor:pointer;color:var(--primary-color,#6366f1);" onclick="event.stopPropagation(); goDetail(${c.id})">${escapeHtml(c.name)}</span>
+                <span class="card-menu">···</span>
+            </div>
+            <div class="card-company">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                ${escapeHtml(c.company)}
+            </div>
+            ${productText ? `<span class="card-tag ${tagColor}">${escapeHtml(productText)}</span>` : ''}
+            <div class="card-info">
+                <span class="card-info-item">✉️ ${escapeHtml(emailPrefix)}</span>
+                <span class="card-info-item">${escapeHtml(channelText)}</span>
+            </div>
+            <div class="card-footer">
+                <span class="card-date">📅 ${escapeHtml(c.days_text)}</span>
+                ${statusBadge}
+            </div>
+        </div>
+    `;
+}
+
+function escapeHtml(s) {
+    if (s == null) return '';
+    return String(s).replace(/[&<>"']/g, m => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[m]));
+}
+
+function bindDragHandlers() {
+    const cards = document.querySelectorAll('.customer-card');
+    const columns = document.querySelectorAll('.kanban-body');
+    
+    cards.forEach(card => {
+        card.addEventListener('dragstart', () => {
+            card.classList.add('dragging');
+        });
+        card.addEventListener('dragover', e => {
+            e.preventDefault();
+        });
+        card.addEventListener('dragend', async () => {
+            card.classList.remove('dragging');
+            const newColumn = card.closest('.kanban-body');
+            if (!newColumn) return;
+            const newStatus = newColumn.dataset.status;
+            const cardId = card.dataset.id;
+            await persistStatus(cardId, newStatus);
+            updateColumnCounts();
+        });
+    });
+    
+    columns.forEach(column => {
+        column.addEventListener('dragover', e => {
+            e.preventDefault();
+            const dragging = document.querySelector('.dragging');
+            if (!dragging) return;
+            const afterElement = getDragAfterElement(column, e.clientY);
+            if (afterElement == null) {
+                column.appendChild(dragging);
+            } else {
+                column.insertBefore(dragging, afterElement);
+            }
+        });
+    });
+}
+
+function getDragAfterElement(container, y) {
+    const draggableElements = [...container.querySelectorAll('.customer-card:not(.dragging)')];
+    return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        if (offset < 0 && offset > closest.offset) {
+            return { offset: offset, element: child };
+        } else {
+            return closest;
+        }
+    }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+
+async function persistStatus(cardId, newStatus) {
+    try {
+        const res = await fetch(`/api/contacts/${cardId}/board-status`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ status: newStatus })
+        });
+        const data = await res.json();
+        if (!data.success) {
+            alert('状态更新失败: ' + (data.error || '未知错误'));
+            loadBoard();  // 失败回滚 UI
+        } else {
+            updateStatsAfterMove();
+        }
+    } catch (e) {
+        alert('网络错误,状态未保存');
+        loadBoard();
+    }
+}
+
+async function updateStatsAfterMove() {
+    try {
+        const res = await fetch('/api/contacts/board');
+        const data = await res.json();
+        if (data.success) {
+            document.getElementById('statTotal').textContent = data.stats.total;
+            document.getElementById('statClosed').textContent = data.stats.closed;
+            document.getElementById('statRate').textContent = data.stats.conversion_rate + '%';
+            document.getElementById('statPending').textContent = data.stats.pending;
+        }
+    } catch (e) {}
+}
+
+function updateColumnCounts() {
+    document.querySelectorAll('.kanban-column').forEach(column => {
+        const count = column.querySelectorAll('.customer-card').length;
+        column.querySelector('.kanban-count').textContent = count;
+    });
+}
+
+function goAddLead() {
+    window.location.href = '/leads-pool.html?action=add';
+}
+
+function goDetail(cid) {
+    window.location.href = '/contacts-list.html?detail=' + cid;
+}
+
+document.addEventListener('DOMContentLoaded', loadBoard);
+
+</script>
+{% endblock %}
+              

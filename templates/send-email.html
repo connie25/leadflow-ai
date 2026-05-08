@@ -1,0 +1,891 @@
+<!-- templates/email-send.html -->
+{% extends "index.html" %}
+
+{% block title %}智能客获系统 - 发送邮件{% endblock %}
+
+{% block head %}
+<style>
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+    
+    /* 页面头部 */
+    .page-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+    .page-icon { width: 48px; height: 48px; background: var(--primary-gradient); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+    .page-icon svg { width: 24px; height: 24px; color: white; }
+    .page-title { font-size: 24px; font-weight: 700; }
+    .page-subtitle { font-size: 14px; color: var(--text-secondary); margin-top: 2px; }
+    .header-actions { margin-left: auto; display: flex; gap: 12px; }
+    
+    /* Tab按钮 */
+    .tab-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border: 1px solid var(--border-color); background: var(--bg-primary); border-radius: var(--radius-sm); font-size: 14px; cursor: pointer; color: var(--text-secondary); transition: all 0.2s; }
+    .tab-btn:hover { background: var(--bg-tertiary); }
+    .tab-btn.active { background: var(--bg-primary); border-color: var(--primary-color); color: var(--primary-color); }
+    .tab-btn svg { width: 18px; height: 18px; }
+    
+    /* 主体布局 */
+    /* .email-container { display: grid; grid-template-columns: 1fr 380px; gap: 24px; } */
+    /* .email-container { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; } */
+    .email-container { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: stretch; }
+    
+    /* 左侧表单 */
+    .email-form { background: var(--bg-primary); border-radius: var(--radius-lg); padding: 24px; }
+    .form-group { margin-bottom: 24px; }
+    .form-label { font-size: 14px; font-weight: 500; color: var(--text-primary); margin-bottom: 8px; display: block; }
+    .form-label .required { color: var(--danger-color); }
+    .form-select, .form-input, .form-textarea { width: 100%; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 14px; background: var(--bg-primary); transition: border-color 0.2s; }
+    .form-select:focus, .form-input:focus, .form-textarea:focus { outline: none; border-color: var(--primary-color); }
+    .form-textarea { min-height: 200px; resize: vertical; line-height: 1.6; }
+    .form-hint { font-size: 13px; color: var(--text-muted); margin-top: 8px; }
+    .form-hint code { background: var(--bg-tertiary); padding: 2px 6px; border-radius: 4px; font-family: monospace; }
+    
+    /* 定时发送 */
+    .schedule-row { display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--bg-secondary); border-radius: var(--radius-sm); }
+    .schedule-row svg { width: 20px; height: 20px; color: var(--text-muted); }
+    .schedule-label { font-size: 14px; color: var(--text-primary); }
+    .schedule-hint { font-size: 12px; color: var(--primary-color); }
+    .toggle-switch { position: relative; width: 44px; height: 24px; margin-left: auto; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #e2e8f0; border-radius: 24px; transition: 0.3s; }
+    .toggle-slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.3s; }
+    .toggle-switch input:checked + .toggle-slider { background: var(--primary-color); }
+    .toggle-switch input:checked + .toggle-slider:before { transform: translateX(20px); }
+    
+    /* 定时设置面板 */
+    .schedule-settings { margin-top: 16px; padding: 16px; background: var(--bg-tertiary); border-radius: var(--radius-sm); display: none; }
+    .schedule-settings.show { display: block; }
+    .schedule-settings .form-group { margin-bottom: 12px; }
+    .schedule-settings .form-group:last-child { margin-bottom: 0; }
+    
+    /* 右侧收件人面板 */
+    /* .recipient-panel { background: var(--bg-primary); border-radius: var(--radius-lg); padding: 24px; height: fit-content; } */
+    /* .recipient-panel { background: var(--bg-primary); border-radius: var(--radius-lg); padding: 24px; max-height: calc(100vh - 120px); overflow-y: auto; } */
+    .recipient-panel { background: var(--bg-primary); border-radius: var(--radius-lg); padding: 24px; display: flex; flex-direction: column; }
+    .panel-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+    .panel-icon { width: 32px; height: 32px; background: rgba(99, 102, 241, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .panel-icon svg { width: 18px; height: 18px; color: var(--primary-color); }
+    .panel-icon.batch { background: rgba(168, 85, 247, 0.1); }
+    .panel-icon.batch svg { color: #a855f7; }
+    .panel-title { font-size: 16px; font-weight: 600; }
+    
+    .recipient-field { margin-bottom: 16px; }
+    .recipient-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+    .recipient-label .placeholder-btn { font-size: 12px; color: var(--primary-color); cursor: pointer; }
+    .recipient-label .placeholder-btn:hover { text-decoration: underline; }
+    .recipient-input { width: 100%; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 14px; background: var(--bg-secondary); }
+    .recipient-input:focus { outline: none; border-color: var(--primary-color); background: var(--bg-primary); }
+    .recipient-input::placeholder { color: var(--text-muted); }
+    
+    /* 批量上传区域 */
+    .upload-area { border: 2px dashed var(--border-color); border-radius: var(--radius-md); padding: 32px; text-align: center; cursor: pointer; transition: all 0.2s; }
+    .upload-area:hover { border-color: var(--primary-color); background: rgba(99, 102, 241, 0.02); }
+    .upload-area.dragover { border-color: var(--primary-color); background: rgba(99, 102, 241, 0.05); }
+    .upload-icon { width: 40px; height: 40px; margin: 0 auto 12px; color: var(--text-muted); }
+    .upload-text { font-size: 14px; font-weight: 500; color: var(--text-primary); margin-bottom: 4px; }
+    .upload-hint { font-size: 12px; color: var(--text-muted); }
+    
+    /* 已上传文件 */
+    /* .uploaded-file { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--bg-secondary); border-radius: var(--radius-sm); margin-top: 16px; } */
+    .uploaded-file { display: flex; flex-direction: column; gap: 0; padding: 12px; background: var(--bg-secondary); border-radius: var(--radius-sm); margin-top: 16px; }
+    .file-icon { width: 36px; height: 36px; background: rgba(16, 185, 129, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .file-icon svg { width: 18px; height: 18px; color: var(--success-color); }
+    .file-info { flex: 1; }
+    .file-name { font-size: 14px; font-weight: 500; }
+    .file-meta { font-size: 12px; color: var(--text-muted); }
+    .file-remove { width: 28px; height: 28px; border: none; background: transparent; cursor: pointer; color: var(--text-muted); border-radius: 4px; }
+    .file-remove:hover { background: var(--bg-tertiary); color: var(--danger-color); }
+    
+    /* 发送按钮 */
+    /* .send-actions { margin-top: 24px; display: flex; gap: 12px; } */
+    .send-actions { margin-top: auto; padding-top: 16px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-primary { background: var(--primary-gradient); color: white; flex: 1; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-primary); }
+    .btn-outline:hover { background: var(--bg-tertiary); }
+    .btn svg { width: 18px; height: 18px; }
+    
+    /* 定时队列弹窗 */
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: none; align-items: center; justify-content: center; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: var(--bg-primary); border-radius: var(--radius-lg); width: 560px; max-width: 90vw; max-height: 80vh; overflow: hidden; display: flex; flex-direction: column; }
+    .modal-header { display: flex; align-items: center; gap: 12px; padding: 20px 24px; border-bottom: 1px solid var(--border-color); }
+    .modal-header svg { width: 24px; height: 24px; color: var(--primary-color); }
+    .modal-title { font-size: 18px; font-weight: 600; }
+    .modal-close { margin-left: auto; width: 32px; height: 32px; border: none; background: transparent; cursor: pointer; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+    .modal-close:hover { background: var(--bg-tertiary); }
+    .modal-close svg { width: 20px; height: 20px; color: var(--text-muted); }
+    
+    /* 队列Tab */
+    .queue-tabs { display: flex; gap: 8px; padding: 16px 24px; border-bottom: 1px solid var(--border-color); }
+    .queue-tab { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: 1px solid var(--border-color); border-radius: 20px; font-size: 13px; cursor: pointer; background: var(--bg-primary); color: var(--text-secondary); transition: all 0.2s; }
+    .queue-tab:hover { background: var(--bg-tertiary); }
+    .queue-tab.active { background: var(--bg-tertiary); border-color: var(--primary-color); color: var(--primary-color); }
+    
+    .modal-body { flex: 1; overflow-y: auto; padding: 24px; }
+    
+    /* 空状态 */
+    .empty-state { text-align: center; padding: 48px 24px; }
+    .empty-icon { width: 64px; height: 64px; margin: 0 auto 16px; color: var(--text-muted); opacity: 0.5; }
+    .empty-text { font-size: 14px; color: var(--text-muted); }
+    
+    /* 队列列表 */
+    .queue-list { display: flex; flex-direction: column; gap: 12px; }
+    .queue-item { display: flex; align-items: center; gap: 12px; padding: 14px; background: var(--bg-secondary); border-radius: var(--radius-sm); }
+    .queue-status { width: 8px; height: 8px; border-radius: 50%; }
+    .queue-status.pending { background: var(--warning-color); }
+    .queue-status.sent { background: var(--success-color); }
+    .queue-status.failed { background: var(--danger-color); }
+    .queue-info { flex: 1; }
+    .queue-subject { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+    .queue-meta { font-size: 12px; color: var(--text-muted); }
+    .queue-time { font-size: 12px; color: var(--text-secondary); text-align: right; }
+    .queue-actions { display: flex; gap: 8px; }
+    .queue-action-btn { width: 28px; height: 28px; border: none; background: transparent; cursor: pointer; border-radius: 4px; color: var(--text-muted); }
+    .queue-action-btn:hover { background: var(--bg-primary); color: var(--primary-color); }
+    
+    .modal-footer { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-top: 1px solid var(--border-color); }
+    .queue-count { font-size: 13px; color: var(--text-secondary); }
+    .refresh-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: none; background: transparent; cursor: pointer; color: var(--primary-color); font-size: 13px; border-radius: var(--radius-sm); }
+    .refresh-btn:hover { background: rgba(99, 102, 241, 0.1); }
+    .refresh-btn svg { width: 16px; height: 16px; }
+    
+    .hidden { display: none !important; }
+
+    .file-header { display: flex; align-items: center; gap: 12px; }
+    /* .preview-table-wrap { max-height: 300px; overflow-y: auto; margin-top: 12px; }
+    .preview-table-wrap table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .preview-table-wrap th { padding: 6px 8px; background: var(--bg-tertiary); border: 1px solid var(--border-color); text-align: left; position: sticky; top: 0; }
+    .preview-table-wrap td { padding: 6px 8px; border: 1px solid var(--border-color); } */
+    
+    .preview-table-wrap { max-height: 300px; overflow-y: auto; overflow-x: auto; margin-top: 12px; }
+    .preview-table-wrap table { width: max-content; min-width: 100%; border-collapse: collapse; font-size: 12px; }
+    .preview-table-wrap th, .preview-table-wrap td { min-width: 120px; white-space: nowrap; padding: 6px 8px; border: 1px solid var(--border-color); text-align: left; }
+    .preview-table-wrap th { background: var(--bg-tertiary); position: sticky; top: 0; }
+
+    #batchMode, #singleMode { display: flex; flex-direction: column; flex: 1; }
+
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    #toast {
+        position: fixed;
+        top: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 12px 24px;
+        border-radius: 12px;
+        color: white;
+        font-size: 14px;
+        z-index: 9999;
+        display: none;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        width: auto;
+        max-width: 90vw;
+        white-space: nowrap;
+    }
+    
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+    </div>
+    <div>
+        <div class="page-title">发送邮件</div>
+        <div class="page-subtitle">撰写内容，选择单封或批量发送方式</div>
+    </div>
+    <div class="header-actions">
+        <button class="tab-btn" onclick="openQueueModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            定时队列
+        </button>
+        <button class="tab-btn" id="tabSingle" onclick="switchMode('single')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            单封发送
+        </button>
+        <button class="tab-btn" id="tabBatch" onclick="switchMode('batch')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            批量发送
+        </button>
+    </div>
+</div>
+
+<div class="email-container">
+    <!-- 左侧表单 -->
+    <div class="email-form">
+        <div class="form-group">
+            <label class="form-label">选用模板（可选）</label>
+            <select class="form-select" id="templateSelect" onchange="loadTemplate()">
+                <option value="">从模板开始，或直接填写主题 / 正文...</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">发件人 <span class="required">*</span></label>
+            <select class="form-select" id="senderSelect">
+                <option value="">加载中...</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">邮件主题 <span class="required">*</span></label>
+            <input type="text" class="form-input" id="subjectInput" placeholder="请输入邮件主题...">
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">正文 <span class="required">*</span></label>
+            <textarea class="form-textarea" id="bodyInput" placeholder="请输入邮件正文..."></textarea>
+            <div class="form-hint">可使用 <code>{{nickname}}</code> 作为收件人昵称占位符，发送时自动替换。</div>
+        </div>
+        
+        <div class="schedule-row">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <div>
+                <div class="schedule-label">定时发送</div>
+                <div class="schedule-hint">指定时间自动发出</div>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="scheduleToggle" onchange="toggleSchedule()">
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+        
+        <div class="schedule-settings" id="scheduleSettings">
+            <div class="form-group">
+                <label class="form-label">发送时间</label>
+                <input type="datetime-local" class="form-input" id="scheduleTime">
+            </div>
+        </div>
+    </div>
+    
+    <!-- 右侧收件人面板 -->
+    <div class="recipient-panel">
+        <!-- 单封发送模式 -->
+        <div id="singleMode">
+            <div class="panel-header">
+                <div class="panel-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </div>
+                <div class="panel-title">收件人</div>
+            </div>
+            
+            <div class="recipient-field">
+                <div class="recipient-label">
+                    <span>收件人邮箱 <span class="required">*</span></span>
+                </div>
+                <input type="email" class="recipient-input" id="recipientEmail" placeholder="example@company.com">
+            </div>
+            
+            <div class="recipient-field">
+                <div class="recipient-label">
+                    <span>昵称</span>
+                    <span class="placeholder-btn" onclick="insertPlaceholder()">{{nickname}} 占位符</span>
+                </div>
+                <input type="text" class="recipient-input" id="recipientNickname" placeholder="例：张总（可留空）">
+            </div>
+            
+            <div class="recipient-field">
+                <div class="recipient-label">
+                    <span>抄送 CC</span>
+                    <span style="font-size:12px;color:var(--text-muted)">多个地址用逗号分隔</span>
+                </div>
+                <input type="text" class="recipient-input" id="recipientCC" placeholder="cc@company.com">
+            </div>
+            
+            <div class="send-actions">
+                <button class="btn btn-primary" id="sendSingleBtn" onclick="sendSingle()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    发送邮件
+                </button>
+            </div>
+        </div>
+        
+        <!-- 批量发送模式 -->
+        <div id="batchMode" class="hidden">
+            <div class="panel-header">
+                <div class="panel-icon batch">...</div>
+                <div class="panel-title">批量收件人</div>
+            </div>
+            
+            <div class="recipient-field">
+                <div class="recipient-label">批次名称</div>
+                <input type="text" class="recipient-input" id="batchName" value="批量发送 ${new Date().toLocaleDateString()}">
+            </div>
+            
+            <div class="recipient-field">
+                <div class="recipient-label">收件人名单（Excel）<span class="required">*</span></div>
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                    <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <div class="upload-text">拖拽或点击上传 Excel</div>
+                    <div class="upload-hint">支持 .xlsx / .xls，需包含 email 列<br>可选列：nickname、name、company</div>
+                </div>
+                <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none" onchange="handleFileUpload(event)">
+                
+                <div class="uploaded-file hidden" id="uploadedFile">
+                    <div class="file-header">
+                        <div class="file-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        </div>
+                        <div class="file-info">
+                            <div class="file-name" id="fileName">recipients.xlsx</div>
+                            <div class="file-meta" id="fileMeta">共 0 条记录</div>
+                        </div>
+                        <button class="file-remove" onclick="removeFile()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
+                    </div>
+                    <div class="preview-table-wrap" id="previewTable"></div>
+                </div>
+            </div>
+            
+            <div class="send-actions">
+                <button class="btn btn-primary" id="sendBatchBtn" onclick="sendBatch()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    批量发送
+                </button>
+                <div id="batchProgress" style="display:none;margin-top:12px;">
+                    <div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;" id="progressText">正在发送...</div>
+                    <div style="background:var(--bg-tertiary);border-radius:4px;height:6px;overflow:hidden;">
+                        <div id="progressBar" style="height:100%;background:var(--primary-gradient);width:0%;transition:width 0.3s;border-radius:4px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 定时队列弹窗 -->
+<div class="modal-overlay" id="queueModal">
+    <div class="modal">
+        <div class="modal-header">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span class="modal-title">定时发送队列</span>
+            <button class="modal-close" onclick="closeQueueModal()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        
+        <div class="queue-tabs">
+            <button class="queue-tab active" onclick="switchQueueTab('pending')">
+                <span>⏳</span> 待发送
+            </button>
+            <button class="queue-tab" onclick="switchQueueTab('sent')">
+                <span>✓</span> 已完成
+            </button>
+            <button class="queue-tab" onclick="switchQueueTab('all')">
+                全部
+            </button>
+        </div>
+        
+        <div class="modal-body">
+            <div class="empty-state" id="queueEmpty">
+                <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="16" x2="15" y2="16"/></svg>
+                <div class="empty-text" id="emptyText">暂无待发送的定时任务</div>
+            </div>
+            
+            <div class="queue-list hidden" id="queueList"></div>
+        </div>
+        
+        <div class="modal-footer">
+            <span class="queue-count">共 <span id="queueCount">0</span> 条定时任务 · 每 30 秒自动检查</span>
+            <button class="refresh-btn" onclick="loadQueue()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                刷新
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="toast"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentMode = 'single';
+    let currentQueueTab = 'pending';
+    let uploadedFileData = [];
+    let templateCache = {};
+    
+    // 初始化
+    document.addEventListener('DOMContentLoaded', () => {
+        loadSenders();
+        switchMode('single');
+        initBatchName();
+        loadTemplateList(); 
+        setupDragDrop();
+        
+        const params = new URLSearchParams(window.location.search);
+        const toEmail = params.get('to');
+        const toNickname = params.get('nickname');
+        if (toEmail) {
+            document.getElementById('recipientEmail').value = toEmail;
+            if (toNickname) document.getElementById('recipientNickname').value = toNickname;
+        }
+        
+        // 从客户列表跳转过来的批量发送
+        loadBatchRecipientsFromSession();
+
+        // 从跟进提醒"立即发邮件"跳过来,自动预填收件人
+        const __params = new URLSearchParams(window.location.search);
+        const __contactId = __params.get('contact_id');
+        if (__contactId) {
+            fetch(`/api/contacts/${__contactId}`)
+                .then(r => r.json())
+                .then(d => {
+                    if (d.success && d.data) {
+                        const c = d.data;
+                        // 把客户信息预填到收件人输入框(根据你的实际 input id 调整)
+                        const emailInput = document.getElementById('recipientEmail') || document.getElementById('toEmail') || document.getElementById('email');
+                        const nicknameInput = document.getElementById('singleNickname') || document.getElementById('toNickname') || document.getElementById('nickname');
+                        if (emailInput) emailInput.value = c.email || '';
+                        if (nicknameInput) nicknameInput.value = c.nickname || c.name || '';
+                    }
+                })
+                .catch(e => console.error('加载客户信息失败:', e));
+            window.history.replaceState({}, '', '/email-send.html');
+        }
+    });
+
+    function loadBatchRecipientsFromSession() {
+        const raw = sessionStorage.getItem('batch_recipients');
+        if (!raw) return;
+        
+        try {
+            const list = JSON.parse(raw);
+            if (!Array.isArray(list) || !list.length) {
+                sessionStorage.removeItem('batch_recipients');
+                return;
+            }
+            
+            // 切到批量模式
+            switchMode('batch');
+            
+            // 模拟"已上传"状态
+            uploadedFileData = list;
+            document.getElementById('uploadArea').classList.add('hidden');
+            document.getElementById('uploadedFile').classList.remove('hidden');
+            document.getElementById('fileName').textContent = '从客户列表导入';
+            document.getElementById('fileMeta').textContent = `共 ${list.length} 条记录`;
+            
+            // 预览表格(沿用 processFile 的样式)
+            const wrap = document.getElementById('previewTable');
+            if (wrap) {
+                let html = '<table><tr><th>邮箱</th><th>昵称</th><th>公司</th></tr>';
+                list.forEach(row => {
+                    html += `<tr>
+                        <td>${row.email || ''}</td>
+                        <td>${row.nickname || row.name || ''}</td>
+                        <td>${row.company || ''}</td>
+                    </tr>`;
+                });
+                html += '</table>';
+                wrap.innerHTML = html;
+            }
+            
+            showToast(`已从客户列表导入 ${list.length} 个收件人`);
+            
+            // 用完即清,避免下次进来还在
+            sessionStorage.removeItem('batch_recipients');
+        } catch (e) {
+            console.error('解析批量收件人数据失败', e);
+            sessionStorage.removeItem('batch_recipients');
+        }
+    }
+    
+    function initBatchName() {
+        const today = new Date();
+        document.getElementById('batchName').value = `批量发送 ${today.getFullYear()}/${today.getMonth()+1}/${today.getDate()}`;
+    }
+    
+    // 切换发送模式
+    function switchMode(mode) {
+        currentMode = mode;
+        document.getElementById('tabSingle').classList.toggle('active', mode === 'single');
+        document.getElementById('tabBatch').classList.toggle('active', mode === 'batch');
+        document.getElementById('singleMode').classList.toggle('hidden', mode !== 'single');
+        document.getElementById('batchMode').classList.toggle('hidden', mode !== 'batch');
+    }
+    
+    // 定时发送开关
+    function toggleSchedule() {
+        const enabled = document.getElementById('scheduleToggle').checked;
+        document.getElementById('scheduleSettings').classList.toggle('show', enabled);
+        
+        if (enabled) {
+            // 默认设置为1小时后
+            const later = new Date(Date.now() + 3600000);
+            const formatted = later.toISOString().slice(0, 16);
+            document.getElementById('scheduleTime').value = formatted;
+        }
+    }
+    
+    // 插入占位符
+    function insertPlaceholder() {
+        const body = document.getElementById('bodyInput');
+        const pos = body.selectionStart;
+        const text = body.value;
+        body.value = text.slice(0, pos) + '{{nickname}}' + text.slice(pos);
+        body.focus();
+        body.setSelectionRange(pos + 12, pos + 12);
+    }
+    
+    // 加载模板
+    function loadTemplate() {
+        const templateId = document.getElementById('templateSelect').value;
+        if (!templateId) return;
+        const t = templateCache[templateId];
+        if (t) {
+            document.getElementById('subjectInput').value = t.subject || '';
+            document.getElementById('bodyInput').value = t.body || '';
+        }
+    }
+    
+    // 拖拽上传
+    function setupDragDrop() {
+        const area = document.getElementById('uploadArea');
+        
+        area.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            area.classList.add('dragover');
+        });
+        
+        area.addEventListener('dragleave', () => {
+            area.classList.remove('dragover');
+        });
+        
+        area.addEventListener('drop', (e) => {
+            e.preventDefault();
+            area.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) processFile(file);
+        });
+    }
+    
+    // 处理文件上传
+    function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (file) processFile(file);
+    }
+    
+    async function processFile(file) {
+        if (!file.name.match(/\.(xlsx|xls)$/i)) {
+            showToast('请上传 Excel 文件（.xlsx 或 .xls）','error');
+            return;
+        }
+        
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        try {
+            const res = await fetch('/api/email/parse-excel', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            
+            if (data.success) {
+                uploadedFileData = data.data;
+                document.getElementById('uploadArea').classList.add('hidden');
+                document.getElementById('uploadedFile').classList.remove('hidden');
+                document.getElementById('fileName').textContent = file.name;
+                document.getElementById('fileMeta').textContent = `共 ${data.data.length} 条记录`;
+
+                document.getElementById('fileMeta').textContent = `共 ${data.data.length} 条记录`;
+
+                // 加预览表格
+                const wrap = document.getElementById('previewTable');
+                let html = '<table><tr><th>邮箱</th><th>昵称</th><th>公司</th></tr>';
+                uploadedFileData.forEach(row => {
+                    html += `<tr>
+                        <td>${row.email || ''}</td>
+                        <td>${row.nickname || row.name || ''}</td>
+                        <td>${row.company || ''}</td>
+                    </tr>`;
+                });
+                html += '</table>';
+                wrap.innerHTML = html;
+            } else {
+                showToast('解析失败: ' + data.message,'error');
+            }
+        } catch (e) {
+            showToast('上传失败','error');
+        }
+    }
+
+    // 显示预览表格
+    const preview = uploadedFileData.slice(0, 5); // 只显示前5条
+    let html = '<table style="width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;">';
+    html += '<tr style="background:#f8fafc;">';
+    html += '<th style="padding:8px;border:1px solid #e2e8f0;text-align:left;">邮箱</th>';
+    html += '<th style="padding:8px;border:1px solid #e2e8f0;text-align:left;">昵称</th>';
+    html += '<th style="padding:8px;border:1px solid #e2e8f0;text-align:left;">公司</th>';
+    html += '</tr>';
+    preview.forEach(row => {
+        html += `<tr>
+            <td style="padding:8px;border:1px solid #e2e8f0;">${row.email || ''}</td>
+            <td style="padding:8px;border:1px solid #e2e8f0;">${row.nickname || row.name || ''}</td>
+            <td style="padding:8px;border:1px solid #e2e8f0;">${row.company || ''}</td>
+        </tr>`;
+    });
+    html += '</table>';
+    if (uploadedFileData.length > 5) {
+        html += `<p style="font-size:12px;color:#94a3b8;margin-top:8px;">仅显示前5条，共 ${uploadedFileData.length} 条</p>`;
+    }
+
+    
+    function removeFile() {
+        uploadedFileData = null;
+        document.getElementById('fileInput').value = '';
+        document.getElementById('uploadArea').classList.remove('hidden');
+        document.getElementById('uploadedFile').classList.add('hidden');
+    }
+    
+    async function sendSingle() {
+        const btn = document.querySelector('#singleMode .btn-primary');
+        const subject = document.getElementById('subjectInput').value.trim();
+        const body = document.getElementById('bodyInput').value.trim();
+        const email = document.getElementById('recipientEmail').value.trim();
+        const nickname = document.getElementById('recipientNickname').value.trim();
+        const cc = document.getElementById('recipientCC').value.trim();
+        const sender = document.getElementById('senderSelect').value;
+        const scheduled = document.getElementById('scheduleToggle').checked;
+        const scheduleTime = document.getElementById('scheduleTime').value;
+        const templateId = document.getElementById('templateSelect').value;
+
+        if (!subject || !body || !email) {
+            showToast('请填写必填项：主题、正文、收件人邮箱', 'error'); return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> 发送中...';
+
+        const payload = { sender, subject, body, template_id: templateId || null,  recipient: { email, nickname, cc } };
+        if (scheduled && scheduleTime) payload.schedule_time = scheduleTime;
+
+        try {
+            const res = await fetch('/api/email/send', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+            const data = await res.json();
+            if (data.success) {
+                showToast(scheduled ? '✓ 已加入定时发送队列' : '✓ 邮件发送成功！');
+                if (scheduled) openQueueModal();
+            } else {
+                showToast('发送失败: ' + data.message, 'error');
+            }
+        } catch (e) {
+            showToast('发送失败，请检查网络', 'error');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> 发送邮件';
+        }
+    }
+
+    async function sendBatch() {
+        const btn = document.querySelector('#batchMode .btn-primary');
+        const subject = document.getElementById('subjectInput').value.trim();
+        const body = document.getElementById('bodyInput').value.trim();
+        const batchName = document.getElementById('batchName').value.trim();
+        const sender = document.getElementById('senderSelect').value;
+        const scheduled = document.getElementById('scheduleToggle').checked;
+        const scheduleTime = document.getElementById('scheduleTime').value;
+        const templateId = document.getElementById('templateSelect').value;
+
+        if (!subject || !body) {
+            showToast('请填写必填项：主题、正文', 'error'); return;
+        }
+        if (!uploadedFileData || uploadedFileData.length === 0) {
+            showToast('请上传收件人名单', 'error'); return;
+        }
+
+        btn.disabled = true;
+
+        const total = uploadedFileData.length;
+        const progressEl = document.getElementById('batchProgress');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        progressEl.style.display = 'block';
+        progressBar.style.width = '0%';
+
+        // 模拟进度，每封邮件约1秒
+        let fakeProgress = 0;
+        const interval = setInterval(() => {
+            fakeProgress = Math.min(fakeProgress + (100 / total), 90);
+            progressBar.style.width = fakeProgress + '%';
+            progressText.textContent = `正在发送... ${Math.floor(fakeProgress)}%`;
+        }, 1000);
+
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> 发送中...';
+
+        const payload = { sender, subject, body, template_id: templateId || null,  batch_name: batchName, recipients: uploadedFileData };
+        if (scheduled && scheduleTime) payload.schedule_time = scheduleTime;
+
+        try {
+            const res = await fetch('/api/email/send-batch', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+            const data = await res.json();
+            if (data.success) {
+                showToast(`✓ 批量发送成功，共 ${data.count} 封邮件`);
+                if (scheduled) openQueueModal();
+            } else {
+                showToast('发送失败：' + data.message, 'error');
+            }
+        } catch (e) {
+            showToast('发送失败，请检查网络', 'error');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> 批量发送';
+            
+            clearInterval(interval);
+            progressBar.style.width = '100%';
+            progressText.textContent = '发送完成';
+            setTimeout(() => { progressEl.style.display = 'none'; }, 1500);
+        }
+    }
+
+    // 定时队列弹窗
+    function openQueueModal() {
+        document.getElementById('queueModal').classList.add('show');
+        loadQueue();
+    }
+    
+    function closeQueueModal() {
+        document.getElementById('queueModal').classList.remove('show');
+    }
+    
+    function switchQueueTab(tab) {
+        currentQueueTab = tab;
+        document.querySelectorAll('.queue-tab').forEach(t => t.classList.remove('active'));
+        event.target.closest('.queue-tab').classList.add('active');
+        loadQueue();
+    }
+    
+    async function loadQueue() {
+        try {
+            const res = await fetch(`/api/email/queue?status=${currentQueueTab}`);
+            const data = await res.json();
+            
+            document.getElementById('queueCount').textContent = data.total || 0;
+            
+            if (!data.data || data.data.length === 0) {
+                document.getElementById('queueEmpty').classList.remove('hidden');
+                document.getElementById('queueList').classList.add('hidden');
+                
+                const emptyTexts = {
+                    pending: '暂无待发送的定时任务',
+                    sent: '暂无记录',
+                    all: '暂无记录'
+                };
+                document.getElementById('emptyText').textContent = emptyTexts[currentQueueTab];
+            } else {
+                document.getElementById('queueEmpty').classList.add('hidden');
+                document.getElementById('queueList').classList.remove('hidden');
+                renderQueue(data.data);
+            }
+        } catch (e) {
+            console.error('加载队列失败:', e);
+        }
+    }
+    
+    function renderQueue(items) {
+        const list = document.getElementById('queueList');
+        list.innerHTML = items.map(item => {
+            const statusClass = item.status === 'pending' ? 'pending' : item.status === 'sent' ? 'sent' : 'failed';
+            return `
+                <div class="queue-item">
+                    <div class="queue-status ${statusClass}"></div>
+                    <div class="queue-info">
+                        <div class="queue-subject">${item.subject || '无主题'}</div>
+                        <div class="queue-meta">${item.recipient || item.batch_name || '-'}</div>
+                    </div>
+                    <div class="queue-time">${item.schedule_time || item.created_at || '-'}</div>
+                    ${item.status === 'pending' ? `
+                        <div class="queue-actions">
+                            <button class="queue-action-btn" onclick="cancelScheduled(${item.id})" title="取消">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            </button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }).join('');
+    }
+    
+    async function cancelScheduled(id) {
+        if (!confirm('确定取消这个定时任务？')) return;
+        
+        try {
+            const res = await fetch(`/api/email/queue/${id}/cancel`, { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+                loadQueue();
+            } else {
+                showToast('取消失败: ' + data.message,'error');
+            }
+        } catch (e) {
+            showToast('取消失败','error');
+        }
+    }
+
+    async function loadSenders() {
+        const res = await fetch('/api/email/senders');
+        const data = await res.json();
+        const sel = document.getElementById('senderSelect');
+        sel.innerHTML = '';
+        (data.data || []).forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.email;
+            opt.dataset.name = s.name;
+            opt.textContent = `${s.name} <${s.email}>`;
+            sel.appendChild(opt);
+        });
+    }
+
+    function showToast(msg, type='success') {
+        const t = document.getElementById('toast');
+        t.style.background = type === 'success' ? '#10b981' : '#ef4444';
+        t.textContent = msg;
+        t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 3000);
+    }
+
+    function setLoading(btnId, loading) {
+        const btn = document.getElementById(btnId);
+        if (loading) {
+            btn.disabled = true;
+            btn.dataset.orig = btn.innerHTML;
+            btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" style="animation:spin 1s linear infinite"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> 发送中...';
+            setTimeout(() => setLoading(btnId, false), 5000);
+        } else {
+            btn.disabled = false;
+            btn.innerHTML = btn.dataset.orig;
+        }
+    }
+
+    async function loadTemplateList() {
+        try {
+            const res = await fetch('/api/email/templates');
+            const data = await res.json();
+            const templates = data.data || data;
+            const sel = document.getElementById('templateSelect');
+            templates.forEach(t => {
+                templateCache[t.id] = t;
+                const opt = document.createElement('option');
+                opt.value = t.id;
+                opt.textContent = t.name;
+                sel.appendChild(opt);
+            });
+        } catch (e) {
+            console.error('加载模板失败', e);
+        }
+    }
+
+    function loadTemplate() {
+        const templateId = document.getElementById('templateSelect').value;
+        if (!templateId) return;
+        const t = templateCache[templateId];
+        if (t) {
+            document.getElementById('subjectInput').value = t.subject || '';
+            document.getElementById('bodyInput').value = t.body || '';
+        }
+    }
+
+</script>
+{% endblock %}

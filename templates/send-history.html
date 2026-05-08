@@ -1,0 +1,547 @@
+<!-- templates/email-history.html -->
+{% extends "index.html" %}
+
+{% block title %}智能客获系统 - 发送历史{% endblock %}
+
+{% block head %}
+<style>
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+    
+    /* 页面头部 */
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+    .page-title { font-size: 24px; font-weight: 700; }
+    .page-subtitle { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-primary); }
+    .btn-outline:hover { background: var(--bg-tertiary); }
+    .btn svg { width: 18px; height: 18px; }
+
+    /* 统计卡片 */
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--bg-primary); border-radius: var(--radius-lg); padding: 20px 24px; border-left: 4px solid var(--primary-color); cursor: pointer; transition: all 0.2s; }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .stat-card.active { border: 2px solid var(--primary-color); }
+    .stat-card:nth-child(1) { border-left-color: var(--primary-color); }
+    .stat-card:nth-child(2) { border-left-color: var(--success-color); }
+    .stat-card:nth-child(3) { border-left-color: var(--danger-color); }
+    .stat-label { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+    .stat-value { font-size: 32px; font-weight: 700; }
+    .stat-card:nth-child(1) .stat-value { color: var(--primary-color); }
+    .stat-card:nth-child(2) .stat-value { color: var(--success-color); }
+    .stat-card:nth-child(3) .stat-value { color: var(--danger-color); }
+
+    /* 工具栏 */
+    .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 16px; background: var(--bg-primary); border-radius: var(--radius-lg); }
+    .search-box { flex: 1; position: relative; }
+    .search-box input { width: 100%; height: 42px; padding: 0 16px 0 44px; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 14px; }
+    .search-box input:focus { outline: none; border-color: var(--primary-color); }
+    .search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-muted); }
+    .filter-icon { width: 42px; height: 42px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; background: var(--bg-primary); cursor: pointer; color: var(--text-muted); }
+    .filter-icon:hover { background: var(--bg-tertiary); }
+    .filter-select { padding: 10px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 14px; min-width: 120px; background: var(--bg-primary); cursor: pointer; }
+    .record-count { font-size: 14px; color: var(--text-secondary); white-space: nowrap; }
+
+    /* 表格 */
+    .data-table { background: var(--bg-primary); border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .data-table table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .data-table th, .data-table td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border-color); }
+    .data-table th { background: var(--bg-tertiary); font-size: 12px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+    .data-table tr:hover td { background: var(--bg-secondary); }
+    .data-table td { font-size: 14px; vertical-align: middle; }
+
+
+
+    /* 列宽 */
+    table { table-layout: fixed; width: 100%; }
+    th:nth-child(1) { width: 120px; }   /* 来源 */
+    th:nth-child(2) { width: 160px; }  /* 收件人 */
+    th:nth-child(3) { width: 160px; }  /* 发件人 */
+    th:nth-child(4) { width: 180px; }  /* 主题 */
+    th:nth-child(5) { width: 100px; }  /* 状态 */
+    th:nth-child(6) { width: 100px; }  /* 时间 */
+    th:nth-child(7) { width: 60px; }   /* 操作 */
+    /* .data-table th:nth-child(1), .data-table td:nth-child(1) { width: 140px; }
+    .data-table th:nth-child(2), .data-table td:nth-child(2) { width: 200px; }
+    .data-table th:nth-child(3), .data-table td:nth-child(3) { width: 160px; }
+    .data-table th:nth-child(4), .data-table td:nth-child(4) { width: auto; }
+    .data-table th:nth-child(5), .data-table td:nth-child(5) { width: 100px; }
+    .data-table th:nth-child(6), .data-table td:nth-child(6) { width: 120px; }
+    .data-table th:nth-child(7), .data-table td:nth-child(7) { width: 80px; } */
+
+    /* 来源标签 */
+    .source-badge { display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+    .source-badge.batch { background: rgba(168, 85, 247, 0.1); color: #a855f7; }
+    .source-badge.single { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+
+    /* 收件人单元格 */
+    .recipient-cell { }
+    .recipient-name { font-weight: 600; color: var(--text-primary); margin-bottom: 2px; }
+    .recipient-email { font-size: 12px; color: var(--text-secondary); }
+    .recipient-company { font-size: 12px; color: var(--text-muted); }
+
+    /* 发件人单元格 */
+    .sender-cell { }
+    .sender-name { font-weight: 500; color: var(--text-primary); margin-bottom: 2px; }
+    .sender-email { font-size: 12px; color: var(--text-muted); }
+
+    /* 主题单元格 */
+    .subject-cell { }
+    .subject-text { font-weight: 500; color: var(--text-primary); margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .template-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-muted); }
+    .template-tag svg { width: 12px; height: 12px; }
+
+    /* 状态徽章 */
+    /* .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; } */
+    .status-badge .dot { width: 6px; height: 6px; border-radius: 50%; }
+    .status-badge.sent { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+    .status-badge.sent .dot { background: #10b981; }
+    .status-badge.failed { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+    .status-badge.failed .dot { background: #ef4444; }
+    .status-badge.pending { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+    .status-badge.pending .dot { background: #f59e0b; }
+    .error-text { font-size: 11px; color: #ef4444; margin-top: 4px; }
+
+    /* 时间 */
+    /* .time-cell { font-size: 13px; color: var(--text-secondary); } */
+    .time-cell { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+
+    /* 操作按钮 */
+    .action-btn { width: 32px; height: 32px; border: none; background: transparent; cursor: pointer; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); transition: all 0.2s; }
+    .action-btn:hover { background: var(--bg-tertiary); color: var(--primary-color); }
+    .action-btn svg { width: 18px; height: 18px; }
+    .actions-cell { display: flex; gap: 4px; }
+
+    /* 分页 */
+    /* .pagination { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 20px; padding: 16px; background: var(--bg-primary); border-radius: var(--radius-lg); } */
+    .pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 20px; padding: 16px; background: var(--bg-primary); border-radius: var(--radius-lg); }
+    .page-btn { padding: 8px 14px; border: 1px solid var(--border-color); background: var(--bg-primary); border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; }
+    .page-btn:hover { background: var(--bg-tertiary); }
+    .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .page-info { font-size: 14px; color: var(--text-secondary); }
+
+    /* 空状态 */
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+    .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.5; }
+    .empty-state p { font-size: 14px; }
+
+    .hidden { display: none !important; }
+    .loading { text-align: center; padding: 40px; color: var(--text-muted); }
+
+    /* 详情弹窗 */
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: none; align-items: center; justify-content: center; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: var(--bg-primary); border-radius: var(--radius-lg); width: 600px; max-width: 90vw; max-height: 80vh; overflow: hidden; display: flex; flex-direction: column; }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--border-color); }
+    .modal-title { font-size: 18px; font-weight: 600; }
+    .modal-close { width: 32px; height: 32px; border: none; background: transparent; cursor: pointer; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+    .modal-close:hover { background: var(--bg-tertiary); }
+    .modal-close svg { width: 20px; height: 20px; color: var(--text-muted); }
+    .modal-body { flex: 1; overflow-y: auto; padding: 24px; }
+    .detail-row { display: flex; margin-bottom: 16px; }
+    .detail-label { width: 80px; font-size: 13px; color: var(--text-muted); flex-shrink: 0; }
+    /* .detail-value { flex: 1; font-size: 14px; color: var(--text-primary); } */
+    .detail-body { background: var(--bg-secondary); padding: 16px; border-radius: var(--radius-sm); font-size: 14px; line-height: 1.6; white-space: pre-wrap; max-height: 300px; overflow-y: auto; }
+
+    .status-badge { white-space: nowrap; }
+    .detail-value { white-space: nowrap; }
+
+    td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 0; }
+
+    .drawer { position:fixed;top:0;right:0;width:900px;max-width:95vw;height:100vh;background:var(--bg-primary);z-index:1001;transition:transform 0.3s ease,visibility 0.3s;transform:translateX(100%);display:flex;flex-direction:column;box-shadow:-4px 0 20px rgba(0,0,0,0.15);visibility:hidden; }
+    .drawer.open { transform:translateX(0);visibility:visible; }
+    .drawer-overlay { position:fixed;inset:0;background:rgba(0,0,0,0.3);z-index:1000;display:none; }
+    .drawer-overlay.show { display:block; }
+    .drawer-header { display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--border-color); }
+    .drawer-body { flex:1;overflow-y:auto;padding:24px; }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">发送历史</div>
+        <div class="page-subtitle">查看所有单发和批量发送记录，支持失败重发</div>
+    </div>
+    <button class="btn btn-outline" onclick="loadHistory(1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        刷新
+    </button>
+</div>
+
+<div class="stats-row">
+    <div class="stat-card" onclick="filterByStatus('')">
+        <div class="stat-label">总发送量</div>
+        <div class="stat-value" id="statTotal">0</div>
+    </div>
+    <div class="stat-card" onclick="filterByStatus('sent')">
+        <div class="stat-label">发送成功</div>
+        <div class="stat-value" id="statSent">0</div>
+    </div>
+    <div class="stat-card" onclick="filterByStatus('failed')">
+        <div class="stat-label">发送失败</div>
+        <div class="stat-value" id="statFailed">0</div>
+    </div>
+</div>
+
+<div class="toolbar">
+    <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="搜索邮箱、姓名、主题..." onkeyup="if(event.key==='Enter')loadHistory(1)">
+    </div>
+    <div class="filter-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+    </div>
+    <select class="filter-select" id="statusFilter" onchange="loadHistory(1)">
+        <option value="">全部状态</option>
+        <option value="sent">已发送</option>
+        <option value="failed">失败</option>
+        <option value="pending">待发送</option>
+    </select>
+    <select class="filter-select" id="sourceFilter" onchange="loadHistory(1)">
+        <option value="">全部来源</option>
+        <option value="single">单发</option>
+        <option value="batch">批量</option>
+    </select>
+    <select class="filter-select" id="templateFilter" onchange="loadHistory(1)">
+        <option value="">全部模板</option>
+    </select>
+    <select class="filter-select" id="clickedFilter" onchange="loadHistory(1)">
+        <option value="">全部互动</option>
+        <option value="clicked">已点击</option>
+        <option value="not_clicked">未点击</option>
+    </select>
+    <select class="filter-select" id="opOperator" onchange="loadHistory(1)">
+            <option value="">全部操作人</option>
+    </select>
+</div>
+
+<div class="data-table">
+    <table>
+        <thead>
+            <tr>
+                <th style="width:80px;">来源</th>
+                <th style="width:200px;">收件人</th>
+                <th style="width:200px;">发件人</th>
+                <th>主题</th>
+                <th style="width:100px;">状态</th>
+                <th style="width:100px;">发送人</th>
+                <th style="width:140px;">时间</th>
+                <th style="width:90px;">操作</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+</div>
+
+<div id="emptyState" class="empty-state hidden">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+    <p>暂无发送记录</p>
+</div>
+
+<div class="pagination" id="pagination"></div>
+<div id="loading" class="loading hidden">加载中...</div>
+
+<!-- 详情弹窗 -->
+<div class="drawer-overlay" id="detailOverlay" onclick="closeDetailModal()"></div>
+<div class="drawer" id="detailModal" style="width:1100px;max-width:95vw;">
+    <div class="drawer-header">
+        <span style="font-size:16px;font-weight:600;">邮件详情</span>
+        <button onclick="closeDetailModal()" style="display:flex;align-items:center;gap:6px;padding:8px 16px;border:1px solid var(--border-color);border-radius:8px;background:transparent;cursor:pointer;font-size:14px;color:var(--text-secondary);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            关闭
+        </button>
+    </div>
+    <div class="drawer-body" id="detailContent"></div>
+</div>
+<!-- <div class="modal-overlay" id="detailModal">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">邮件详情</span>
+            <button class="modal-close" onclick="closeDetailModal()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div class="modal-body" id="detailContent"></div>
+    </div>
+</div> -->
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentPage = 1;
+    let pageSize = 20;
+    let currentStatusFilter = '';
+
+    async function loadHistory(page) {
+        if (typeof page !== 'number') page = 1;
+        currentPage = page;
+        
+        const search = document.getElementById('searchInput').value;
+        const status = document.getElementById('statusFilter').value || currentStatusFilter;
+        const source = document.getElementById('sourceFilter').value;
+        const templateId = document.getElementById('templateFilter').value; // url后面加 &template_id=${templateId}
+        const clicked = document.getElementById('clickedFilter').value;
+        const operatorId = document.getElementById('opOperator')?.value || '';
+        
+        document.getElementById('loading').classList.remove('hidden');
+        document.getElementById('emptyState').classList.add('hidden');
+        
+        try {
+          
+            let url = `/api/email/history?page=${page}&page_size=${pageSize}`;
+            const templateId = document.getElementById('templateFilter').value;
+            if (clicked) url += `&clicked=${clicked}`;
+            if (templateId) url += `&template_id=${templateId}`;
+            if (search) url += `&search=${encodeURIComponent(search)}`;
+            if (status) url += `&status=${status}`;
+            if (source) url += `&source=${source}`;
+            
+            const res = await fetch(url);
+            const data = await res.json();
+            
+            if (data.success) {
+                // document.getElementById('totalCount').textContent = data.total;
+                const totalEl = document.getElementById('totalCount');
+                if (totalEl) totalEl.textContent = data.total;
+                updateStats(data.stats);
+                
+                if (data.data.length === 0) {
+                    document.getElementById('tableBody').innerHTML = '';
+                    document.getElementById('emptyState').classList.remove('hidden');
+                } else {
+                    renderTable(data.data);
+                }
+                
+                renderPagination(data.total, data.page, data.page_size);
+            }
+        } catch (err) {
+            console.error('加载失败:', err);
+        }
+        
+        document.getElementById('loading').classList.add('hidden');
+    }
+
+    function updateStats(stats) {
+        document.getElementById('statTotal').textContent = stats?.total || 0;
+        document.getElementById('statSent').textContent = stats?.sent || 0;
+        document.getElementById('statFailed').textContent = stats?.failed || 0;
+    }
+
+    function renderTable(records) {
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = records.map(r => {
+            const isBatch = r.batch_name ? true : false;
+            const sourceClass = isBatch ? 'batch' : 'single';
+            const sourceText = isBatch ? `${r.batch_name}` : '单发';
+            
+            // 解析发件人
+            const senderMatch = r.sender?.match(/^(.+?)\s*<(.+)>$/) || [null, r.sender, r.sender];
+            const senderName = senderMatch[1] || 'Unknown';
+            const senderEmail = senderMatch[2] || r.sender;
+            
+            // 状态
+            const statusClass = r.status === 'sent' ? 'sent' : r.status === 'failed' ? 'failed' : 'pending';
+            const statusText = r.status === 'sent' ? '已发送' : r.status === 'failed' ? '失败' : '待发送';
+            
+            // 时间格式化
+            const time = (r.sent_at || r.created_at || '-').replace(' ', '\u00A0');
+            
+            return `<tr>
+                <td title="${sourceText}"><span class="source-badge ${sourceClass}">${sourceText}</span></td>
+                <td title="${r.recipient + (r.nickname ? ' ' + r.nickname : '')}">
+                    <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.recipient}</div>
+                    <div class="recipient-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.nickname || '未知'}</div>
+                </td>
+                <td title="${r.sender + (r.sender_name ? ' ' + r.sender_name : '')}">
+                    <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.sender}</div>
+                    <div class="recipient-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.sender_name || ''}</div>
+                </td>
+                <td title="${r.subject || ''}">
+                    <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.subject || '-'}</div>
+                </td>
+                <td>
+                    <span class="status-badge ${statusClass}"><span class="dot"></span>${statusText}</span>
+                    ${r.click_count > 0 ? `<div style="font-size:12px;color:var(--success-color);margin-top:4px;">👆 点击 ${r.click_count} 次</div>` : ''}
+                    ${r.status === 'failed' && r.error_msg ? `<div class="error-text" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.error_msg}</div>` : ''}
+                </td>
+                <td title="${r.operator_name || '-'}" style="font-size:13px;color:var(--text-secondary);">${r.operator_name || '-'}</td>
+                <td class="time-cell" title="${time}">${time}</td>
+                <td>
+                    <div class="actions-cell">
+                        <button class="action-btn" onclick="viewDetail(${r.id})" title="查看详情">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                        ${r.status === 'failed' ? `
+                            <button class="action-btn" onclick="resend(${r.id})" title="重新发送">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                            </button>
+                        ` : ''}
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    function filterByStatus(status) {
+        currentStatusFilter = status;
+        document.getElementById('statusFilter').value = status;
+        
+        // 更新卡片选中状态
+        document.querySelectorAll('.stat-card').forEach((card, i) => {
+            card.classList.remove('active');
+            if ((status === '' && i === 0) ||
+                (status === 'sent' && i === 1) ||
+                (status === 'failed' && i === 2)) {
+                card.classList.add('active');
+            }
+        });
+        
+        loadHistory(1);
+    }
+
+    // 通用分页渲染函数
+    function renderPagination(total, page, size) {
+        const totalPages = Math.ceil(total / size);
+        if (total === 0) { document.getElementById('pagination').innerHTML = ''; return; }
+        
+        document.getElementById('pagination').innerHTML = `
+            <button class="page-btn" ${page<=1?'disabled':''} onclick="loadHistory(${page-1})">上一页</button>
+            <input type="number" value="${page}" min="1" max="${totalPages}" style="width:50px;text-align:center;border:1px solid #e2e8f0;border-radius:6px;padding:6px" onkeyup="if(event.key==='Enter'){let p=parseInt(this.value);if(p>=1&&p<=${totalPages})loadHistory(p)}">
+            <span class="page-info">/ ${totalPages}页</span>
+            <button class="page-btn" ${page>=totalPages?'disabled':''} onclick="loadHistory(${page+1})">下一页</button>
+            <select onchange="changePageSize(this.value)" style="padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px;margin-left:16px">
+                <option value="12" ${size==12?'selected':''}>12条/页</option>
+                <option value="20" ${size==20?'selected':''}>20条/页</option>
+                <option value="50" ${size==50?'selected':''}>50条/页</option>
+                <option value="100" ${size==100?'selected':''}>100条/页</option>
+            </select>
+            <span style="margin-left:16px;padding:8px 16px;background:#f1f5f9;border-radius:6px">共 ${total} 条</span>
+        `;
+    }
+
+
+    function changePageSize(size) {
+        pageSize = parseInt(size);
+        loadHistory(1);
+    }
+
+
+    async function viewDetail(id) {
+        document.getElementById('detailOverlay').classList.add('show');
+        document.getElementById('detailModal').classList.add('open');
+        try {
+            const res = await fetch(`/api/email/history/${id}`);
+            const data = await res.json();
+            
+            if (data.success) {
+                const r = data.data;
+                const time = (r.sent_at || r.created_at || '-').replace(' ', '\u00A0');
+                const statusClass = r.status === 'sent' ? 'sent' : r.status === 'failed' ? 'failed' : 'pending';
+                const statusText = r.status === 'sent' ? '已发送' : r.status === 'failed' ? '失败' : '待发送';
+                
+                document.getElementById('detailContent').innerHTML = `
+                    <div class="detail-row">
+                        <span class="detail-label">状态</span>
+                        <span class="detail-value"><span class="status-badge ${statusClass}"><span class="dot"></span>${statusText}</span></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">收件人</span>
+                        <span class="detail-value">${r.nickname ? r.nickname + ' ' : ''}&lt;${r.recipient}&gt;</span>
+                    </div>
+                    ${r.cc ? `<div class="detail-row"><span class="detail-label">抄送</span><span class="detail-value">${r.cc}</span></div>` : ''}
+                    <div class="detail-row">
+                        <span class="detail-label">发件人</span>
+                        <span class="detail-value">${r.sender}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">主题</span>
+                        <span class="detail-value">${r.subject || '无主题'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">发送时间</span>
+                        <span class="detail-value">${time}</span>
+                    </div>
+                    ${r.batch_name ? `<div class="detail-row"><span class="detail-label">批次</span><span class="detail-value">${r.batch_name}</span></div>` : ''}
+                    ${r.error_msg ? `<div class="detail-row"><span class="detail-label">错误</span><span class="detail-value" style="color:#ef4444">${r.error_msg}</span></div>` : ''}
+
+                    ${r.clicks && r.clicks.length ? `
+                        <div class="detail-row" style="flex-direction:column">
+                            <span class="detail-label" style="margin-bottom:8px;white-space:nowrap">点击记录 <span style="color:var(--primary-color);">(${r.click_count}次)</span></span>
+                            <div style="max-height:200px;overflow-y:auto;">
+                                ${r.clicks.map(c => `
+                                    <div style="padding:10px;background:var(--bg-tertiary);border-radius:6px;margin-bottom:6px;font-size:13px;">
+                                        <div style="margin-bottom:4px;"><span style="color:var(--text-secondary);">时间：</span>${c.event_time}</div>
+                                        <div style="margin-bottom:4px;word-break:break-all;"><span style="color:var(--text-secondary);">链接：</span><a href="${c.target_url}" target="_blank" style="color:var(--primary-color);">${c.target_url}</a></div>
+                                        <div><span style="color:var(--text-secondary);">IP：</span>${c.ip_address}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : `
+                        <div class="detail-row">
+                            <span class="detail-label">点击记录</span>
+                            <span class="detail-value" style="color:var(--text-muted);">暂无点击</span>
+                        </div>
+                    `}
+                    <div class="detail-row" style="flex-direction:column">
+                        <span class="detail-label" style="margin-bottom:8px">正文</span>
+                        <div class="detail-body">${r.body || '无内容'}</div>
+                    </div>
+                `;
+                document.getElementById('detailModal').classList.add('show');
+            }
+        } catch (e) {
+            showToast('加载详情失败','error');
+        }
+    }
+
+    function closeDetailModal() {
+        document.getElementById('detailOverlay').classList.remove('show');
+        document.getElementById('detailModal').classList.remove('open');
+    }
+
+    async function resend(id) {
+        if (!confirm('确定要重新发送这封邮件吗？')) return;
+        
+        try {
+            const res = await fetch(`/api/email/history/${id}/resend`, { method: 'POST' });
+            const data = await res.json();
+            
+            if (data.success) {
+                showToast('重新发送成功');
+                loadHistory(currentPage);
+            } else {
+                showToast('发送失败: ' + data.message, 'error');
+            }
+        } catch (e) {
+            showToast('发送失败!','error');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => loadHistory(1));
+
+    async function loadTemplateFilter() {
+        const res = await fetch('/api/email/templates');
+        const data = await res.json();
+        const sel = document.getElementById('templateFilter');
+        const list = Array.isArray(data) ? data : (data.data || []);
+        list.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t.id;
+            opt.textContent = t.name;
+            sel.appendChild(opt);
+        });
+    }
+    loadTemplateFilter();
+
+
+    function showToast(msg, type='success') {
+        const t = document.getElementById('toast');
+        t.style.background = type === 'success' ? '#10b981' : '#ef4444';
+        t.textContent = msg;
+        t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 3000);
+    }
+</script>
+{% endblock %}

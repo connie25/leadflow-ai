@@ -1,0 +1,9 @@
+# MyMailBot Excel导入清洗服务依赖
+flask==2.3.3
+flask-cors==4.0.0
+pandas==2.0.3
+openpyxl==3.1.5
+xlrd==2.0.1
+
+pip install aliyun-python-sdk-core aliyun-python-sdk-dm --break-system-packages
+

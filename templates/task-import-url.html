@@ -1,0 +1,985 @@
+{% extends "index.html" %}
+
+{% block title %}智能客获系统 - 链接快速抓取{% endblock %}
+
+{% block head %}
+<style>
+    .main-content { margin-left: var(--sidebar-width); margin-top: var(--header-height); padding: 24px; min-height: calc(100vh - var(--header-height)); }
+
+    /* URL输入区 */
+    .url-textarea { width: 100%; min-height: 140px; padding: 16px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 14px; font-family: monospace; resize: vertical; line-height: 1.8; color: var(--text-primary); }
+    .url-textarea:focus { outline: none; border-color: var(--primary-color); }
+    .url-textarea::placeholder { color: var(--text-muted); }
+    .url-counter { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+    .url-counter .warn { color: #d97706; }
+    .url-counter .err { color: #dc2626; font-weight: 600; }
+
+    /* 爬取深度 */
+    .depth-section { margin: 24px 0; }
+    .depth-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; margin-bottom: 12px; }
+    .depth-title svg { width: 18px; height: 18px; color: var(--primary-color); }
+    .depth-options { display: flex; gap: 16px; }
+    .depth-option { flex: 1; padding: 20px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s; text-align: center; }
+    .depth-option:hover { border-color: var(--primary-color); }
+    .depth-option.active { border-color: var(--primary-color); background: rgba(99,102,241,0.05); }
+    .depth-option-icon { width: 40px; height: 40px; margin: 0 auto 12px; background: var(--bg-tertiary); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .depth-option.active .depth-option-icon { background: rgba(99,102,241,0.1); }
+    .depth-option-icon svg { width: 20px; height: 20px; color: var(--text-muted); }
+    .depth-option.active .depth-option-icon svg { color: var(--primary-color); }
+    .depth-option-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .depth-option-desc { font-size: 12px; color: var(--text-muted); }
+
+    /* 任务名称 */
+    .task-section { display: flex; align-items: center; gap: 12px; margin: 24px 0; padding: 20px; background: var(--bg-tertiary); border-radius: var(--radius-sm); }
+    .task-prefix { font-size: 20px; color: var(--text-muted); }
+    .task-input { flex: 1; height: 44px; padding: 0 16px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 14px; background: var(--bg-primary); }
+    .task-input:focus { outline: none; border-color: var(--primary-color); }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; border: none; }
+    .btn-primary { background: var(--primary-gradient); color: white; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-default { background: #fff; border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px 14px; font-size: 13px; }
+    .btn-default:hover { border-color: var(--primary-color); color: var(--primary-color); }
+    .btn svg { width: 18px; height: 18px; }
+
+    /* 历史任务表格 */
+    .history-section { margin-top: 32px; }
+    .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .history-title { font-size: 16px; font-weight: 600; }
+    .history-toggle { padding: 6px; cursor: pointer; color: var(--text-muted); background: none; border: none; }
+    .history-table { width: 100%; border-collapse: collapse; }
+    .history-table th, .history-table td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border-color); font-size: 13px; }
+    .history-table th { background: var(--bg-tertiary); color: var(--text-secondary); font-weight: 500; }
+    .history-table tr:hover td { background: var(--bg-secondary); }
+    .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; font-size: 12px; }
+    .status-badge.success { background: #d1fae5; color: #065f46; }
+    .status-badge.running { background: #dbeafe; color: #1e40af; }
+    .status-badge.failed { background: #fee2e2; color: #991b1b; }
+    .status-badge.pending { background: #f3f4f6; color: #6b7280; }
+    .status-badge svg { width: 12px; height: 12px; }
+    .status-badge .spin { animation: spin 1s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .depth-tag { display: inline-block; padding: 2px 8px; background: #ede9fe; color: #5b21b6; border-radius: 4px; font-size: 12px; }
+    .depth-tag.home { background: #f3f4f6; color: #6b7280; }
+    .action-link { color: var(--primary-color); cursor: pointer; padding: 4px 6px; font-size: 12px; }
+    .action-link:hover { text-decoration: underline; }
+    .empty-row { text-align: center; padding: 60px 20px !important; color: var(--text-muted); }
+
+    /* ─── 抽屉 ─── */
+    .drawer-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 1000; display: none; }
+    .drawer-mask.show { display: block; }
+    .drawer { position: fixed; top: 0; right: 0; width: 720px; max-width: 95vw; height: 100%; background: #fff; z-index: 1001; transform: translateX(100%); transition: transform 0.25s ease-out; display: flex; flex-direction: column; box-shadow: -10px 0 30px rgba(0,0,0,0.1); }
+    .drawer.show { transform: translateX(0); }
+    .drawer-header { padding: 18px 24px; border-bottom: 1px solid var(--border-color); }
+    .drawer-header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .drawer-title { font-size: 18px; font-weight: 700; color: var(--text-primary); }
+    .drawer-close { cursor: pointer; color: var(--text-muted); font-size: 22px; background: none; border: none; line-height: 1; }
+    .drawer-meta { font-size: 12px; color: var(--text-muted); margin-top: 8px; display: flex; flex-wrap: wrap; gap: 14px; }
+    .drawer-meta strong { color: var(--text-primary); }
+    .drawer-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+    .drawer-body { flex: 1; overflow-y: auto; padding: 16px 24px; background: var(--bg-secondary); }
+    .drawer-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    .drawer-stat { background: #fff; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 14px; }
+    .drawer-stat { cursor: pointer; transition: all 0.15s; }
+    .drawer-stat:hover { border-color: var(--primary-color); }
+    .drawer-stat.active { border-color: var(--primary-color); background: rgba(99,102,241,0.05); }
+    .drawer-stat.active .drawer-stat-label { color: var(--primary-color); }
+    .drawer-stat-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+    .drawer-stat-value { font-size: 20px; font-weight: 700; color: var(--text-primary); }
+    .drawer-stat-value.success { color: #047857; }
+    .drawer-stat-value.failed { color: #dc2626; }
+
+    .drawer-toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; background: #fff; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color); }
+    .drawer-toolbar input.search { flex: 1; min-width: 180px; height: 32px; padding: 0 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 12px; outline: none; }
+    .drawer-toolbar select { height: 32px; padding: 0 8px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 12px; background: #fff; }
+    .batch-bar { display: none; align-items: center; gap: 10px; padding: 8px 12px; background: rgba(99,102,241,0.08); border: 1px solid var(--primary-color); border-radius: 6px; color: var(--primary-color); font-size: 12px; }
+    .batch-bar.show { display: flex; }
+
+    .results-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+    .results-table th { background: var(--bg-tertiary); text-align: left; font-size: 11px; color: var(--text-secondary); font-weight: 500; padding: 10px 8px; white-space: nowrap; }
+    .results-table td { padding: 10px 8px; font-size: 12px; color: var(--text-primary); border-bottom: 1px solid var(--border-color); vertical-align: top; }
+    .results-table tr:last-child td { border-bottom: none; }
+    .results-table tr:hover td { background: var(--bg-secondary); }
+    .detail-row td { padding: 0 !important; background: #fafbfc !important; border-bottom: 1px solid var(--border-color) !important; }
+    .detail-row:hover td { background: #fafbfc !important; }
+    .detail-panel { padding: 16px 20px; }
+    .detail-panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .detail-panel-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .detail-panel-actions { display: flex; gap: 6px; }
+    .detail-panel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; }
+    .detail-panel-row { display: flex; padding: 4px 0; font-size: 12px; border-bottom: 1px dashed var(--border-color); }
+    .detail-panel-row:last-child { border-bottom: none; }
+    .detail-panel-label { width: 70px; color: var(--text-muted); flex-shrink: 0; }
+    .detail-panel-value { color: var(--text-primary); word-break: break-all; flex: 1; }
+    .detail-panel-section { margin-top: 10px; }
+    .detail-panel-section-title { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .results-table tr.expanded td { background: #f5f3ff !important; }
+    .results-table tr.expanded .action-link.detail-toggle { font-weight: 600; }
+    .fetch-chip { display: inline-block; padding: 1px 6px; border-radius: 100px; font-size: 10px; font-weight: 500; }
+    .fetch-chip.success { background: #d1fae5; color: #047857; }
+    .fetch-chip.failed { background: #fee2e2; color: #b91c1c; }
+    .fetch-chip.no_data { background: #fef3c7; color: #a16207; }
+    .import-chip { display: inline-block; padding: 1px 6px; border-radius: 100px; font-size: 10px; font-weight: 500; }
+    .import-chip.imported { background: #dbeafe; color: #1e40af; }
+    .import-chip.not-imported { background: #f3f4f6; color: #6b7280; }
+    .url-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .url-cell a { color: var(--primary-color); }
+
+    .pagination { padding: 10px; display: flex; justify-content: center; align-items: center; gap: 24px; font-size: 12px; color: var(--text-muted); margin-top: 10px; background: #fff; border: 1px solid var(--border-color); border-radius: 8px; }
+    .pagination button { padding: 4px 10px; border: 1px solid var(--border-color); background: #fff; border-radius: 4px; cursor: pointer; font-size: 11px; margin: 0 3px; }
+    .pagination button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .pagination select { height: 26px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 11px; }
+
+    /* 行内详情(子抽屉) */
+    .field-row { display: flex; padding: 8px 0; border-bottom: 1px dashed var(--border-color); font-size: 13px; }
+    .field-row:last-child { border-bottom: none; }
+    .field-label { width: 90px; color: var(--text-muted); flex-shrink: 0; }
+    .field-value { color: var(--text-primary); word-break: break-all; flex: 1; }
+    .field-section-title { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 14px 0 4px; }
+
+    /* Modal */
+    .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 2000; display: none; align-items: center; justify-content: center; }
+    .modal-mask.show { display: flex; }
+    .modal { background: #fff; border-radius: 12px; padding: 24px; width: 420px; max-width: 90vw; }
+    .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; color: var(--text-primary); }
+    .modal-body { font-size: 14px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 20px; white-space: pre-wrap; }
+    .modal-footer { display: flex; gap: 8px; justify-content: flex-end; }
+
+    /* Toast */
+    .toast-wrap { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; }
+    .toast { background: #1f2937; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 13px; margin-bottom: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.2); animation: slideInTop 0.25s ease-out; }
+    .toast.success { background: #059669; }
+    .toast.error { background: #dc2626; }
+    .toast.warning { background: #d97706; }
+    @keyframes slideInTop { from { transform: translateY(-12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">任务导入</h1>
+    <p class="page-subtitle">选择数据来源方式，创建导入任务</p>
+</div>
+
+<div class="tab-nav">
+    <div class="tab-item" onclick="location.href='/task-import.html'">
+        <div class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <div class="tab-info"><div class="tab-title">Excel 批量导入</div><div class="tab-desc">文件驱动</div></div>
+    </div>
+    <div class="tab-item" onclick="location.href='/task-import-social.html'">
+        <div class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
+        <div class="tab-info"><div class="tab-title">社媒截图识别</div><div class="tab-desc">图片驱动</div></div>
+    </div>
+    <div class="tab-item" onclick="location.href='/task-import-customs.html'">
+        <div class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+        <div class="tab-info"><div class="tab-title">海关数据导入</div><div class="tab-desc">数据驱动</div></div>
+    </div>
+    <div class="tab-item" onclick="location.href='/task-import-search.html'">
+        <div class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+        <div class="tab-info"><div class="tab-title">关键词搜索</div><div class="tab-desc">关键词驱动</div></div>
+    </div>
+    <div class="tab-item active" onclick="location.href='/task-import-url.html'">
+        <div class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
+        <div class="tab-info"><div class="tab-title">链接快速抓取</div><div class="tab-desc">URL驱动</div></div>
+    </div>
+</div>
+
+<div class="content-card">
+    <h3 class="card-title">输入目标链接</h3>
+    <p class="card-subtitle">每行一个 URL，支持域名或完整链接，单次最多 20 个</p>
+
+    <textarea id="urlTextarea" class="url-textarea" placeholder="https://www.bosch-mobility.com&#10;continental-automotive.com&#10;https://www.denso.com&#10;..." oninput="updateUrlCounter()"></textarea>
+    <div class="url-counter">
+        <span id="urlCounter">0 个 URL</span>
+        <span style="color:var(--text-muted);">单次最多 20 个</span>
+    </div>
+
+    <div class="depth-section">
+        <div class="depth-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v10"/><path d="m4.93 4.93 4.24 4.24m5.66 5.66 4.24 4.24"/><path d="M1 12h6m6 0h10"/><path d="m4.93 19.07 4.24-4.24m5.66-5.66 4.24-4.24"/></svg>
+            爬取深度
+        </div>
+        <div class="depth-options">
+            <div class="depth-option active" data-depth="home" onclick="selectDepth('home')">
+                <div class="depth-option-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                </div>
+                <div class="depth-option-title">仅首页</div>
+                <div class="depth-option-desc">速度快，适合批量验证</div>
+            </div>
+            <div class="depth-option" data-depth="deep" onclick="selectDepth('deep')">
+                <div class="depth-option-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                </div>
+                <div class="depth-option-title">爬取二级页</div>
+                <div class="depth-option-desc">Contact / About / Team，数据更全</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="task-section">
+        <span class="task-prefix">#</span>
+        <input id="taskNameInput" type="text" class="task-input" placeholder="任务名称（留空自动生成）">
+        <button class="btn btn-primary" id="createBtn" onclick="createTask()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            创建抓取任务
+        </button>
+    </div>
+
+    <div class="history-section">
+        <div class="history-header">
+            <h3 class="history-title">最近抓取任务</h3>
+            <button class="history-toggle" onclick="loadTasks()" title="刷新">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </button>
+        </div>
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>任务名称</th>
+                    <th>链接数</th>
+                    <th>爬取深度</th>
+                    <th>状态</th>
+                    <th>已获取</th>
+                    <th>创建时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="tasksTbody">
+                <tr><td colspan="7" class="empty-row">加载中...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 主抽屉:任务详情 -->
+<div class="drawer-mask" id="drawerMask" onclick="closeDrawer()"></div>
+<div class="drawer" id="taskDrawer" style="width:1100px;max-width:95vw;">
+    <div class="drawer-header">
+        <div class="drawer-header-row">
+            <div style="flex:1;min-width:0;">
+                <div class="drawer-title" id="drawerTitle">任务详情</div>
+                <div class="drawer-meta" id="drawerMeta"></div>
+            </div>
+            <div class="drawer-actions">
+                <button class="btn btn-default" id="drawerRetryBtn" onclick="onRetry()" style="display:none;">⟲ 重新抓取</button>
+                <button class="btn btn-primary" id="drawerImportAllBtn" onclick="onImportAll()" style="display:none;padding:8px 14px;font-size:13px;">📥 全部导入</button>
+                <button class="drawer-close" onclick="closeDrawer()">×</button>
+            </div>
+        </div>
+    </div>
+    <div class="drawer-body">
+        <div class="drawer-stats">
+            <div class="drawer-stat" onclick="filterByCard('all')"><div class="drawer-stat-label">URL 总数</div><div class="drawer-stat-value" id="statTotal">-</div></div>
+            <div class="drawer-stat" onclick="filterByCard('success')"><div class="drawer-stat-label">抓取成功</div><div class="drawer-stat-value success" id="statSuccess">-</div></div>
+            <div class="drawer-stat" onclick="filterByCard('failed')"><div class="drawer-stat-label">抓取失败</div><div class="drawer-stat-value failed" id="statFailed">-</div></div>
+            <div class="drawer-stat" onclick="filterByCard('has_email')"><div class="drawer-stat-label">含邮箱</div><div class="drawer-stat-value" id="statEmail">-</div></div>
+        </div>
+
+        <div class="drawer-toolbar">
+            <input class="search" id="searchInput" placeholder="搜索公司/邮箱/URL..." oninput="onSearchInput()" />
+            <select id="filterSelect" onchange="onFilterChange()">
+                <option value="all">全部</option>
+                <option value="success">抓取成功</option>
+                <option value="failed">抓取失败</option>
+                <option value="has_email">仅含邮箱</option>
+                <option value="imported">已导入</option>
+                <option value="not_imported">未导入</option>
+            </select>
+            <div class="batch-bar" id="batchBar">
+                <span>已选 <strong id="batchCount">0</strong></span>
+                <button class="btn-default" onclick="onImportSelected()">导入选中</button>
+                <button class="btn-default" onclick="clearSelection()">取消</button>
+            </div>
+        </div>
+
+        <table class="results-table">
+            <thead>
+                <tr>
+                    <th style="width:24px;"><input type="checkbox" id="selectAllCheckbox" onclick="toggleSelectAll(this)" /></th>
+                    <th>来源 URL</th>
+                    <th>状态</th>
+                    <th>公司名</th>
+                    <th>邮箱</th>
+                    <th>电话</th>
+                    <th>国家</th>
+                    <th>导入</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="resultsTbody">
+                <tr><td colspan="9" class="empty-row">加载中...</td></tr>
+            </tbody>
+        </table>
+
+        <div class="pagination">
+            <span id="paginationInfo">共 0 条</span>
+            <div>
+                每页 <select id="pageSizeSelect" onchange="changePageSize()">
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+                <button id="prevBtn" onclick="prevPage()">上一页</button>
+                <span id="pageDisplay">1 / 1</span>
+                <button id="nextBtn" onclick="nextPage()">下一页</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-mask" id="modalMask">
+    <div class="modal">
+        <div class="modal-title" id="modalTitle"></div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-footer" id="modalFooter"></div>
+    </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ════════════════════════════════════════════════════════════
+// 状态
+// ════════════════════════════════════════════════════════════
+let SELECTED_DEPTH = 'home';
+let LIST_POLLING = null;
+let DETAIL_POLLING = null;
+let CURRENT_TASK_ID = null;
+let CURRENT_TASK = null;
+let CURRENT_PAGE = 1;
+let PAGE_SIZE = 20;
+let SELECTED_IDS = new Set();
+let SEARCH_DEBOUNCE = null;
+let CACHED_RESULTS = {};
+
+const FAILURE_REASONS = {
+    'quota_exceeded': 'Gemini 配额已耗尽，请明日再试',
+    'config_missing': '系统配置缺失，请联系管理员',
+    'process_restart': '应用重启导致任务中断，请重试',
+    'unknown': '执行异常，请联系管理员',
+    'all_failed': '所有 URL 都抓取失败，可能是网络问题或目标网站不可访问',
+    'no_data': '未产生任何结果',
+};
+
+// ════════════════════════════════════════════════════════════
+// 通用 UI
+// ════════════════════════════════════════════════════════════
+function showToast(msg, type) {
+    type = type || 'info';
+    const wrap = document.getElementById('toastWrap');
+    const t = document.createElement('div');
+    t.className = 'toast ' + type;
+    t.textContent = msg;
+    wrap.appendChild(t);
+    setTimeout(() => t.remove(), 2800);
+}
+function showAlert(title, body) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerText = body;
+    const footer = document.getElementById('modalFooter');
+    footer.innerHTML = '';
+    const ok = document.createElement('button');
+    ok.className = 'btn btn-primary';
+    ok.textContent = '我知道了';
+    ok.onclick = closeModal;
+    footer.appendChild(ok);
+    document.getElementById('modalMask').classList.add('show');
+}
+
+function onFilterChange() {
+    const v = document.getElementById('filterSelect').value;
+    // 同步卡片激活态(只有 4 个状态对得上卡片)
+    document.querySelectorAll('.drawer-stat').forEach(el => el.classList.remove('active'));
+    const cardMap = { 'all':0, 'success':1, 'failed':2, 'has_email':3 };
+    if (v in cardMap) {
+        document.querySelectorAll('.drawer-stat')[cardMap[v]].classList.add('active');
+    }
+    loadResults(1);
+}
+
+function showConfirm(title, body, onConfirm) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerText = body;
+    const footer = document.getElementById('modalFooter');
+    footer.innerHTML = '';
+    const cancel = document.createElement('button');
+    cancel.className = 'btn btn-default';
+    cancel.textContent = '取消';
+    cancel.onclick = closeModal;
+    const confirm = document.createElement('button');
+    confirm.className = 'btn btn-primary';
+    confirm.textContent = '确认';
+    confirm.onclick = () => { closeModal(); onConfirm && onConfirm(); };
+    footer.appendChild(cancel);
+    footer.appendChild(confirm);
+    document.getElementById('modalMask').classList.add('show');
+}
+function closeModal() { document.getElementById('modalMask').classList.remove('show'); }
+
+function escapeHtml(s) {
+    if (s == null) return '';
+    return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+function truncate(s, n) { s = s || ''; return s.length > n ? s.slice(0, n) + '...' : s; }
+
+// ════════════════════════════════════════════════════════════
+// URL 输入
+// ════════════════════════════════════════════════════════════
+function updateUrlCounter() {
+    const text = document.getElementById('urlTextarea').value;
+    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+    const counter = document.getElementById('urlCounter');
+    let cls = '';
+    if (lines.length > 20) cls = 'err';
+    else if (lines.length > 15) cls = 'warn';
+    counter.innerHTML = `<span class="${cls}">${lines.length} 个 URL</span>`;
+}
+
+function selectDepth(d) {
+    SELECTED_DEPTH = d;
+    document.querySelectorAll('.depth-option').forEach(el => {
+        el.classList.toggle('active', el.dataset.depth === d);
+    });
+}
+
+// ════════════════════════════════════════════════════════════
+// 创建任务
+// ════════════════════════════════════════════════════════════
+async function createTask() {
+    const text = document.getElementById('urlTextarea').value;
+    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+
+    if (lines.length === 0) {
+        showToast('请输入至少一个 URL', 'warning');
+        return;
+    }
+    if (lines.length > 20) {
+        showAlert('URL 过多', `最多支持 20 个 URL，你输入了 ${lines.length} 个，请删减后再试。`);
+        return;
+    }
+
+    const taskName = document.getElementById('taskNameInput').value.trim();
+    const btn = document.getElementById('createBtn');
+    btn.disabled = true;
+    btn.innerHTML = '创建中...';
+
+    try {
+        const resp = await fetch('/api/url-fetch/tasks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                urls: lines,
+                depth: SELECTED_DEPTH,
+                task_name: taskName,
+            }),
+        });
+        const data = await resp.json();
+        if (!data.success) {
+            showToast(data.message || '创建失败', 'error');
+            return;
+        }
+        showToast('任务已创建，正在后台执行...', 'success');
+        document.getElementById('urlTextarea').value = '';
+        document.getElementById('taskNameInput').value = '';
+        updateUrlCounter();
+        loadTasks();
+    } catch (e) {
+        showToast('网络错误: ' + e.message, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg> 创建抓取任务';
+    }
+}
+
+// ════════════════════════════════════════════════════════════
+// 任务列表
+// ════════════════════════════════════════════════════════════
+async function loadTasks() {
+    try {
+        const resp = await fetch('/api/url-fetch/tasks?page=1&size=20');
+        const data = await resp.json();
+        renderTasks(data.items || []);
+        const hasRunning = (data.items || []).some(t => t.status === 'running' || t.status === 'pending');
+        setupListPolling(hasRunning);
+    } catch (e) { console.error(e); }
+}
+
+function renderTasks(items) {
+    const tbody = document.getElementById('tasksTbody');
+    if (!items || items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-row">还没有抓取任务，粘贴 URL 创建第一个吧 ✨</td></tr>';
+        return;
+    }
+    tbody.innerHTML = items.map(t => {
+        const depthClass = t.depth === 'deep' ? '' : 'home';
+        const depthLabel = t.depth === 'deep' ? '爬取二级页' : '仅首页';
+        const fetchedDisplay = (t.status === 'running' || t.status === 'pending')
+            ? `${t.fetched_count || 0} <span style="color:var(--text-muted);">/ ${t.url_count}</span>`
+            : (t.fetched_count || 0);
+        return `
+            <tr>
+                <td><a class="action-link" onclick="openDrawer(${t.id})">${escapeHtml(t.task_name)}</a></td>
+                <td>${t.url_count} 个</td>
+                <td><span class="depth-tag ${depthClass}">${depthLabel}</span></td>
+                <td>${renderTaskStatus(t)}</td>
+                <td>${fetchedDisplay}</td>
+                <td>${t.created_at || '-'}</td>
+                <td>${renderTaskActions(t)}</td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function renderTaskStatus(t) {
+    if (t.status === 'completed') return '<span class="status-badge success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>已完成</span>';
+    if (t.status === 'running') return '<span class="status-badge running"><span class="spin">⟳</span>进行中</span>';
+    if (t.status === 'pending') return '<span class="status-badge pending">⏱ 等待中</span>';
+    if (t.status === 'partial') return '<span class="status-badge" style="background:#fef3c7;color:#a16207;">⚠ 部分成功</span>';
+    if (t.status === 'failed') return '<span class="status-badge failed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>失败</span>';
+    return t.status;
+}
+
+function renderTaskActions(t) {
+    if (t.status === 'failed') {
+        return `<a class="action-link" onclick="retryTask(${t.id})">重试</a>
+                <a class="action-link" onclick="showFailure('${t.error_code || 'unknown'}', \`${(t.error_message || '').replace(/`/g, '')}\`)">查看原因</a>`;
+    }
+    return `<a class="action-link" onclick="openDrawer(${t.id})">查看</a>`;
+}
+
+function showFailure(code, msg) {
+    const reason = FAILURE_REASONS[code] || msg || '执行异常';
+    showAlert('失败原因', reason + (msg && reason !== msg ? '\n\n详情: ' + msg : ''));
+}
+
+function retryTask(id) {
+    showConfirm('重新抓取?', '会用同样的 URL 列表创建一个新任务。', async () => {
+        try {
+            const resp = await fetch(`/api/url-fetch/tasks/${id}/retry`, { method: 'POST' });
+            const data = await resp.json();
+            if (data.success) {
+                showToast('已创建重试任务', 'success');
+                loadTasks();
+            } else {
+                showToast(data.message || '重试失败', 'error');
+            }
+        } catch (e) { showToast('网络错误', 'error'); }
+    });
+}
+
+function setupListPolling(hasRunning) {
+    if (LIST_POLLING) { clearInterval(LIST_POLLING); LIST_POLLING = null; }
+    if (hasRunning) LIST_POLLING = setInterval(loadTasks, 5000);
+}
+
+// ════════════════════════════════════════════════════════════
+// 抽屉:任务详情
+// ════════════════════════════════════════════════════════════
+function openDrawer(taskId) {
+    CURRENT_TASK_ID = taskId;
+    CURRENT_PAGE = 1;
+    SELECTED_IDS.clear();
+    CACHED_RESULTS = {};
+    document.getElementById('drawerMask').classList.add('show');
+    document.getElementById('taskDrawer').classList.add('show');
+    document.getElementById('searchInput').value = '';
+    document.getElementById('filterSelect').value = 'all';
+    window._failureShown = false;
+    loadDrawerTask();
+    loadResults(1);
+    setTimeout(() => filterByCard('all'), 0);
+}
+
+function closeDrawer() {
+    stopDetailPolling();
+    document.getElementById('drawerMask').classList.remove('show');
+    document.getElementById('taskDrawer').classList.remove('show');
+    CURRENT_TASK_ID = null;
+}
+
+async function loadDrawerTask() {
+    if (!CURRENT_TASK_ID) return;
+    try {
+        const resp = await fetch(`/api/url-fetch/tasks/${CURRENT_TASK_ID}`);
+        const data = await resp.json();
+        if (!data.success) return;
+        CURRENT_TASK = data.task;
+        renderDrawerHeader(data.task);
+
+        const isRunning = data.task.status === 'running' || data.task.status === 'pending';
+        if (isRunning) startDetailPolling();
+        else stopDetailPolling();
+    } catch (e) { console.error(e); }
+}
+
+function renderDrawerHeader(t) {
+    document.getElementById('drawerTitle').textContent = t.task_name;
+
+    let durationStr = '-';
+    if (t.started_at && t.completed_at) {
+        const ms = new Date(t.completed_at) - new Date(t.started_at);
+        if (ms > 0) {
+            const sec = Math.floor(ms / 1000);
+            durationStr = sec < 60 ? `${sec}秒` : `${Math.floor(sec/60)}分${sec%60}秒`;
+        }
+    }
+    const depthLabel = t.depth === 'deep' ? '爬取二级页' : '仅首页';
+    let progressBit = '';
+    if (t.status === 'running' || t.status === 'pending') {
+        progressBit = `<span><strong>进度:</strong> ${t.processed_url_count || 0} / ${t.url_count}</span>`;
+    }
+    document.getElementById('drawerMeta').innerHTML = `
+        <span><strong>URL 数:</strong> ${t.url_count}</span>
+        <span><strong>深度:</strong> ${depthLabel}</span>
+        <span><strong>已提取:</strong> ${t.fetched_count || 0}</span>
+        ${t.completed_at ? `<span><strong>耗时:</strong> ${durationStr}</span>` : ''}
+        ${progressBit}
+        <span>${renderTaskStatus(t)}</span>
+    `;
+
+    document.getElementById('drawerImportAllBtn').style.display = (t.status === 'completed' && t.fetched_count > 0) ? '' : 'none';
+    document.getElementById('drawerRetryBtn').style.display = (t.status === 'failed') ? '' : 'none';
+
+    if (t.status === 'failed' && !window._failureShown) {
+        window._failureShown = true;
+        const reason = FAILURE_REASONS[t.error_code] || t.error_message || '执行异常';
+        showAlert('任务失败', reason + (t.error_message && t.error_message !== reason ? '\n\n详情: ' + t.error_message : ''));
+    }
+}
+
+async function loadResults(page) {
+    if (!CURRENT_TASK_ID) return;
+    if (page) CURRENT_PAGE = page;
+    const keyword = document.getElementById('searchInput').value.trim();
+    const filter = document.getElementById('filterSelect').value;
+
+    try {
+        const url = `/api/url-fetch/tasks/${CURRENT_TASK_ID}/results?page=${CURRENT_PAGE}&size=${PAGE_SIZE}&keyword=${encodeURIComponent(keyword)}&filter=${filter}`;
+        const resp = await fetch(url);
+        const data = await resp.json();
+        if (!data.success) return;
+        renderStats(data.stats);
+        renderResults(data.items || []);
+        renderPagination(data.total);
+        (data.items || []).forEach(r => { CACHED_RESULTS[r.id] = r; });
+    } catch (e) { console.error(e); }
+}
+
+function filterByCard(filterValue) {
+    document.getElementById('filterSelect').value = filterValue;
+    // 同步卡片激活态
+    document.querySelectorAll('.drawer-stat').forEach(el => el.classList.remove('active'));
+    const cardMap = { 'all':0, 'success':1, 'failed':2, 'has_email':3 };
+    const idx = cardMap[filterValue];
+    if (idx !== undefined) {
+        document.querySelectorAll('.drawer-stat')[idx].classList.add('active');
+    }
+    loadResults(1);
+}
+
+function renderStats(s) {
+    if (!s) return;
+    document.getElementById('statTotal').textContent = s.total || 0;
+    document.getElementById('statSuccess').textContent = s.success || 0;
+    document.getElementById('statFailed').textContent = s.failed || 0;
+    document.getElementById('statEmail').textContent = s.has_email || 0;
+}
+
+function renderResults(items) {
+    const tbody = document.getElementById('resultsTbody');
+    if (!items || items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty-row">没有匹配的记录</td></tr>';
+        return;
+    }
+    tbody.innerHTML = items.map(r => {
+        const importChip = r.imported
+            ? '<span class="import-chip imported">已</span>'
+            : (r.fetch_status === 'success' ? '<span class="import-chip not-imported">未</span>' : '<span class="import-chip not-imported">-</span>');
+        const checkboxDisabled = (r.imported || r.fetch_status !== 'success') ? 'disabled' : '';
+        const isChecked = SELECTED_IDS.has(r.id) ? 'checked' : '';
+
+        let fetchChip;
+        if (r.fetch_status === 'success') fetchChip = '<span class="fetch-chip success">✓</span>';
+        else if (r.fetch_status === 'no_data') fetchChip = '<span class="fetch-chip no_data">无</span>';
+        else fetchChip = '<span class="fetch-chip failed">✗</span>';
+
+        return `
+            <tr>
+                <td><input type="checkbox" data-id="${r.id}" ${checkboxDisabled} ${isChecked} onchange="toggleSelect(${r.id}, this)" /></td>
+                <td class="url-cell"><a href="${escapeAttr(r.source_url)}" target="_blank" title="${escapeAttr(r.source_url)}">${escapeHtml(truncate(r.source_url, 32))}</a></td>
+                <td>${fetchChip}</td>
+                <td>${escapeHtml(r.company || '-')}</td>
+                <td>${escapeHtml(r.email || '-')}</td>
+                <td>${escapeHtml(r.phone || '-')}</td>
+                <td>${escapeHtml(r.country || '-')}</td>
+                <td>${importChip}</td>
+                <td>
+                    ${r.fetch_status === 'success' && !r.imported ? `<a class="action-link" onclick="importSingle(${r.id})">导入</a>` : ''}
+                    ${r.imported ? `<a class="action-link" onclick="viewLead(${r.imported_lead_id})">查看</a>` : ''}
+                    <a class="action-link detail-toggle" onclick="toggleResultDetail(${r.id})">详情</a>
+                </td>
+            </tr>
+        `;
+    }).join('');
+    updateBatchBar();
+}
+
+function renderPagination(total) {
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    document.getElementById('paginationInfo').textContent = `共 ${total} 条`;
+    document.getElementById('pageDisplay').textContent = `${CURRENT_PAGE} / ${totalPages}`;
+    document.getElementById('prevBtn').disabled = CURRENT_PAGE <= 1;
+    document.getElementById('nextBtn').disabled = CURRENT_PAGE >= totalPages;
+}
+function prevPage() { if (CURRENT_PAGE > 1) loadResults(CURRENT_PAGE - 1); }
+function nextPage() { loadResults(CURRENT_PAGE + 1); }
+function changePageSize() {
+    PAGE_SIZE = parseInt(document.getElementById('pageSizeSelect').value);
+    loadResults(1);
+}
+
+function onSearchInput() {
+    if (SEARCH_DEBOUNCE) clearTimeout(SEARCH_DEBOUNCE);
+    SEARCH_DEBOUNCE = setTimeout(() => loadResults(1), 400);
+}
+
+function toggleSelect(id, cb) {
+    if (cb.checked) SELECTED_IDS.add(id); else SELECTED_IDS.delete(id);
+    updateBatchBar();
+}
+function toggleSelectAll(cb) {
+    document.querySelectorAll('#resultsTbody input[type=checkbox]').forEach(c => {
+        if (c.disabled) return;
+        c.checked = cb.checked;
+        const id = parseInt(c.dataset.id);
+        if (cb.checked) SELECTED_IDS.add(id); else SELECTED_IDS.delete(id);
+    });
+    updateBatchBar();
+}
+function clearSelection() {
+    SELECTED_IDS.clear();
+    document.querySelectorAll('#resultsTbody input[type=checkbox]').forEach(c => c.checked = false);
+    document.getElementById('selectAllCheckbox').checked = false;
+    updateBatchBar();
+}
+function updateBatchBar() {
+    const bar = document.getElementById('batchBar');
+    document.getElementById('batchCount').textContent = SELECTED_IDS.size;
+    if (SELECTED_IDS.size > 0) bar.classList.add('show');
+    else bar.classList.remove('show');
+}
+
+async function importSingle(id) { await doImport({ result_ids: [id] }, '导入成功'); }
+async function onImportSelected() {
+    if (SELECTED_IDS.size === 0) return;
+    showConfirm(
+        '确认导入?',
+        `将导入 ${SELECTED_IDS.size} 条客户到线索池。\n邮箱已存在的会自动跳过。\n导入后会在「导入历史」中生成一条记录。`,
+        async () => { await doImport({ result_ids: Array.from(SELECTED_IDS) }, ''); }
+    );
+}
+async function onImportAll() {
+    showConfirm(
+        '全部导入?',
+        '将把所有抓取成功且未导入的客户导入到线索池。\n邮箱已存在的会自动跳过。',
+        async () => { await doImport({ all: true }, ''); }
+    );
+}
+async function doImport(body, hint) {
+    try {
+        const resp = await fetch(`/api/url-fetch/tasks/${CURRENT_TASK_ID}/import`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+        const data = await resp.json();
+        if (!data.success) {
+            showToast(data.message || '导入失败', 'error');
+            return;
+        }
+        const msg = hint || `成功导入 ${data.imported} 条，跳过 ${data.skipped} 条已存在`;
+        showToast('✓ ' + msg, 'success');
+        SELECTED_IDS.clear();
+        loadResults(CURRENT_PAGE);
+        loadDrawerTask();
+        loadTasks();
+    } catch (e) {
+        showToast('网络错误: ' + e.message, 'error');
+    }
+}
+
+// ════════════════════════════════════════════════════════════
+// 行详情子抽屉
+// ════════════════════════════════════════════════════════════
+
+function viewLead(leadId) {
+    if (leadId) window.location.href = '/leads-pool.html?detail=' + leadId;
+}
+
+function toggleResultDetail(id) {
+    const existingRow = document.getElementById(`detailRow_${id}`);
+    if (existingRow) {
+        // 已展开 → 收起
+        existingRow.remove();
+        const tr = document.querySelector(`#resultsTbody tr[data-result-id="${id}"]`);
+        if (tr) tr.classList.remove('expanded');
+        return;
+    }
+
+    const r = CACHED_RESULTS[id];
+    if (!r) return;
+
+    // 找到对应行
+    const checkbox = document.querySelector(`#resultsTbody input[data-id="${id}"]`);
+    if (!checkbox) return;
+    const tr = checkbox.closest('tr');
+    tr.setAttribute('data-result-id', id);
+    tr.classList.add('expanded');
+
+    // 构造详情面板
+    const detailRow = document.createElement('tr');
+    detailRow.id = `detailRow_${id}`;
+    detailRow.className = 'detail-row';
+    detailRow.innerHTML = `
+        <td colspan="9">
+            <div class="detail-panel">
+                <div class="detail-panel-header">
+                    <div class="detail-panel-title">${escapeHtml(r.company || r.source_url)}</div>
+                    <div class="detail-panel-actions">
+                        ${r.imported
+                            ? `<button class="btn btn-default" onclick="viewLead(${r.imported_lead_id})">✓ 已导入,查看线索</button>`
+                            : (r.fetch_status === 'success'
+                                ? `<button class="btn btn-primary" style="padding:6px 14px;font-size:12px;" onclick="importSingle(${r.id}); toggleResultDetail(${r.id});">导入到线索池</button>`
+                                : '')}
+                        <button class="btn btn-default" onclick="toggleResultDetail(${r.id})">收起</button>
+                    </div>
+                </div>
+
+                <div class="detail-panel-section">
+                    <div class="detail-panel-section-title">来源信息</div>
+                    <div class="detail-panel-grid">
+                        <div class="detail-panel-row"><div class="detail-panel-label">URL</div><div class="detail-panel-value"><a href="${escapeAttr(r.source_url)}" target="_blank" style="color:var(--primary-color);">${escapeHtml(r.source_url)}</a></div></div>
+                        <div class="detail-panel-row"><div class="detail-panel-label">抓取状态</div><div class="detail-panel-value">${r.fetch_status === 'success' ? '✓ 成功' : (r.fetch_status === 'no_data' ? '⚠ 无客户数据' : '✗ 失败')}</div></div>
+                        <div class="detail-panel-row"><div class="detail-panel-label">已抓页数</div><div class="detail-panel-value">${r.pages_fetched || 0}</div></div>
+                        ${r.fetch_error ? `<div class="detail-panel-row"><div class="detail-panel-label">失败原因</div><div class="detail-panel-value" style="color:#dc2626;">${escapeHtml(r.fetch_error)}</div></div>` : ''}
+                    </div>
+                </div>
+
+                ${r.fetch_status === 'success' ? `
+                    <div class="detail-panel-section">
+                        <div class="detail-panel-section-title">客户信息</div>
+                        <div class="detail-panel-grid">
+                            <div class="detail-panel-row"><div class="detail-panel-label">公司名</div><div class="detail-panel-value">${escapeHtml(r.company || '-')}</div></div>
+                            <div class="detail-panel-row"><div class="detail-panel-label">联系人</div><div class="detail-panel-value">${escapeHtml(r.name || '-')}</div></div>
+                            <div class="detail-panel-row"><div class="detail-panel-label">职位</div><div class="detail-panel-value">${escapeHtml(r.title || '-')}</div></div>
+                            <div class="detail-panel-row"><div class="detail-panel-label">邮箱</div><div class="detail-panel-value">${escapeHtml(r.email || '-')}</div></div>
+                            <div class="detail-panel-row"><div class="detail-panel-label">电话</div><div class="detail-panel-value">${escapeHtml(r.phone || '-')}</div></div>
+                            <div class="detail-panel-row"><div class="detail-panel-label">WhatsApp</div><div class="detail-panel-value">${escapeHtml(r.whatsapp || '-')}</div></div>
+                            <div class="detail-panel-row"><div class="detail-panel-label">官网</div><div class="detail-panel-value">${r.website ? `<a href="${escapeAttr(r.website)}" target="_blank" style="color:var(--primary-color);">${escapeHtml(r.website)}</a>` : '-'}</div></div>
+                            <div class="detail-panel-row"><div class="detail-panel-label">国家/城市</div><div class="detail-panel-value">${escapeHtml(r.country || '-')} ${escapeHtml(r.city || '')}</div></div>
+                            <div class="detail-panel-row" style="grid-column:1/-1;"><div class="detail-panel-label">地址</div><div class="detail-panel-value">${escapeHtml(r.address || '-')}</div></div>
+                        </div>
+                    </div>
+                ` : ''}
+
+                ${r.imported ? `
+                    <div class="detail-panel-section">
+                        <div class="detail-panel-section-title">导入信息</div>
+                        <div class="detail-panel-grid">
+                            <div class="detail-panel-row"><div class="detail-panel-label">导入时间</div><div class="detail-panel-value">${r.imported_at || '-'}</div></div>
+                            <div class="detail-panel-row"><div class="detail-panel-label">批次号</div><div class="detail-panel-value" style="font-size:10px;font-family:monospace;color:var(--text-muted);">${escapeHtml(r.imported_batch_code || '-')}</div></div>
+                        </div>
+                    </div>
+                ` : ''}
+            </div>
+        </td>
+    `;
+    tr.parentNode.insertBefore(detailRow, tr.nextSibling);
+}
+
+function onRetry() {
+    showConfirm('重新抓取?', '会用同样的 URL 列表创建一个新任务。', async () => {
+        try {
+            const resp = await fetch(`/api/url-fetch/tasks/${CURRENT_TASK_ID}/retry`, { method: 'POST' });
+            const data = await resp.json();
+            if (data.success) {
+                showToast('已创建重试任务', 'success');
+                closeDrawer();
+                loadTasks();
+                setTimeout(() => openDrawer(data.task.id), 300);
+            } else {
+                showToast(data.message || '重试失败', 'error');
+            }
+        } catch (e) { showToast('网络错误', 'error'); }
+    });
+}
+
+function startDetailPolling() {
+    if (DETAIL_POLLING) return;
+    DETAIL_POLLING = setInterval(async () => {
+        await loadDrawerTask();
+        await loadResults(CURRENT_PAGE);
+        if (CURRENT_TASK && (CURRENT_TASK.status === 'completed' || CURRENT_TASK.status === 'failed')) {
+            stopDetailPolling();
+            loadTasks();
+        }
+    }, 5000);
+}
+function stopDetailPolling() {
+    if (DETAIL_POLLING) { clearInterval(DETAIL_POLLING); DETAIL_POLLING = null; }
+}
+
+// 检查 sessionStorage 里有没有预填数据(从搜索详情页跳过来)
+function checkPrefill() {
+    const prefillRaw = sessionStorage.getItem('url_fetch_prefill');
+    if (!prefillRaw) return;
+    
+    try {
+        const data = JSON.parse(prefillRaw);
+        sessionStorage.removeItem('url_fetch_prefill'); // 用完即删
+        
+        // 填 URL 输入框
+        const textarea = document.getElementById('urlTextarea');
+        if (textarea && data.urls) {
+            textarea.value = data.urls.join('\n');
+            updateUrlCounter();
+        }
+        // 填任务名
+        const nameInput = document.getElementById('taskNameInput');
+        if (nameInput && data.task_name) {
+            nameInput.value = data.task_name;
+        }
+        // 选深度
+        if (data.depth) {
+            selectDepth(data.depth);
+        }
+        // 滚动到顶部 + 提示
+        window.scrollTo({top: 0, behavior: 'smooth'});
+        showToast(`已自动填入 ${data.urls.length} 个 URL,确认后点击"创建抓取任务"`, 'success');
+    } catch (e) {
+        console.error('预填数据解析失败:', e);
+    }
+}
+
+// ════════════════════════════════════════════════════════════
+// 启动
+// ════════════════════════════════════════════════════════════
+function init() {
+    updateUrlCounter();
+    checkPrefill();   
+    loadTasks();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+} else {
+    init();
+}
+</script>
+{% endblock %}

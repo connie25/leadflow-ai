@@ -1,0 +1,1631 @@
+<!-- templates/clean-history.html -->
+{% extends "index.html" %}
+
+{% block title %}智能客获系统 - 清洗历史{% endblock %}
+
+{% block head %}
+<style>
+    /* 统计卡片 - 渐变色 */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px;grid-auto-rows: minmax(auto, max-content);}
+
+    .stat-card-gradient {
+        border-radius: var(--radius-md);
+        padding: 20px;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card-gradient.purple {
+        background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+    }
+
+    .stat-card-gradient.blue {
+        background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+    }
+
+    .stat-card-gradient.indigo {
+        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    }
+
+    .stat-card-gradient.green {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    }
+
+    .stat-card-gradient .stat-icon-sm {
+        width: 32px;
+        height: 32px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 12px;
+    }
+
+    .stat-card-gradient .stat-icon-sm svg {
+        width: 18px;
+        height: 18px;
+        stroke: white;
+    }
+
+    .stat-card-gradient .stat-value {
+        font-size: 28px;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+
+    .stat-card-gradient .stat-label {
+        font-size: 13px;
+        opacity: 0.9;
+    }
+
+    /* 筛选标签栏 */
+    .filter-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+
+    .filter-label {
+        font-size: 14px;
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .filter-tabs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .filter-tab {
+        padding: 6px 16px;
+        border-radius: 20px;
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: 1px solid var(--border-color);
+        background: var(--bg-primary);
+        color: var(--text-secondary);
+    }
+
+    .filter-tab:hover {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+    }
+
+    .filter-tab.active {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+    }
+
+    /* 历史记录列表 */
+    .history-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .history-item {
+        background: var(--bg-primary);
+        border-radius: var(--radius-md);
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        transition: all 0.2s;
+    }
+
+    .history-item:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .history-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .history-icon.excel {
+        background: #dcfce7;
+        color: #16a34a;
+    }
+
+    .history-icon.csv {
+        background: #dbeafe;
+        color: #2563eb;
+    }
+
+    .history-icon.instagram {
+        background: linear-gradient(135deg, #fce7f3 0%, #fef3c7 100%);
+        color: #db2777;
+    }
+
+    .history-icon.card {
+        background: #f3e8ff;
+        color: #9333ea;
+    }
+
+    .history-icon.facebook {
+        background: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    .history-icon.linkedin {
+        background: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    .history-icon svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    .history-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .history-title-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+
+    .history-type {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .history-filename {
+        font-size: 13px;
+        color: var(--text-secondary);
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .history-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+    }
+
+    .history-time {
+        font-size: 13px;
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .history-count {
+        font-size: 13px;
+        color: var(--text-secondary);
+    }
+
+    .history-tags {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .history-tag {
+        font-size: 12px;
+        font-weight: 500;
+        padding: 2px 8px;
+        border-radius: 4px;
+    }
+
+    .history-tag.new {
+        color: #16a34a;
+        background: #dcfce7;
+    }
+
+    .history-tag.update {
+        color: #2563eb;
+        background: #dbeafe;
+    }
+
+    .history-tag.duplicate {
+        color: #d97706;
+        background: #fef3c7;
+    }
+
+    .history-tag.error {
+        color: #dc2626;
+        background: #fee2e2;
+    }
+
+    /* 进度条 */
+    .history-progress {
+        height: 6px;
+        background: #f1f5f9;
+        border-radius: 3px;
+        overflow: hidden;
+        display: flex;
+    }
+
+    .progress-segment {
+        height: 100%;
+        transition: width 0.3s;
+    }
+
+    .progress-segment.success {
+        background: linear-gradient(90deg, #22c55e, #16a34a);
+    }
+
+    .progress-segment.duplicate {
+        background: linear-gradient(90deg, #f59e0b, #d97706);
+    }
+
+    .progress-segment.error {
+        background: linear-gradient(90deg, #ef4444, #dc2626);
+    }
+
+    /* 右侧操作区 */
+    .history-actions {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-shrink: 0;
+    }
+
+    .history-rate {
+        font-size: 13px;
+        color: var(--text-secondary);
+        text-align: right;
+        min-width: 60px;
+    }
+
+    .btn-view {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        background: var(--bg-primary);
+        color: var(--text-secondary);
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-view:hover {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+    }
+
+    .btn-view svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .btn-download {
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        background: var(--bg-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        color: var(--text-secondary);
+    }
+
+    .btn-download:hover {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+    }
+
+    .btn-download svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    /* 侧推窗 */
+    .drawer-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s;
+    }
+
+    .drawer-overlay.active {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .drawer {
+        position: fixed;
+        top: 0;
+        right: -1250px;
+        width: 1250px;
+        max-width: 90vw;
+        height: 100vh;
+        background: var(--bg-primary);
+        z-index: 1001;
+        transition: right 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .drawer.active {
+        right: 0;
+    }
+
+    .drawer-header {
+        padding: 20px 24px;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .drawer-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        background: #dcfce7;
+        color: #16a34a;
+    }
+
+    .drawer-icon svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    .drawer-title-area {
+        flex: 1;
+    }
+
+    .drawer-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 4px;
+    }
+
+    .drawer-subtitle {
+        font-size: 13px;
+        color: var(--text-secondary);
+    }
+
+    .drawer-close {
+        width: 32px;
+        height: 32px;
+        border: none;
+        background: none;
+        cursor: pointer;
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        transition: all 0.2s;
+    }
+
+    .drawer-close:hover {
+        background: var(--bg-secondary);
+        color: var(--text-primary);
+    }
+
+    .drawer-close svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .drawer-body {
+        flex: 1;
+        overflow: hidden;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* 成功率区块 */
+    .success-rate-card {
+        background: var(--bg-secondary);
+        border-radius: var(--radius-md);
+        padding: 16px 20px;
+        margin-bottom: 20px;
+    }
+
+    .success-rate-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+
+    .success-rate-label {
+        font-size: 14px;
+        color: var(--text-secondary);
+    }
+
+    .success-rate-value {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--text-primary);
+    }
+
+    .success-rate-bar {
+        height: 8px;
+        background: #fee2e2;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-bottom: 12px;
+    }
+
+    .success-rate-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #22c55e, #16a34a);
+        border-radius: 4px;
+        transition: width 0.5s;
+    }
+
+    .success-rate-stats {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+    }
+
+    .success-rate-stats .success {
+        color: #16a34a;
+    }
+
+    .success-rate-stats .fail {
+        color: #dc2626;
+    }
+
+    /* 处理策略 */
+    .strategy-card {
+        background: var(--bg-secondary);
+        border-radius: var(--radius-md);
+        padding: 16px 20px;
+        margin-bottom: 20px;
+        border-left: 3px solid var(--primary-color);
+    }
+
+    
+
+    .strategy-title {
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin-bottom: 6px;
+    }
+
+    .strategy-value {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    /* 行详情表格 */
+    .detail-section-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 12px;
+    }
+
+    .detail-table-wrapper {
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        overflow-x: auto;
+        overflow-y: auto;
+        flex: 1;
+        min-height: 0;
+    }
+
+    .detail-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+
+    .detail-table th {
+        background: var(--bg-secondary);
+        padding: 12px 16px;
+        text-align: left;
+        font-weight: 600;
+        color: var(--text-secondary);
+        position: sticky;
+        top: 0;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .detail-table td {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border-color);
+        color: var(--text-primary);
+    }
+
+    .detail-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .detail-table tr:hover td {
+        background: var(--bg-secondary);
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    .status-badge.imported {
+        background: #dcfce7;
+        color: #16a34a;
+    }
+
+    .status-badge.duplicate {
+        background: #fef3c7;
+        color: #d97706;
+    }
+
+    .status-badge.error {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .status-badge.updated {
+        background: #dbeafe;
+        color: #2563eb;
+    }
+
+    /* 抽屉底部 */
+    .drawer-footer {
+        padding: 16px 24px;
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        gap: 12px;
+        justify-content: flex-end;
+    }
+
+    .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        background: var(--primary-gradient);
+        color: white;
+        border: none;
+        border-radius: var(--radius-sm);
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+    }
+
+    /* 空状态 */
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+    }
+
+    .empty-state svg {
+        width: 120px;
+        height: 120px;
+        margin-bottom: 20px;
+        opacity: 0.6;
+    }
+
+    .empty-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 8px;
+    }
+
+    .empty-desc {
+        font-size: 14px;
+        color: var(--text-secondary);
+    }
+
+    /* 加载状态 */
+    .loading-spinner {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 60px;
+    }
+
+    .spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid var(--border-color);
+        border-top-color: var(--primary-color);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* 响应式 */
+    @media (max-width: 1200px) {.stats-grid { grid-template-columns: repeat(2, 1fr); grid-auto-rows: minmax(auto, max-content); }}
+    @media (max-width: 768px) { .stats-grid {grid-template-columns: 1fr;  grid-auto-rows: minmax(auto, max-content); }
+
+        .history-item {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .history-actions {
+            width: 100%;
+            justify-content: flex-end;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .drawer {
+            width: 100%;
+            max-width: 100%;
+        }
+    }
+
+    /* 状态筛选卡片 */
+    .status-filter-cards {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .status-card {
+        flex: 1;
+        padding: 12px 16px;
+        border-radius: var(--radius-sm);
+        background: var(--bg-secondary);
+        cursor: pointer;
+        text-align: center;
+        border: 2px solid transparent;
+        transition: all 0.2s;
+    }
+
+    .status-card:hover {
+        border-color: var(--primary-color);
+    }
+
+    .status-card.active {
+        border-color: var(--primary-color);
+        background: rgba(99, 102, 241, 0.1);
+    }
+
+    .status-card-count {
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--text-primary);
+    }
+
+    .status-card[data-status="imported"] .status-card-count {
+        color: #16a34a;
+    }
+
+    .status-card[data-status="duplicate"] .status-card-count {
+        color: #d97706;
+    }
+
+    .status-card[data-status="error"] .status-card-count {
+        color: #dc2626;
+    }
+
+    .status-card-label {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-top: 4px;
+    }
+
+    .strategy-row {
+        display: flex;
+        gap: 20px;
+        margin-bottom: 20px;
+        align-items: stretch;
+    }
+
+    .strategy-row .strategy-card {
+        margin-bottom: 0;
+        flex-shrink: 0;
+    }
+
+    .strategy-row .status-filter-cards {
+        flex: 1;
+        margin-bottom: 0;
+    }
+    
+    /* 表格列宽控制 */
+    .detail-table th,
+    .detail-table td {
+        white-space: nowrap;
+    }
+
+    .detail-table td:first-child {
+        /* 行号列 */
+        width: 50px;
+        text-align: center;
+    }
+
+    .detail-table td:nth-child(2) {
+        /* 状态列 */
+        width: 80px;
+    }
+
+    /* 其他列自适应，超长显示省略号 */
+    .detail-table td:nth-child(n+3) {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 200px;
+    }
+
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+    .page-title { font-size: 24px; font-weight: 700; }
+    .page-subtitle { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+    .page-actions { display: flex; gap: 12px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-primary); }
+    .btn-outline:hover { background: var(--bg-tertiary); }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- 页面标题 -->
+<div class="page-header">
+    <div>
+        <h1 class="page-title">导入历史</h1>
+        <p class="page-subtitle">所有数据导入记录（Excel/CSV/图片识别）</p>
+    </div>
+    <!-- <div class="page-actions">
+        <button class="btn btn-outline" onclick="exportHistory()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            导出记录
+        </button>
+    </div> -->
+</div>
+
+<!-- 统计卡片 -->
+<div class="stats-grid">
+    <div class="stat-card-gradient purple">
+        <div class="stat-icon-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+        </div>
+        <div class="stat-value" id="totalRecords">0</div>
+        <div class="stat-label">导入记录总数</div>
+    </div>
+
+    <div class="stat-card-gradient blue">
+        <div class="stat-icon-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+        </div>
+        <div class="stat-value" id="totalCustomers">0</div>
+        <div class="stat-label">累计导入客户</div>
+    </div>
+
+    <div class="stat-card-gradient indigo">
+        <div class="stat-icon-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"/>
+                <line x1="12" y1="20" x2="12" y2="4"/>
+                <line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+        </div>
+        <div class="stat-value" id="totalRows">0</div>
+        <div class="stat-label">处理数据总行数</div>
+    </div>
+
+    <div class="stat-card-gradient green">
+        <div class="stat-icon-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+        </div>
+        <div class="stat-value" id="successRate">0%</div>
+        <div class="stat-label">整体成功率</div>
+    </div>
+</div>
+
+<!-- 筛选标签栏 -->
+<div class="filter-bar">
+    <span class="filter-label">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+        </svg>
+        筛选来源：
+    </span>
+    <div class="filter-tabs" id="filterTabs">
+        <span class="filter-tab active" data-source="all">全部 (<span class="count">0</span>)</span>
+        <span class="filter-tab" data-source="excel">Excel (<span class="count">0</span>)</span>
+        <span class="filter-tab" data-source="social">社媒图片 (<span class="count">0</span>)</span>
+        <span class="filter-tab" data-source="customs">海关数据 (<span class="count">0</span>)</span>
+    </div>
+</div>
+
+<!-- 历史记录列表 -->
+<div class="history-list" id="historyList">
+    <div class="loading-spinner">
+        <div class="spinner"></div>
+    </div>
+</div>
+
+<!-- 分页 -->
+<div id="logPagination"></div>
+
+<!-- 侧推窗遮罩 -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+
+<!-- 侧推窗 -->
+<div class="drawer" id="detailDrawer">
+    <div class="drawer-header">
+        <div class="drawer-icon" id="drawerIcon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+            </svg>
+        </div>
+        <div class="drawer-title-area">
+            <div class="drawer-title" id="drawerTitle">Excel 导入</div>
+            <div class="drawer-subtitle" id="drawerSubtitle">客户联系表.xlsx · 2026/04/03 21:58</div>
+        </div>
+        <button class="drawer-close" onclick="closeDrawer()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+        </button>
+    </div>
+
+    <div class="drawer-body">
+        <!-- 处理策略和状态筛选 -->
+        <div class="strategy-row">
+            <div class="strategy-card">
+                <div class="strategy-title">处理策略配置</div>
+                <div class="strategy-value" id="drawerStrategy">标准导入</div>
+            </div>
+
+            <!-- 状态筛选卡片 -->
+            <div class="status-filter-cards" id="statusFilterCards">
+                <div class="status-card active" data-status="all" onclick="filterDetailByStatus('all')">
+                    <div class="status-card-count" id="countAll">0</div>
+                    <div class="status-card-label">全部</div>
+                </div>
+                <div class="status-card" data-status="imported" onclick="filterDetailByStatus('imported')">
+                    <div class="status-card-count" id="countImported">0</div>
+                    <div class="status-card-label">已导入</div>
+                </div>
+                <div class="status-card" data-status="duplicate" onclick="filterDetailByStatus('duplicate')">
+                    <div class="status-card-count" id="countDuplicate">0</div>
+                    <div class="status-card-label">重复</div>
+                </div>
+                <div class="status-card" data-status="error" onclick="filterDetailByStatus('error')">
+                    <div class="status-card-count" id="countError">0</div>
+                    <div class="status-card-label">错误</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 行详情 -->
+        <div class="detail-section-title">行详情 (<span id="drawerRowCount">9</span> 条)</div>
+        <div class="detail-table-wrapper">
+            <table class="detail-table">
+                <thead id="drawerTableHead"></thead>
+                <tbody id="drawerTableBody">
+                    <!-- 动态填充 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="drawer-footer">
+        <button class="btn-outline" id="btnExportReport">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            导出报告
+        </button>
+        <button class="btn-primary" onclick="closeDrawer()">关闭</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 数据
+    let allLogs = [];
+    let currentFilter = 'all';
+    let currentSourceType = 'excel';
+
+    // 策略映射
+    const strategyMap = {
+        'standard': '标准导入',
+        'new_only': '仅新数据',
+        'all': '全部导入'
+    };
+
+    // 来源类型映射
+    const sourceTypeMap = {
+        'excel':   { label: 'Excel 导入',     icon: 'excel',  iconClass: 'excel' },
+        'social':  { label: '社媒图片识别',    icon: 'image',  iconClass: 'social' },
+        'customs': { label: '海关数据导入',    icon: 'excel',  iconClass: 'excel' }
+    };
+
+    // 图标SVG
+    const icons = {
+        excel: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>`,
+        csv: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+        </svg>`,
+        instagram: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+        </svg>`,
+        card: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
+            <line x1="1" y1="10" x2="23" y2="10"/>
+        </svg>`,
+        facebook: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
+        </svg>`,
+        linkedin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/>
+            <rect x="2" y="9" width="4" height="12"/>
+            <circle cx="4" cy="4" r="2"/>
+        </svg>`
+    };
+    
+
+    // 页面加载
+    document.addEventListener('DOMContentLoaded', function() {
+        loadImportLogs();
+        bindFilterEvents();
+    });
+
+    // 加载导入记录
+    async function loadImportLogs(page = 1) {
+        try {
+            currentPage = page;
+            const response = await fetch(`/api/cleaner/import-logs?page=${page}&page_size=${logPageSize}`);
+            const data = await response.json();
+            
+            if (data.success) {
+                allLogs = data.logs || [];
+                updateFilterCounts();
+                renderHistoryList();
+                renderPagination('logPagination', data.total, page, logPageSize, 'loadImportLogs', 'onPageSizeChange');
+                
+                // 用后端返回的统计数据更新卡片
+                if (data.stats) {
+                    document.getElementById('totalRecords').textContent = data.stats.total_records;
+                    document.getElementById('totalCustomers').textContent = data.stats.total_customers;
+                    document.getElementById('totalRows').textContent = data.stats.total_rows;
+                    document.getElementById('successRate').textContent = data.stats.success_rate + '%';
+                }
+            } else {
+                showError('加载失败：' + data.message);
+            }
+        } catch (error) {
+            console.error('加载导入记录失败:', error);
+            showError('网络错误，请稍后重试');
+        }
+    }
+
+    // 更新统计数据
+    function updateStats() {
+        const totalRecords = allLogs.length;
+        let totalCustomers = 0;
+        let totalRows = 0;
+        let totalSuccess = 0;
+
+        allLogs.forEach(log => {
+            totalCustomers += (log.new_count || 0) + (log.update_count || 0);
+            totalRows += log.total_count || 0;
+            totalSuccess += (log.new_count || 0) + (log.update_count || 0);
+        });
+
+        const successRate = totalRows > 0 ? Math.round((totalSuccess / totalRows) * 100) : 0;
+
+        document.getElementById('totalRecords').textContent = totalRecords;
+        document.getElementById('totalCustomers').textContent = totalCustomers;
+        document.getElementById('totalRows').textContent = totalRows;
+        document.getElementById('successRate').textContent = successRate + '%';
+    }
+
+    // 更新筛选标签计数
+    function updateFilterCounts() {
+        const counts = { all: allLogs.length, excel: 0, csv: 0, instagram: 0, card: 0, facebook: 0, linkedin: 0 , customs: 0 };
+
+        allLogs.forEach(log => {
+            const source = log.source_type || 'excel';
+            if (counts[source] !== undefined) {
+                counts[source]++;
+            }
+        });
+
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+            const source = tab.dataset.source;
+            const countSpan = tab.querySelector('.count');
+            if (countSpan && counts[source] !== undefined) {
+                countSpan.textContent = counts[source];
+            }
+        });
+    }
+
+    // 绑定筛选事件
+    function bindFilterEvents() {
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                currentFilter = this.dataset.source;
+                renderHistoryList();
+            });
+        });
+    }
+
+    // 渲染历史列表
+    function renderHistoryList() {
+        const container = document.getElementById('historyList');
+        
+        const filteredLogs = currentFilter === 'all' 
+            ? allLogs 
+            : allLogs.filter(log => (log.source_type || 'excel') === currentFilter);
+
+        // 更新统计卡片（根据筛选后的数据）
+        updateStatsFromLogs(filteredLogs);   
+
+        if (filteredLogs.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="12" y1="18" x2="12" y2="12"/>
+                        <line x1="9" y1="15" x2="15" y2="15"/>
+                    </svg>
+                    <div class="empty-title">暂无导入记录</div>
+                    <div class="empty-desc">您还没有进行过数据导入操作</div>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = filteredLogs.map(log => renderHistoryItem(log)).join('');
+    }
+
+    // 渲染单条记录
+    function renderHistoryItem(log) {
+        const sourceType = log.source_type || 'excel';
+        const sourceInfo = sourceTypeMap[sourceType] || sourceTypeMap.excel;
+        
+        const total = log.total_count || 0;
+        const newCount = log.new_count || 0;
+        const updateCount = log.update_count || 0;
+        const duplicateCount = log.duplicate_count || 0;
+        const errorCount = log.error_count || 0;
+        const successCount = newCount + updateCount;
+        const successRate = total > 0 ? Math.round((successCount / total) * 100) : 0;
+
+        // 进度条宽度
+        const successWidth = total > 0 ? (successCount / total) * 100 : 0;
+        const duplicateWidth = total > 0 ? (duplicateCount / total) * 100 : 0;
+        const errorWidth = total > 0 ? (errorCount / total) * 100 : 0;
+
+        // 格式化时间
+        const time = formatTime(log.created_at);
+
+        // 标签
+        let tags = '';
+        if (newCount > 0) tags += `<span class="history-tag new">+${newCount} 新增</span>`;
+        if (updateCount > 0) tags += `<span class="history-tag update">~${updateCount} 更新</span>`;
+        if (duplicateCount > 0) tags += `<span class="history-tag duplicate">${duplicateCount} 重复</span>`;
+        if (errorCount > 0) tags += `<span class="history-tag error">${errorCount} 错误</span>`;
+
+        return `
+            <div class="history-item" data-id="${log.id}">
+                <div class="history-icon ${sourceInfo.iconClass}">
+                    ${icons[sourceInfo.icon] || icons.excel}
+                </div>
+                <div class="history-content" style="display: flex; align-items: center;">
+                    <div style="flex-shrink: 0;">
+                        <div class="history-title-row">
+                            <span class="history-type">${sourceInfo.label}</span>
+                            <span class="history-filename">${log.filename || ''}</span>
+                        </div>
+                        <div class="history-meta">
+                            <span class="history-time">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                                    <line x1="16" y1="2" x2="16" y2="6"/>
+                                    <line x1="8" y1="2" x2="8" y2="6"/>
+                                    <line x1="3" y1="10" x2="21" y2="10"/>
+                                </svg>
+                                ${time}
+                            </span>
+                            <span class="history-count">共 ${total} 条</span>
+                            ${tags ? `<div class="history-tags">${tags}</div>` : ''}
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; margin-left: 40px; margin-right: 20px; flex: 1;">
+                        <div class="history-progress" style="flex: 1; min-width: 100px;">
+                            <div class="progress-segment success" style="width: ${successWidth}%;"></div>
+                            <div class="progress-segment duplicate" style="width: ${duplicateWidth}%;"></div>
+                            <div class="progress-segment error" style="width: ${errorWidth}%;"></div>
+                        </div>
+                        <span style="font-size: 13px; color: var(--text-secondary); white-space: nowrap; margin-left: 32px;">${successRate}%成功</span>
+                    </div>
+                </div>
+                <div class="history-actions">
+                    <button class="btn-view" onclick="openDrawer('${log.batch_code}')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        查看详情
+                    </button>
+                    <button class="btn-download" onclick="downloadReport('${log.batch_code}')" title="下载报告">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    // 格式化时间
+    function formatTime(dateStr) {
+        if (!dateStr) return '';
+        const date = new Date(dateStr);
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        const h = String(date.getHours()).padStart(2, '0');
+        const min = String(date.getMinutes()).padStart(2, '0');
+        return `${y}/${m}/${d} ${h}:${min}`;
+    }
+
+    // 加载行详情（独立函数）
+    async function loadRowDetails(batchCode) {
+        const thead = document.getElementById('drawerTableHead');
+        const tbody = document.getElementById('drawerTableBody');
+        thead.innerHTML = '<tr><th>加载中...</th></tr>';
+        tbody.innerHTML = '';
+
+        try {
+            const response = await fetch(`/api/cleaner/import-logs/${batchCode}/details`);
+            const data = await response.json();
+
+            if (data.success && data.rows && data.rows.length > 0) {
+                // 存储数据并更新统计
+                allDetailRows = data.rows;
+                updateStatusCounts(data.rows);
+                currentStatusFilter = 'all';
+                document.querySelectorAll('.status-card').forEach(card => {
+                    card.classList.remove('active');
+                    if (card.dataset.status === 'all') card.classList.add('active');
+                });
+                
+                // 渲染表格
+                renderDetailTable(data.rows, data.source_type);
+            } else {
+                allDetailRows = [];
+                updateStatusCounts([]);
+                thead.innerHTML = '<tr><th>状态</th><th>信息</th></tr>';
+                tbody.innerHTML = '<tr><td colspan="2" style="text-align: center; padding: 40px; color: #94a3b8;">暂无详情数据</td></tr>';
+            }
+        } catch (error) {
+            console.error('加载详情失败:', error);
+            thead.innerHTML = '<tr><th>错误</th></tr>';
+            tbody.innerHTML = '<tr><td style="text-align: center; padding: 40px; color: #ef4444;">加载失败</td></tr>';
+        }
+    }
+
+    function updateStatusCounts(rows) {
+        const counts = {
+            all: rows.length,
+            imported: 0,
+            duplicate: 0,
+            error: 0
+        };
+        
+        rows.forEach(row => {
+            const status = row.status;
+            if (status === 'success' || status === 'imported' || status === 'new') {
+                counts.imported++;
+            } else if (status === 'duplicate' || status === 'skipped') {
+                counts.duplicate++;
+            } else if (status === 'error') {
+                counts.error++;
+            }
+        });
+        
+        document.getElementById('countAll').textContent = counts.all;
+        document.getElementById('countImported').textContent = counts.imported;
+        document.getElementById('countDuplicate').textContent = counts.duplicate;
+        document.getElementById('countError').textContent = counts.error;
+    }
+
+    // 打开侧推窗
+    async function openDrawer(batchCode) {
+        const log = allLogs.find(l => l.batch_code === batchCode);
+        if (!log) return;
+
+        
+        const sourceType = log.source_type || 'excel';
+        const sourceInfo = sourceTypeMap[sourceType] || sourceTypeMap.excel;
+        currentSourceType = sourceType;
+
+        // 更新抽屉头部
+        document.getElementById('drawerIcon').className = `drawer-icon ${sourceInfo.iconClass}`;
+        document.getElementById('drawerIcon').innerHTML = icons[sourceInfo.icon] || icons.excel;
+        document.getElementById('drawerTitle').textContent = sourceInfo.label;
+        document.getElementById('drawerSubtitle').textContent = `${log.filename || ''} · ${formatTime(log.created_at)}`;
+
+        // 更新成功率
+        const total = log.total_count || 0;
+        const successCount = (log.new_count || 0) + (log.update_count || 0);
+        const failCount = total - successCount;
+        const successRate = total > 0 ? Math.round((successCount / total) * 100) : 0;
+
+        // 更新策略
+        let strategy = '';
+        if (sourceType === 'social') {
+            strategy = '';  // 社媒识别没有策略
+        } else if (sourceType === 'customs') {
+            strategy = '海关数据导入';
+        } else {
+            // Excel导入
+            strategy = strategyMap[log.import_mode] || log.import_mode || '标准导入';
+        }
+        document.getElementById('drawerStrategy').textContent = strategy;
+
+        // 更新行数
+        document.getElementById('drawerRowCount').textContent = total;
+
+        // 加载行详情
+        await loadRowDetails(batchCode);
+
+        // 绑定导出按钮
+        document.getElementById('btnExportReport').onclick = () => downloadReport(batchCode);
+
+        // 显示抽屉
+        document.getElementById('drawerOverlay').classList.add('active');
+        document.getElementById('detailDrawer').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+    
+
+    // 获取状态样式类
+    function getStatusClass(status) {
+        const map = {
+            'imported': 'imported',
+            'new': 'imported',
+            'updated': 'updated',
+            'duplicate': 'duplicate',
+            'error': 'error',
+            'skipped': 'duplicate'
+        };
+        return map[status] || 'imported';
+    }
+
+    // 获取状态标签
+    function getStatusLabel(status) {
+        const map = {
+            'imported': '已导入',
+            'new': '已导入',
+            'updated': '已更新',
+            'duplicate': '重复',
+            'error': '错误',
+            'skipped': '跳过'
+        };
+        return map[status] || status || '已导入';
+    }
+
+    // 关闭侧推窗
+    function closeDrawer() {
+        document.getElementById('drawerOverlay').classList.remove('active');
+        document.getElementById('detailDrawer').classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    // 下载报告
+    function downloadReport(logId) {
+        const link = document.createElement('a');
+        link.href = `/api/cleaner/import-logs/${logId}/export`;
+        link.download = `导入报告_${logId}.xlsx`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // 显示错误
+    function showError(message) {
+        document.getElementById('historyList').innerHTML = `
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.5">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="15" y1="9" x2="9" y2="15"/>
+                    <line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
+                <div class="empty-title" style="color: #ef4444;">加载失败</div>
+                <div class="empty-desc">${message}</div>
+            </div>
+        `;
+    }
+
+    // 定义 size 变化的处理函数
+    function onStep1SizeChange(size) {
+        step1LogPageSize = size;
+        loadStep1Logs(1);
+    }
+
+    // 在 loadStep1Logs 里调用
+    function loadStep1Logs(page) {
+        // ... 获取数据后 ...
+        renderPagination('step1LogPagination', data.total, page, step1LogPageSize, 'loadStep1Logs', 'onStep1SizeChange');
+    } 
+
+    // ESC 关闭抽屉
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeDrawer();
+        }
+    });
+
+        // 存储所有详情数据
+    let allDetailRows = [];
+    let currentStatusFilter = 'all';
+
+    // 筛选详情数据
+    function filterDetailByStatus(status) {
+        currentStatusFilter = status;
+        
+        // 更新卡片选中状态
+        document.querySelectorAll('.status-card').forEach(card => {
+            card.classList.remove('active');
+            if (card.dataset.status === status) {
+                card.classList.add('active');
+            }
+        });
+        
+        // 筛选数据
+        let filteredRows = allDetailRows;
+        if (status === 'imported') {
+            // 已导入包括 success、imported、new
+            filteredRows = allDetailRows.filter(row => 
+                row.status === 'success' || row.status === 'imported' || row.status === 'new'
+            );
+        } else if (status === 'duplicate') {
+            // 重复包括 duplicate、skipped
+            filteredRows = allDetailRows.filter(row => 
+                row.status === 'duplicate' || row.status === 'skipped'
+            );
+        } else if (status === 'error') {
+            filteredRows = allDetailRows.filter(row => row.status === 'error');
+        }
+        
+        renderDetailTable(filteredRows, currentSourceType);
+    }
+
+    function renderDetailTable(rows, sourceType) {
+        const thead = document.getElementById('drawerTableHead');
+        const tbody = document.getElementById('drawerTableBody');
+        
+        if (!rows || rows.length === 0) {
+            thead.innerHTML = '<tr><th>状态</th><th>信息</th></tr>';
+            tbody.innerHTML = '<tr><td colspan="2" style="text-align: center; padding: 40px; color: #94a3b8;">暂无数据</td></tr>';
+            return;
+        }
+        
+        const fieldLabels = {
+            'row_num': '行号',
+            'status': '状态',
+            'nickname': '姓名',
+            'company': '公司',
+            'title': '职位',
+            'email': '邮箱',
+            'phone': '电话',
+            'whatsapp': 'WhatsApp',
+            'website': '网站',
+            'address': '地址',
+            'country': '国家',
+            'city': '城市',
+            'birthday': '生日',
+            'linkedin': 'LinkedIn',
+            'facebook': 'Facebook',
+            'twitter': 'Twitter',
+            'instagram': 'Instagram',
+            'name': '姓名',
+            'mobile': '手机',
+            'channel': '渠道',
+            'industry': '行业',
+            'tags': '标签',
+            'product': '产品',
+            'notes': '备注',
+            'fax': '传真',
+            'trade_date': '日期',
+            'hs_code': 'HS编码',
+            'supplier': '供应商',
+            'origin_country': '原产国',
+            'export_country': '销售国',
+            'trade_type': '贸易类型',
+            'quantity': '数量',
+            'amount': '金额',
+            'weight': '重量',
+            'detail_info': '详单信息'
+        };
+        
+        // 固定字段顺序，根据渠道显示不同字段
+        const firstRow = rows[0];
+        const channel = firstRow.channel || '';
+        
+        let activeFields;
+       if (sourceType === 'social') {
+            // 社媒图片识别字段
+            activeFields = ['row_num', 'status', 'nickname', 'company', 'title', 'email', 'phone', 'whatsapp', 'website', 'address', 'country', 'city', 'birthday', 'linkedin', 'facebook', 'twitter', 'instagram'];
+        } else if (sourceType === 'customs') {
+            // 海关数据字段
+            activeFields = ['row_num', 'status', 'trade_date', 'country', 'company', 'export_country', 'supplier', 'origin_country', 'hs_code', 'product', 'trade_type', 'quantity', 'amount', 'weight'];
+        } else {
+            // Excel导入等其他渠道
+            activeFields = ['row_num', 'status', 'name', 'company', 'email', 'phone', 'mobile', 'website', 'address', 'country', 'city', 'industry', 'tags', 'product', 'notes'];
+        }
+        
+        // 生成表头
+        thead.innerHTML = '<tr>' + activeFields.map(f => `<th>${fieldLabels[f] || f}</th>`).join('') + '</tr>';
+        
+        // 生成表格内容
+        tbody.innerHTML = rows.map(row => {
+            return '<tr>' + activeFields.map(f => {
+                if (f === 'status') {
+                    return `<td><span class="status-badge ${getStatusClass(row[f])}">${getStatusLabel(row[f])}</span></td>`;
+                }
+                const val = row[f] || '-';
+                return `<td title="${String(val).replace(/"/g, '&quot;')}">${val}</td>`;
+            }).join('') + '</tr>';
+        }).join('');
+    }
+
+    // 根据筛选后的数据更新统计
+    function updateStatsFromLogs(logs) {
+        console.log('updateStatsFromLogs called, logs count:', logs.length);
+        const totalRecords = logs.length;
+        let totalCustomers = 0;
+        let totalRows = 0;
+        let totalSuccess = 0;
+
+        logs.forEach(log => {
+            totalCustomers += (log.new_count || 0) + (log.update_count || 0);
+            totalRows += log.total_count || 0;
+            totalSuccess += (log.new_count || 0) + (log.update_count || 0);
+        });
+
+        const successRate = totalRows > 0 ? Math.round((totalSuccess / totalRows) * 100) : 0;
+
+        document.getElementById('totalRecords').textContent = totalRecords;
+        document.getElementById('totalCustomers').textContent = totalCustomers;
+        document.getElementById('totalRows').textContent = totalRows;
+        document.getElementById('successRate').textContent = successRate + '%';
+    }
+
+    // 分页变量
+    let currentPage = 1;
+    let logPageSize = 20;
+
+    // 页大小变化
+    function onPageSizeChange(size) {
+        logPageSize = size;
+        loadImportLogs(1);
+    }
+
+    // 加载导入记录
+    async function loadImportLogs(page = 1) {
+        try {
+            currentPage = page;
+            const response = await fetch(`/api/cleaner/import-logs?page=${page}&page_size=${logPageSize}`);
+            const data = await response.json();
+            
+            if (data.success) {
+                allLogs = data.logs || [];
+                updateStatsFromLogs(allLogs);
+                updateFilterCounts();
+                renderHistoryList();
+                // 调用通用分页函数
+                renderPagination('logPagination', data.total, page, logPageSize, 'loadImportLogs', 'onPageSizeChange');
+            } else {
+                showError('加载失败：' + data.message);
+            }
+        } catch (error) {
+            console.error('加载导入记录失败:', error);
+            showError('网络错误，请稍后重试');
+        }
+    }
+
+    // 通用分页渲染函数
+    function renderPagination(containerId, total, page, pageSize, loadFn, pageSizeChangeFn) {
+        const totalPages = Math.ceil(total / pageSize) || 1;
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        
+        container.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px">
+                <button class="btn btn-outline" style="padding:6px 12px;font-size:12px" onclick="${loadFn}(${page-1})" ${page<=1?'disabled':''}>上一页</button>
+                <input type="number" value="${page}" min="1" max="${totalPages}" style="width:50px;padding:6px;text-align:center;border:1px solid #e2e8f0;border-radius:6px" onkeyup="if(event.key==='Enter'){let p=parseInt(this.value);if(p>=1&&p<=${totalPages})${loadFn}(p)}">
+                <span>/ ${totalPages}页</span>
+                <button class="btn btn-outline" style="padding:6px 12px;font-size:12px" onclick="${loadFn}(${page+1})" ${page>=totalPages?'disabled':''}>下一页</button>
+                <select onchange="${pageSizeChangeFn}(parseInt(this.value))" style="padding:6px 10px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px">
+                    <option value="10" ${pageSize==10?'selected':''}>10条/页</option>
+                    <option value="20" ${pageSize==20?'selected':''}>20条/页</option>
+                    <option value="50" ${pageSize==50?'selected':''}>50条/页</option>
+                    <option value="100" ${pageSize==100?'selected':''}>100条/页</option>
+                </select>
+                <span style="padding:6px 12px;background:#f1f5f9;border-radius:6px;font-size:12px">共 ${total} 条</span>
+            </div>
+        `;
+    }
+
+</script>
+{% endblock %}
